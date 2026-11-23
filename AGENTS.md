@@ -8,18 +8,23 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
 3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
 
+## Package manager: pnpm
+
+This project uses **pnpm**. Never use `npm`, `npx`, `yarn`, or `bun` — use `pnpm` to run scripts and `pnpm exec` / `pnpm dlx` to run binaries. Only `pnpm-lock.yaml` should be committed; never create `package-lock.json`, `yarn.lock`, or `bun.lock`.
+
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+pnpm install                     # install dependencies
+pnpm expo install <package>      # ALWAYS use instead of `pnpm add` — resolves SDK-compatible versions
+pnpm expo start                  # start the dev server
+pnpm expo lint                   # lint
+pnpm exec tsc --noEmit           # typecheck
+pnpm dlx expo-doctor             # diagnose dependency and config issues
+pnpm expo install --fix          # fix incompatible package versions
 ```
+
+When docs show `npx <cmd>`, translate it: use `pnpm exec <cmd>` for binaries installed in the project, or `pnpm dlx <cmd>` for one-off tools that are not.
 
 Run lint and typecheck before declaring any task done.
 
@@ -31,11 +36,86 @@ Run lint and typecheck before declaring any task done.
 
 ## Building with EAS
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `pnpm dlx eas-cli@latest <command>`; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
+
+## Project stack
+
+Use these libraries for their concerns — don't add alternatives:
+
+| Concern | Library | Notes |
+| --- | --- | --- |
+| Lists | `@legendapp/list` | See Performance → Lists |
+| Server state / data fetching | `@tanstack/react-query` | All network data goes through queries/mutations |
+| Client/global state | `zustand` | Always read with selectors |
+| Forms | `@formisch/react-native` | Load the `formisch` skill first |
+| Validation / schemas | `valibot` | Load the `valibot` skill first; never add Zod |
+| Native UI controls (sheets, pickers, switches, menus) | `@expo/ui` | Load the `expo:expo-ui` skill first |
+| Dates | `dayjs` | Never add moment/date-fns |
+| Images | `expo-image` | Never the React Native `Image` |
+| Animations / gestures | `react-native-reanimated`, `react-native-gesture-handler` | |
+| Haptics | `expo-haptics` | |
+| Icons | `expo-symbols` | |
+
+## Performance
+
+Performance is a first-class requirement on mobile. Write code that avoids unnecessary work and re-renders by default.
+
+### React Compiler is enabled
+
+`experiments.reactCompiler` is on in `app.json`, so components and hooks are memoized automatically.
+
+- **Don't add `useMemo`, `useCallback`, or `React.memo` by default.** The compiler handles it. Add manual memoization only when profiling shows a real problem the compiler doesn't solve, or when a value is used as an effect dependency and must be stable — and leave a comment explaining why.
+- **The compiler only optimizes code that follows the Rules of React** (see "Writing correct React"). Code that mutates props/state, reads refs during render, or breaks hook rules is silently skipped and loses all automatic memoization. Treat `react-hooks` lint errors as bugs.
+- Don't use `"use no memo"` unless working around a confirmed compiler bug, with a comment linking the reason.
+
+### General rules
+
+- **Styles:** Always use `StyleSheet.create` defined outside the component. No inline style objects (`style={{ ... }}`). For values that depend on props or state, keep the static part in the stylesheet and compose: `style={[styles.box, isActive && styles.boxActive]}`. Only truly dynamic values (e.g. an animated or measured number) may be passed inline.
+- **Don't recreate objects on every render:** Constants, config objects, arrays, and pure helper functions that don't depend on props/state belong at module scope, not inside the component body.
+- **Lists:** Use **Legend List** (`@legendapp/list`) for every list — never `FlatList`, `SectionList`, `FlashList`, or `.map()` inside a `ScrollView` for long or unbounded data.
+  - Import from `@legendapp/list/react-native` (`LegendList`, `LegendListRenderItemProps`, `LegendListRef`). Use `@legendapp/list/reanimated` for an animated list and `@legendapp/list/section-list` for sectioned data.
+  - Always provide a stable `keyExtractor` based on item IDs, and an `estimatedItemSize` close to the real average (or `getFixedItemSize` when sizes are known). Use `getItemType` when the list mixes very different item layouts.
+  - Enable `recycleItems` for large lists of simple items. Recycled item components are reused for different data, so item-local state must use `useRecyclingState` / `useRecyclingEffect` (or no local state at all); plain `useState` will leak between items.
+  - For chat-style lists, use `alignItemsAtEnd` and `maintainScrollAtEnd` instead of `inverted`.
+  - Read the package README/types in `node_modules/@legendapp/list` or https://www.legendapp.com/open-source/list before using an API you're unsure of — the v3 API differs from older versions.
+- **Images:** Use `expo-image` for caching and performance. Size images appropriately.
+- **Animations:** Use Reanimated and run animations on the UI thread; never drive animations with `setState`.
+- **State placement:** Keep state as local as possible. Read zustand stores with narrow selectors (`useStore((s) => s.cart.count)`), never the whole store. Avoid putting frequently changing values in context near the root.
+- **Avoid heavy work during render or on the JS thread** while interacting (scrolling, gestures, transitions). Defer non-urgent work.
+- **Imports:** Import only what you use; avoid pulling in large libraries for small utilities.
+- **Never leave `console.log`** in committed code paths that run frequently (render, scroll, list items).
+
+## Writing correct React
+
+Follow current React idioms. Read https://react.dev/learn/you-might-not-need-an-effect before adding any `useEffect`.
+
+Effects are only for **synchronizing with external systems** (subscriptions, native modules, timers, network connections, imperative APIs). Do **not** use `useEffect` for:
+
+- **Deriving data from props or state** — compute it during render (wrap in `useMemo` only if expensive). Never mirror props/state into another state with an effect.
+- **Handling user events** — put the logic in the event handler (`onPress`, `onSubmit`, etc.), not in an effect that reacts to a state flag.
+- **Resetting state when a prop changes** — pass a `key` to the component instead, or adjust state during render.
+- **Notifying parents of state changes** — call the parent callback in the same event handler that updates the state.
+- **Chains of effects** that set state to trigger other effects — compute everything in the event handler or during render.
+- **Fetching data** — use React Query (`useQuery` / `useMutation`), never fetch-in-effect. Don't copy query data into local state or a zustand store; read it from the query.
+- **App initialization that should run once** — run it at module scope or guard it, not in a component effect that may run twice in Strict Mode.
+
+When an effect is genuinely needed:
+
+- Always return a cleanup function for subscriptions, listeners, and timers.
+- Include all reactive dependencies; never silence `react-hooks/exhaustive-deps`. If the dependency list is a problem, restructure the code (move values outside the component, into the effect, or use `useEffectEvent` for non-reactive logic).
+
+Other rules:
+
+- Follow the Rules of Hooks: call hooks only at the top level of components and custom hooks, never conditionally.
+- Keep components pure: no side effects or mutation of props/state during render.
+- Treat state as immutable; always produce new objects/arrays when updating.
+- Use stable, unique `key`s from data — never array indexes for lists that can change.
+- Prefer a minimal set of state; avoid redundant or duplicated state.
+- Extract reusable logic into custom hooks instead of duplicating effects across components.
 
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `pnpm expo run:ios|android` locally, or `pnpm dlx eas-cli@latest build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
