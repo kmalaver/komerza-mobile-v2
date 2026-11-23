@@ -39,7 +39,7 @@ pnpm keystore:create
 
 This creates `~/.android-keys/komerza-upload.jks` and prints four `KOMERZA_UPLOAD_*` lines to add to `~/.gradle/gradle.properties`. **Back up the keystore and passwords.** Losing them means you can't update the Play Store listing.
 
-Without a key, staging builds fall back to the debug key and production builds refuse to run.
+Without a key, all builds are signed with the debug key (fine for sideloading, not for the Play Store).
 
 ## Building
 

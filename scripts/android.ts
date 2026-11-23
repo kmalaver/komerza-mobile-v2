@@ -65,13 +65,10 @@ function checkSigning() {
     }
     return;
   }
-  if (variant === "production") {
-    fail(
-      `Production builds need an upload key. Missing in ~/.gradle/gradle.properties: ${missing.join(", ")}\n` +
-        "  Run `pnpm keystore:create` to set one up.",
-    );
-  }
-  console.warn("\n⚠ No upload key configured, signing with the debug key.");
+  console.warn(
+    "\n⚠ No upload key configured, signing with the debug key." +
+      (variant === "production" ? " Not suitable for the Play Store." : ""),
+  );
 }
 
 function versionInfo() {
