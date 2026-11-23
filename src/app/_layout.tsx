@@ -3,12 +3,15 @@ import { selectIsPaired, usePairing } from "@/features/pairing/pairing-store";
 import { queryClient } from "@/shared/query-client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <SplashScreenController />
-      <RootNavigator />
+      <KeyboardProvider>
+        <SplashScreenController />
+        <RootNavigator />
+      </KeyboardProvider>
     </QueryClientProvider>
   );
 }

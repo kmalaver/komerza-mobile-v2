@@ -81,7 +81,8 @@ Use these libraries for their concerns — don't add alternatives:
 | Lists | `@legendapp/list` | See Performance → Lists |
 | Server state / data fetching | `@tanstack/react-query` | All network data goes through queries/mutations |
 | Client/global state | `zustand` | Always read with selectors |
-| Forms | `@formisch/react-native` | Load the `formisch` skill first |
+| Forms | `@formisch/react-native` | Load the `formisch` skill first; see "Formisch and the React Compiler" |
+| Keyboard handling | `react-native-keyboard-controller` | `KeyboardProvider` is in the root layout. Forms use `KeyboardAwareScrollView` (+ `KeyboardToolbar`), never RN `KeyboardAvoidingView` or `automaticallyAdjustKeyboardInsets` |
 | Validation / schemas | `valibot` | Load the `valibot` skill first; never add Zod |
 | Native UI controls (sheets, pickers, switches, menus) | `@expo/ui` | Load the `expo:expo-ui` skill first |
 | Dates | `dayjs` | Never add moment/date-fns |
@@ -101,6 +102,32 @@ Performance is a first-class requirement on mobile. Write code that avoids unnec
 - **Don't add `useMemo`, `useCallback`, or `React.memo` by default.** The compiler handles it. Add manual memoization only when profiling shows a real problem the compiler doesn't solve, or when a value is used as an effect dependency and must be stable — and leave a comment explaining why.
 - **The compiler only optimizes code that follows the Rules of React** (see "Writing correct React"). Code that mutates props/state, reads refs during render, or breaks hook rules is silently skipped and loses all automatic memoization. Treat `react-hooks` lint errors as bugs.
 - Don't use `"use no memo"` unless working around a confirmed compiler bug, with a comment linking the reason.
+
+### Formisch and the React Compiler
+
+Formisch state lives in signals behind a store object that never changes identity. The compiler caches function calls whose arguments haven't changed, so **a Formisch function called during render runs once and goes stale** — and because the signal isn't read, the component isn't subscribed either.
+
+- In render, read state as **properties**: `form.isDirty`, `form.isSubmitting`, `form.errors`, `field.input`, `field.errors` (from `useField` or a `<Field>` render prop). Property reads are re-checked every render.
+- **Never call** `isDirty(form)`, `getInput(form, …)`, `getErrors(form, …)`, `isValid(form)` etc. during render. They are fine inside event handlers and submit handlers.
+- Example: `usePreventRemove(form.isDirty, …)`, not `usePreventRemove(isDirty(form), …)` — the latter silently never blocks.
+
+### Form components
+
+Two layers, one pair per control type:
+
+- **Base control** in `src/components/ui/` (e.g. `Input`): styling and visual states only, no form knowledge. Use it directly when there's no form (search box, filter).
+- **Form control** in `src/components/form/` (e.g. `FormInput`): takes `of` (form store) + `path` + `label`, binds the field with `useField`, and wraps the base control in `FormItem` (label, optional marker, description, error, accessibility). Other props pass through to the base control.
+
+In screens, use the form control — don't hand-wire `<Field>` + label + error text. A new control type (picker, switch, …) gets its own base + `Form*` pair and reuses `FormItem`.
+
+| Field | Schema input | Form control |
+| --- | --- | --- |
+| Text | `v.string()` | `FormInput` (path must be a string field) |
+| Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | `FormNumberInput` (path must be a number field; `decimals`, `allowNegative`) |
+
+Number fields are numbers in the schema — no `v.string()` + `v.toNumber()`. `NumberInput` does the parsing, and an empty input is `undefined`, so the `v.number("…")` message is the "required" error.
+
+When a form control passes Formisch's `field.props` on, spread it (or a rest of it). Reading `field.props.ref` by name makes the React Compiler skip the whole component.
 
 ### General rules
 

@@ -1,0 +1,50 @@
+import * as v from "valibot";
+
+export const PAYMENT_FREQUENCIES = ["daily", "weekly", "biweekly", "monthly"] as const;
+export type PaymentFrequency = (typeof PAYMENT_FREQUENCIES)[number];
+
+export const PAYMENT_FREQUENCY_LABELS: Record<PaymentFrequency, string> = {
+  daily: "Daily",
+  weekly: "Weekly",
+  biweekly: "Every two weeks",
+  monthly: "Monthly",
+};
+
+/**
+ * Text fields are strings and number fields are numbers (FormNumberInput does
+ * the parsing). `phone` comes out as `undefined` when left empty.
+ */
+export const NewSaleSchema = v.object({
+  customerName: v.pipe(
+    v.string(),
+    v.trim(),
+    v.nonEmpty("Enter the customer's name."),
+    v.maxLength(80, "Use 80 characters or fewer."),
+  ),
+  documentNumber: v.pipe(
+    v.string(),
+    v.trim(),
+    v.nonEmpty("Enter the document number."),
+    v.regex(/^\d{5,12}$/, "Use 5 to 12 digits, without dots or spaces."),
+  ),
+  phone: v.pipe(
+    v.string(),
+    v.trim(),
+    v.check((input) => input === "" || /^\d{7,15}$/.test(input), "Use 7 to 15 digits."),
+    v.transform((input) => input || undefined),
+  ),
+  amount: v.pipe(
+    v.number("Enter the amount."),
+    v.integer("Use whole numbers only."),
+    v.minValue(1, "The amount must be greater than 0."),
+  ),
+  installments: v.pipe(
+    v.number("Enter the number of installments."),
+    v.integer("Use whole numbers only."),
+    v.minValue(1, "At least 1 installment."),
+    v.maxValue(120, "At most 120 installments."),
+  ),
+  frequency: v.picklist(PAYMENT_FREQUENCIES, "Choose how often the customer pays."),
+});
+
+export type NewSale = v.InferOutput<typeof NewSaleSchema>;
