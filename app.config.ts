@@ -1,0 +1,66 @@
+import type { ConfigContext, ExpoConfig } from "expo/config";
+
+import pkg from "./package.json";
+
+const variants = {
+  development: {
+    id: "com.komerza.app.dev",
+    name: "Komerza (Dev)",
+    scheme: "komerza-dev",
+    apiUrl: "https://dev-api.komerza.com",
+  },
+  staging: {
+    id: "com.komerza.app.staging",
+    name: "Komerza (Staging)",
+    scheme: "komerza-staging",
+    apiUrl: "https://staging-api.komerza.com",
+  },
+  production: {
+    id: "com.komerza.app",
+    name: "Komerza",
+    scheme: "komerza",
+    apiUrl: "https://api.komerza.com",
+  },
+};
+
+export type AppVariant = keyof typeof variants;
+
+const variant = (process.env.APP_VARIANT ?? "production") as AppVariant;
+if (!(variant in variants)) {
+  throw new Error(
+    `Unknown APP_VARIANT "${variant}". Expected one of: ${Object.keys(variants).join(", ")}`,
+  );
+}
+const v = variants[variant];
+
+// 1.2.3 -> 10203. Google Play requires versionCode to increase on every upload.
+function toVersionCode(version: string): number {
+  const [major, minor, patch] = version.split(".").map(Number);
+  if ([major, minor, patch].some((n) => !Number.isInteger(n)) || minor > 99 || patch > 99) {
+    throw new Error(`Version "${version}" must be MAJOR.MINOR.PATCH with MINOR and PATCH <= 99`);
+  }
+  return major * 10000 + minor * 100 + patch;
+}
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: v.name,
+  slug: "komerza",
+  scheme: v.scheme,
+  version: pkg.version,
+  ios: {
+    ...config.ios,
+    bundleIdentifier: v.id,
+  },
+  android: {
+    ...config.android,
+    package: v.id,
+    versionCode: toVersionCode(pkg.version),
+  },
+  plugins: [...(config.plugins ?? []), "./plugins/with-android-release-signing.js"],
+  extra: {
+    ...config.extra,
+    variant,
+    apiUrl: v.apiUrl,
+  },
+});

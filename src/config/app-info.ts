@@ -1,0 +1,21 @@
+import * as Application from "expo-application";
+import Constants from "expo-constants";
+
+type Extra = {
+  variant: "development" | "staging" | "production";
+  apiUrl: string;
+};
+
+const extra = Constants.expoConfig?.extra as Extra;
+
+export const appInfo = {
+  variant: extra.variant,
+  apiUrl: extra.apiUrl,
+  // Read from the installed binary, so they always match what was built.
+  version: Application.nativeApplicationVersion ?? "0.0.0",
+  buildNumber: Application.nativeBuildVersion ?? "0",
+};
+
+export const versionLabel =
+  `v${appInfo.version} (${appInfo.buildNumber})` +
+  (appInfo.variant === "production" ? "" : ` · ${appInfo.variant}`);
