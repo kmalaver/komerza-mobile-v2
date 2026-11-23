@@ -34,6 +34,39 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Session, guards & app lock
+
+Access is decided by two stores and enforced with `Stack.Protected` guards — never with `<Redirect>` or navigation inside effects:
+
+- `src/features/pairing/pairing-store.ts` — device pairing (the "sync" step). Persisted token; set once per install and rarely changes.
+- `src/features/lock/lock-store.ts` — local login, plus `withLockSuspended`. Memory only, and reset to locked whenever the pairing changes.
+
+| State | Where the user is | Guard lives in |
+| --- | --- | --- |
+| Not paired (no token) | `/sync` | `src/app/_layout.tsx` |
+| Paired, locked | `/unlock` | `src/app/(paired)/_layout.tsx` |
+| Unlocked, cash closed | `/cash-closed` | `src/app/(paired)/_layout.tsx` |
+| Unlocked, cash open | `(paired)/(app)` — tabs and every app screen | `src/app/(paired)/_layout.tsx` |
+
+- To move between states, call a store action (`pair`/`unpair` on the pairing store, `unlock`/`lock` on the lock store); the guards do the navigation. When a guard turns false its screens' history is removed.
+- New app screens go under `src/app/(paired)/(app)/`, where they are protected automatically. Anything that needs the synced local DB must live under `(paired)/`.
+- To open a screen after unlock (e.g. a tapped notification), set `pendingHref`; don't navigate directly while locked.
+
+There are two kinds of lock:
+
+- **Full lock** (`isUnlocked = false`): cold start (never persisted) and the explicit "Lock" action. Goes through the guard to `/unlock` and **resets navigation**.
+- **Soft lock** (`needsReauth = true`): set automatically when the app returns from `background` (not `inactive`) after `LOCK_GRACE_MS`. Shows `LockOverlay` over the current screen and **keeps navigation and in-progress forms**. Don't use `lock()` for this case.
+
+### `withLockSuspended`
+
+On Android, anything that opens another activity backgrounds the app, and on return the soft lock would cover the screen mid-flow. Wrap those calls:
+
+```ts
+const result = await withLockSuspended(() => ImagePicker.launchCameraAsync());
+```
+
+Use it for: camera and image/document pickers, the identity-verification SDK, share sheets, opening the browser/maps/dialer/WhatsApp when the user is expected to come back, and system permission prompts or settings screens. Don't use it for ordinary in-app work, and don't wrap long-running work that doesn't leave the app — it only skips the next lock.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `pnpm dlx eas-cli@latest <command>`; substitute that for bare `eas` in docs examples.
