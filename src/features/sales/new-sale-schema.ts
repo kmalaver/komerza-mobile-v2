@@ -10,6 +10,9 @@ export const PAYMENT_FREQUENCY_LABELS: Record<PaymentFrequency, string> = {
   monthly: "Monthly",
 };
 
+export const MIN_AMOUNT = 1;
+export const MAX_INSTALLMENTS = 120;
+
 /**
  * Text fields are strings and number fields are numbers (FormNumberInput does
  * the parsing). `phone` comes out as `undefined` when left empty.
@@ -38,13 +41,13 @@ export const NewSaleSchema = v.object({
   amount: v.pipe(
     v.number("Enter the amount."),
     v.integer("Use whole numbers only."),
-    v.minValue(1, "The amount must be greater than 0."),
+    v.minValue(MIN_AMOUNT, "The amount must be greater than 0."),
   ),
   installments: v.pipe(
     v.number("Enter the number of installments."),
     v.integer("Use whole numbers only."),
     v.minValue(1, "At least 1 installment."),
-    v.maxValue(120, "At most 120 installments."),
+    v.maxValue(MAX_INSTALLMENTS, `At most ${MAX_INSTALLMENTS} installments.`),
   ),
   frequency: v.picklist(PAYMENT_FREQUENCIES, "Choose how often the customer pays."),
 });

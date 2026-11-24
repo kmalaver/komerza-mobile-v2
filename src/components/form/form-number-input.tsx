@@ -2,10 +2,13 @@ import {
   useController,
   type Control,
   type FieldPathByValue,
-  type FieldValues,
+  type FieldValues
 } from "react-hook-form";
 
-import { NumberInput, type NumberInputProps } from "@/components/ui/number-input";
+import {
+  NumberInput,
+  type NumberInputProps,
+} from "@/components/ui/number-input";
 
 import { FormItem, type FormItemProps } from "./form-item";
 
@@ -18,12 +21,16 @@ export type FormNumberInputProps<
   name: TName;
   label: string;
 } & Omit<FormItemProps, "label" | "error" | "children"> &
-  Omit<NumberInputProps, "value" | "onChangeValue" | "onBlur" | "ref" | "invalid">;
+  Omit<
+    NumberInputProps,
+    "value" | "onChangeValue" | "onBlur" | "ref" | "invalid"
+  >;
 
 /**
  * Number input bound to a React Hook Form field whose schema input is a
  * number (`v.number()`), so schemas need no string-to-number conversion.
  * Empty is `undefined`, which `v.number("…")` reports with its message.
+ * Read-only while the form is submitting.
  */
 export function FormNumberInput<
   TFieldValues extends FieldValues,
@@ -34,6 +41,7 @@ export function FormNumberInput<
   label,
   description,
   optional,
+  editable,
   ...inputProps
 }: FormNumberInputProps<TFieldValues, TName>) {
   // Destructured: the compiler treats an object holding `ref` as a ref, so
@@ -45,9 +53,15 @@ export function FormNumberInput<
   const error = fieldState.error?.message;
 
   return (
-    <FormItem label={label} description={description} error={error} optional={optional}>
+    <FormItem
+      label={label}
+      description={description}
+      error={error}
+      optional={optional}
+    >
       <NumberInput
         {...inputProps}
+        editable={editable !== false}
         ref={ref}
         value={value as number | undefined}
         onChangeValue={onChange}

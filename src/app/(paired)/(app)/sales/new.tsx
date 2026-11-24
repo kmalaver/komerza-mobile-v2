@@ -1,31 +1,28 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import * as Haptics from "expo-haptics";
-import { router, Stack, usePreventRemove } from "expo-router";
-import { useState } from "react";
+import { router, Stack } from "expo-router";
 import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import {
-  KeyboardAwareScrollView,
-  KeyboardToolbar,
-} from "react-native-keyboard-controller";
-import { useForm, useWatch, type DefaultValues } from "react-hook-form";
+  useForm,
+  useWatch,
+  type Control,
+  type DefaultValues,
+} from "react-hook-form";
+import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 import type * as v from "valibot";
 
 import { FormInput } from "@/components/form/form-input";
 import { FormNumberInput } from "@/components/form/form-number-input";
+import { FormScreen } from "@/components/form/form-screen";
 import { FormSelect } from "@/components/form/form-select";
+import { useDiscardGuard } from "@/components/form/use-discard-guard";
+import { useFormSubmit } from "@/components/form/use-form-submit";
 import { MOCK_CITIES } from "@/features/sales/mock-cities";
 import {
+  MAX_INSTALLMENTS,
+  MIN_AMOUNT,
   NewSaleSchema,
   PAYMENT_FREQUENCIES,
-  type NewSale,
   PAYMENT_FREQUENCY_LABELS,
+  type NewSale,
   type PaymentFrequency,
 } from "@/features/sales/new-sale-schema";
 import { useCreateSale } from "@/features/sales/sales-api";
@@ -50,18 +47,20 @@ const DEFAULT_VALUES: DefaultValues<NewSaleInput> = {
   frequency: DEFAULT_FREQUENCY,
 };
 
+/** Server errors for these fields show on the field instead of the banner. */
+const SALE_FIELDS = Object.keys(
+  NewSaleSchema.entries,
+) as (keyof NewSaleInput)[];
+
 const FREQUENCY_ITEMS = PAYMENT_FREQUENCIES.map((id) => ({
   id,
   name: PAYMENT_FREQUENCY_LABELS[id],
 }));
 
-/** Space kept between the focused input and the keyboard (includes the toolbar). */
-const KEYBOARD_BOTTOM_OFFSET = 64;
-
 export default function NewSaleScreen() {
   // Destructured here: `formState` is a new object on every state change, but
   // the object `useForm` returns isn't, so the React Compiler would cache reads
-  // through it (`form.formState.isDirty`).
+  // through it (`form.formState.isSubmitting`).
   const { control, formState, handleSubmit, setError, setFocus } = useForm<
     NewSaleInput,
     unknown,
@@ -74,94 +73,37 @@ export default function NewSaleScreen() {
     mode: "onTouched",
   });
   const { mutateAsync: createSale } = useCreateSale();
+  const allowLeave = useDiscardGuard(control, { title: "Discard this sale?" });
 
-  // Ask before throwing away a half-filled sale (back button, swipe, header back).
-  const [isLeaving, setIsLeaving] = useState(false);
-  const disablePrevention = usePreventRemove(
-    formState.isDirty && !isLeaving,
-    ({ repeat }) => {
-      Alert.alert(
-        "Discard this sale?",
-        "The information you entered will be lost.",
-        [
-          { text: "Keep editing", style: "cancel" },
-          {
-            text: "Discard",
-            style: "destructive",
-            onPress: () => {
-              setIsLeaving(true);
-              repeat();
-            },
-          },
-        ],
-      );
-    },
-  );
-
-  // Validates and focuses the first invalid field. A failed save shows its
-  // message above the form; the draft stays intact until the save succeeds.
-  const submit = handleSubmit(async (sale) => {
-    try {
+  // The draft stays intact until the save succeeds.
+  const submit = useFormSubmit({
+    handleSubmit,
+    setError,
+    fields: SALE_FIELDS,
+    onSubmit: async (sale) => {
       const { id } = await createSale(sale);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setIsLeaving(true);
-      disablePrevention();
+      allowLeave();
       router.replace({ pathname: "/sales/[id]", params: { id } });
-    } catch (error) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setError("root.server", {
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
+    },
   });
 
   const isSubmitting = formState.isSubmitting;
-  const serverError = formState.errors.root?.server?.message;
-  const onSave = () => {
-    if (!isSubmitting) submit();
-  };
-
-  const [amount, installments, frequency] = useWatch({
-    control,
-    name: ["amount", "installments", "frequency"],
-  });
-  const installmentSummary = getInstallmentSummary(
-    amount,
-    installments,
-    frequency,
-  );
 
   return (
     <>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <SaveButton isSubmitting={isSubmitting} onPress={onSave} />
+            <SaveButton isSubmitting={isSubmitting} onPress={submit} />
           ),
         }}
       />
-      <KeyboardAwareScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
-        bottomOffset={KEYBOARD_BOTTOM_OFFSET}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      >
-        {serverError !== undefined && (
-          <View style={styles.formError} role="alert">
-            <Text style={styles.formErrorText}>
-              Couldn&apos;t save the sale. {serverError}
-            </Text>
-          </View>
-        )}
-
+      <FormScreen control={control} errorTitle="Couldn't save the sale.">
         <Text style={styles.sectionTitle}>Customer</Text>
         <FormInput
           control={control}
           name="customerName"
           label="Full name"
-          editable={!isSubmitting}
           autoCapitalize="words"
           autoComplete="name"
           textContentType="name"
@@ -174,7 +116,6 @@ export default function NewSaleScreen() {
           name="documentNumber"
           label="Document number"
           description="Digits only, without dots."
-          editable={!isSubmitting}
           keyboardType="number-pad"
           returnKeyType="next"
           submitBehavior="submit"
@@ -185,13 +126,12 @@ export default function NewSaleScreen() {
           name="phone"
           label="Phone"
           optional
-          editable={!isSubmitting}
           keyboardType="phone-pad"
           autoComplete="tel"
           textContentType="telephoneNumber"
           returnKeyType="next"
           submitBehavior="submit"
-          onSubmitEditing={() => setFocus("amount")}
+          onSubmitEditing={() => setFocus("cityId")}
         />
         <FormSelect
           control={control}
@@ -201,7 +141,6 @@ export default function NewSaleScreen() {
           clearable
           placeholder="Select a city"
           items={MOCK_CITIES}
-          disabled={isSubmitting}
         />
 
         <Text style={styles.sectionTitle}>Credit</Text>
@@ -209,7 +148,6 @@ export default function NewSaleScreen() {
           control={control}
           name="amount"
           label="Amount"
-          editable={!isSubmitting}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => setFocus("installments")}
@@ -218,26 +156,17 @@ export default function NewSaleScreen() {
           control={control}
           name="installments"
           label="Installments"
-          editable={!isSubmitting}
           returnKeyType="done"
-          onSubmitEditing={onSave}
+          onSubmitEditing={submit}
         />
         <FormSelect
           control={control}
           name="frequency"
           label="Payment frequency"
           items={FREQUENCY_ITEMS}
-          disabled={isSubmitting}
         />
-
-        {installmentSummary && (
-          <Text style={styles.summary} accessibilityLiveRegion="polite">
-            {installmentSummary}
-          </Text>
-        )}
-      </KeyboardAwareScrollView>
-      {/* Prev/next/done above the keyboard; number pads have no return key. */}
-      <KeyboardToolbar />
+        <InstallmentSummary control={control} />
+      </FormScreen>
     </>
   );
 }
@@ -269,6 +198,26 @@ function SaveButton({
   );
 }
 
+/** Its own component so typing an amount re-renders only this, not the whole form. */
+function InstallmentSummary({
+  control,
+}: {
+  control: Control<NewSaleInput, unknown, NewSale>;
+}) {
+  const [amount, installments, frequency] = useWatch({
+    control,
+    name: ["amount", "installments", "frequency"],
+  });
+  const summary = getInstallmentSummary(amount, installments, frequency);
+  if (summary === null) return null;
+
+  return (
+    <Text style={styles.summary} accessibilityLiveRegion="polite">
+      {summary}
+    </Text>
+  );
+}
+
 /** "8 weekly payments of $18.750", or null until both numbers are usable. */
 function getInstallmentSummary(
   total: number | undefined,
@@ -276,7 +225,7 @@ function getInstallmentSummary(
   frequency: PaymentFrequency | undefined,
 ) {
   if (total === undefined || count === undefined) return null;
-  if (total < 1 || count < 1 || count > 120) return null;
+  if (total < MIN_AMOUNT || count < 1 || count > MAX_INSTALLMENTS) return null;
 
   const each = currency.format(Math.ceil(total / count));
   const label =
@@ -286,15 +235,6 @@ function getInstallmentSummary(
 
 const styles = themed((theme) =>
   StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.color.background,
-    },
-    content: {
-      gap: theme.spacing.md,
-      padding: theme.spacing.md,
-      paddingBottom: theme.spacing.lg * 2,
-    },
     sectionTitle: {
       marginTop: theme.spacing.sm,
       fontSize: 13,
@@ -308,17 +248,6 @@ const styles = themed((theme) =>
       backgroundColor: theme.color.surface,
       fontSize: 15,
       color: theme.color.foreground,
-    },
-    formError: {
-      padding: theme.spacing.md,
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.color.danger,
-      backgroundColor: theme.color.surface,
-    },
-    formErrorText: {
-      fontSize: 15,
-      color: theme.color.danger,
     },
     saveText: {
       fontSize: 17,

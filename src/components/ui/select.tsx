@@ -2,9 +2,10 @@ import { BottomSheet, RNHostView, type SnapPoint } from "@expo/ui";
 import { LegendList } from "@legendapp/list/react-native";
 import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
-import { useState, type ReactNode } from "react";
+import { useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -24,7 +25,14 @@ export type SelectItem = {
   name: string;
 };
 
+/** Same shape as a TextInput's `focus()`, so React Hook Form can focus a Select like any input. */
+export type SelectHandle = {
+  /** Opens the sheet (nothing while disabled). */
+  focus: () => void;
+};
+
 export type SelectProps<T extends SelectItem> = {
+  ref?: Ref<SelectHandle>;
   items?: readonly T[];
   value?: T["id"] | null;
   onValueChange?: (value: T["id"] | null) => void;
@@ -70,6 +78,7 @@ const SEARCHABLE_SNAP_POINTS: SnapPoint[] = ["full"];
  * the selected id, `onValueChange` receives the id (or null when cleared).
  */
 export function Select<T extends SelectItem>({
+  ref,
   items = [],
   value,
   onValueChange,
@@ -113,11 +122,19 @@ export function Select<T extends SelectItem>({
   );
 
   const setOpen = (next: boolean) => {
+    // Taps on the trigger keep the keyboard up (keyboardShouldPersistTaps).
+    if (next) Keyboard.dismiss();
     setIsOpen(next);
     // Next time it opens with the full list.
     if (!next) setQuery("");
     onOpenChange?.(next);
   };
+
+  useImperativeHandle(ref, () => ({
+    focus: () => {
+      if (!disabled) setOpen(true);
+    },
+  }));
 
   const choose = (id: T["id"] | null) => {
     Haptics.selectionAsync();

@@ -2,7 +2,7 @@ import {
   useController,
   type Control,
   type FieldPathByValue,
-  type FieldValues,
+  type FieldValues
 } from "react-hook-form";
 
 import { Input, type InputProps } from "@/components/ui/input";
@@ -27,6 +27,7 @@ export type FormInputProps<
  * `control`, `name`, `label`.
  *
  * The field's `ref` reaches the TextInput, so `setFocus` and focus-on-error work.
+ * Read-only while the form is submitting.
  */
 export function FormInput<
   TFieldValues extends FieldValues,
@@ -37,6 +38,7 @@ export function FormInput<
   label,
   description,
   optional,
+  editable,
   ...inputProps
 }: FormInputProps<TFieldValues, TName>) {
   // Destructured: the compiler treats an object holding `ref` as a ref, so
@@ -48,9 +50,15 @@ export function FormInput<
   const error = fieldState.error?.message;
 
   return (
-    <FormItem label={label} description={description} error={error} optional={optional}>
+    <FormItem
+      label={label}
+      description={description}
+      error={error}
+      optional={optional}
+    >
       <Input
         {...inputProps}
+        editable={editable !== false}
         ref={ref}
         value={value as string | undefined}
         onChangeText={onChange}
