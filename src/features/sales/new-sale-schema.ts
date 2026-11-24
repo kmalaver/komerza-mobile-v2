@@ -33,6 +33,8 @@ export const NewSaleSchema = v.object({
     v.check((input) => input === "" || /^\d{7,15}$/.test(input), "Use 7 to 15 digits."),
     v.transform((input) => input || undefined),
   ),
+  /** City id from the API; optional, so it can be cleared back to null. */
+  cityId: v.nullish(v.number()),
   amount: v.pipe(
     v.number("Enter the amount."),
     v.integer("Use whole numbers only."),

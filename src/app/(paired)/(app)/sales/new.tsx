@@ -1,5 +1,4 @@
-import { Host, Picker } from "@expo/ui";
-import { Field, focus, handleSubmit, useField, useForm } from "@formisch/react-native";
+import { focus, handleSubmit, useField, useForm } from "@formisch/react-native";
 import * as Haptics from "expo-haptics";
 import { router, Stack, usePreventRemove } from "expo-router";
 import { useState } from "react";
@@ -8,12 +7,14 @@ import { KeyboardAwareScrollView, KeyboardToolbar } from "react-native-keyboard-
 
 import { FormInput } from "@/components/form/form-input";
 import { FormNumberInput } from "@/components/form/form-number-input";
+import { FormSelect } from "@/components/form/form-select";
 import {
   NewSaleSchema,
   PAYMENT_FREQUENCIES,
   PAYMENT_FREQUENCY_LABELS,
   type PaymentFrequency,
 } from "@/features/sales/new-sale-schema";
+import { MOCK_CITIES } from "@/features/sales/mock-cities";
 import { useCreateSale } from "@/features/sales/sales-api";
 import { theme, themed } from "@/shared/theme";
 
@@ -24,6 +25,8 @@ const currency = new Intl.NumberFormat("es-CO", {
 });
 
 const DEFAULT_FREQUENCY: PaymentFrequency = "weekly";
+
+const FREQUENCY_ITEMS = PAYMENT_FREQUENCIES.map((id) => ({ id, name: PAYMENT_FREQUENCY_LABELS[id] }));
 
 /** Space kept between the focused input and the keyboard (includes the toolbar). */
 const KEYBOARD_BOTTOM_OFFSET = 64;
@@ -141,6 +144,16 @@ export default function NewSaleScreen() {
           submitBehavior="submit"
           onSubmitEditing={() => focus(form, { path: ["amount"] })}
         />
+        <FormSelect
+          of={form}
+          path={["cityId"]}
+          label="City"
+          optional
+          clearable
+          placeholder="Select a city"
+          items={MOCK_CITIES}
+          disabled={isSubmitting}
+        />
 
         <Text style={styles.sectionTitle}>Credit</Text>
         <FormNumberInput
@@ -160,29 +173,13 @@ export default function NewSaleScreen() {
           returnKeyType="done"
           onSubmitEditing={onSave}
         />
-        <Field of={form} path={["frequency"]}>
-          {(field) => (
-            <View style={styles.pickerRow}>
-              <Text style={styles.pickerLabel}>Payment frequency</Text>
-              <Host matchContents>
-                <Picker
-                  selectedValue={field.input ?? DEFAULT_FREQUENCY}
-                  onValueChange={(value: PaymentFrequency) => field.onChange(value)}
-                  enabled={!isSubmitting}
-                  accessibilityLabel="Payment frequency"
-                >
-                  {PAYMENT_FREQUENCIES.map((frequency) => (
-                    <Picker.Item
-                      key={frequency}
-                      label={PAYMENT_FREQUENCY_LABELS[frequency]}
-                      value={frequency}
-                    />
-                  ))}
-                </Picker>
-              </Host>
-            </View>
-          )}
-        </Field>
+        <FormSelect
+          of={form}
+          path={["frequency"]}
+          label="Payment frequency"
+          items={FREQUENCY_ITEMS}
+          disabled={isSubmitting}
+        />
 
         {installmentSummary && (
           <Text style={styles.summary} accessibilityLiveRegion="polite">
@@ -238,18 +235,6 @@ const styles = themed((theme) =>
       fontWeight: "600",
       textTransform: "uppercase",
       color: theme.color.muted,
-    },
-    pickerRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: theme.spacing.md,
-    },
-    pickerLabel: {
-      flexShrink: 1,
-      fontSize: 15,
-      fontWeight: "500",
-      color: theme.color.foreground,
     },
     summary: {
       padding: theme.spacing.md,

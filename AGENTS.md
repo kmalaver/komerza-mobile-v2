@@ -102,6 +102,7 @@ Performance is a first-class requirement on mobile. Write code that avoids unnec
 - **Don't add `useMemo`, `useCallback`, or `React.memo` by default.** The compiler handles it. Add manual memoization only when profiling shows a real problem the compiler doesn't solve, or when a value is used as an effect dependency and must be stable — and leave a comment explaining why.
 - **The compiler only optimizes code that follows the Rules of React** (see "Writing correct React"). Code that mutates props/state, reads refs during render, or breaks hook rules is silently skipped and loses all automatic memoization. Treat `react-hooks` lint errors as bugs.
 - Don't use `"use no memo"` unless working around a confirmed compiler bug, with a comment linking the reason.
+- **Don't contort code to make the compiler accept it.** If a component isn't compiled only because of a compiler limitation (not a Rules of React violation), leave it: it still works, it just isn't auto-memoized. Write normal, idiomatic React first; only restructure for the compiler when profiling shows that component matters.
 
 ### Formisch and the React Compiler
 
@@ -124,10 +125,9 @@ In screens, use the form control — don't hand-wire `<Field>` + label + error t
 | --- | --- | --- |
 | Text | `v.string()` | `FormInput` (path must be a string field) |
 | Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | `FormNumberInput` (path must be a number field; `decimals`, `allowNegative`) |
+| Select | `v.picklist([...])`, or `v.number()`/`v.string()` for API ids (`v.nullish(…)` if clearable) | `FormSelect` (`items: { id, name }[]`, ids type-checked against the field; bottom sheet + Legend List; accent-insensitive search shows above 10 items, `searchable` to force) |
 
 Number fields are numbers in the schema — no `v.string()` + `v.toNumber()`. `NumberInput` does the parsing, and an empty input is `undefined`, so the `v.number("…")` message is the "required" error.
-
-When a form control passes Formisch's `field.props` on, spread it (or a rest of it). Reading `field.props.ref` by name makes the React Compiler skip the whole component.
 
 ### General rules
 

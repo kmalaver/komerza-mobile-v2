@@ -23,7 +23,7 @@ export function Input({ invalid, editable, style, onFocus, onBlur, ...props }: I
     <TextInput
       {...props}
       editable={editable}
-      placeholderTextColor={PLACEHOLDER_COLOR}
+      placeholderTextColor={fieldColors.placeholder}
       onFocus={(event) => {
         setIsFocused(true);
         onFocus?.(event);
@@ -33,27 +33,36 @@ export function Input({ invalid, editable, style, onFocus, onBlur, ...props }: I
         onBlur?.(event);
       }}
       style={[
-        styles.input,
-        isFocused && styles.focused,
-        invalid && styles.invalid,
-        isDisabled && styles.disabled,
+        fieldStyles.box,
+        fieldStyles.text,
+        isFocused && fieldStyles.focused,
+        invalid && fieldStyles.invalid,
+        isDisabled && fieldStyles.disabled,
         style,
       ]}
     />
   );
 }
 
-const PLACEHOLDER_COLOR = "#9a9a9a";
+export const fieldColors = {
+  placeholder: "#9a9a9a",
+};
 
-const styles = themed((theme) =>
+/**
+ * The look shared by every field control (Input, Select trigger, ...), so
+ * they line up in a form. Compose in order: box, text, then states.
+ */
+export const fieldStyles = themed((theme) =>
   StyleSheet.create({
-    input: {
+    box: {
       minHeight: 48,
       paddingHorizontal: theme.spacing.md,
       borderWidth: 1,
       borderColor: theme.color.border,
       borderRadius: theme.radius.lg,
       backgroundColor: theme.color.surface,
+    },
+    text: {
       fontSize: 17,
       color: theme.color.foreground,
     },

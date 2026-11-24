@@ -44,8 +44,6 @@ export function FormNumberInput<TSchema extends FormSchema, TFieldPath extends R
   });
   const error = field.errors?.[0];
   // Drop the string onChangeText; NumberInput reports parsed numbers instead.
-  // Spread the rest rather than reading `field.props.ref`, which the React
-  // Compiler treats as a ref read during render and refuses to compile.
   const { onChangeText, ...elementProps } = field.props;
 
   return (
