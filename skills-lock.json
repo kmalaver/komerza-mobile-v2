@@ -1,13 +1,6 @@
 {
   "version": 2,
   "skills": {
-    "formisch": {
-      "source": "open-circle/agent-skills",
-      "commit": "ea150d8fc3a856801256308b3a83ed79cb3ff3a4",
-      "sourceType": "github",
-      "skillPath": "skills/formisch/SKILL.md",
-      "computedHash": "eaba41ef4fc50162e7552d9463561847c4f8427519af1a4343d53b33513246fe"
-    },
     "valibot": {
       "source": "open-circle/agent-skills",
       "commit": "ea150d8fc3a856801256308b3a83ed79cb3ff3a4",

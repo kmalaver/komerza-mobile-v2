@@ -1,58 +1,60 @@
 import {
-  useField,
-  type FormSchema,
-  type FormStore,
-  type PathValue,
-  type RequiredPath,
-  type ValidPath,
-} from "@formisch/react-native";
-import type * as v from "valibot";
+  useController,
+  type Control,
+  type FieldPathByValue,
+  type FieldValues,
+} from "react-hook-form";
 
 import { Input, type InputProps } from "@/components/ui/input";
 
 import { FormItem, type FormItemProps } from "./form-item";
 
-/** Only paths whose input is a string can be bound to a text input. */
-type StringPath<TSchema extends FormSchema, TFieldPath extends RequiredPath> =
-  PathValue<v.InferInput<TSchema>, TFieldPath> extends string | undefined
-    ? ValidPath<v.InferInput<TSchema>, TFieldPath>
-    : never;
-
-export type FormInputProps<TSchema extends FormSchema, TFieldPath extends RequiredPath> = {
-  of: FormStore<TSchema>;
-  path: StringPath<TSchema, TFieldPath>;
+export type FormInputProps<
+  TFieldValues extends FieldValues,
+  TName extends FieldPathByValue<TFieldValues, string | undefined>,
+> = {
+  control: Control<TFieldValues, any, any>;
+  /** Only fields whose value is a string can be bound to a text input. */
+  name: TName;
   label: string;
 } & Omit<FormItemProps, "label" | "error" | "children"> &
   // Wired by the field; everything else (keyboardType, returnKeyType, ...) passes through.
-  Omit<InputProps, "value" | "onChangeText" | "onFocus" | "onBlur" | "ref" | "invalid">;
+  Omit<InputProps, "value" | "onChangeText" | "onBlur" | "ref" | "invalid">;
 
 /**
- * Text input bound to a Formisch field: label, description, error message and
- * accessibility are handled here, so screens only pass `of`, `path`, `label`.
+ * Text input bound to a React Hook Form field: label, description, error
+ * message and accessibility are handled here, so screens only pass
+ * `control`, `name`, `label`.
  *
- * Reads field state as properties (`field.input`, `field.errors`), never via
- * `getInput`/`getErrors`, so it stays reactive under the React Compiler.
+ * The field's `ref` reaches the TextInput, so `setFocus` and focus-on-error work.
  */
-export function FormInput<TSchema extends FormSchema, TFieldPath extends RequiredPath>({
-  of,
-  path,
+export function FormInput<
+  TFieldValues extends FieldValues,
+  TName extends FieldPathByValue<TFieldValues, string | undefined>,
+>({
+  control,
+  name,
   label,
   description,
   optional,
   ...inputProps
-}: FormInputProps<TSchema, TFieldPath>) {
-  // StringPath is only a call-site restriction; it's a ValidPath underneath.
-  const field = useField<TSchema, TFieldPath>(of, {
-    path: path as ValidPath<v.InferInput<TSchema>, TFieldPath>,
-  });
-  const error = field.errors?.[0];
+}: FormInputProps<TFieldValues, TName>) {
+  // Destructured: the compiler treats an object holding `ref` as a ref, so
+  // reading `field.onChange` during render would be flagged.
+  const {
+    field: { ref, value, onChange, onBlur },
+    fieldState,
+  } = useController({ control, name });
+  const error = fieldState.error?.message;
 
   return (
     <FormItem label={label} description={description} error={error} optional={optional}>
       <Input
         {...inputProps}
-        {...field.props}
-        value={field.input as string | undefined}
+        ref={ref}
+        value={value as string | undefined}
+        onChangeText={onChange}
+        onBlur={onBlur}
         invalid={error !== undefined}
         accessibilityLabel={label}
         accessibilityHint={error ?? description}

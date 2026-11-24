@@ -1,20 +1,33 @@
-import { focus, handleSubmit, useField, useForm } from "@formisch/react-native";
+import { valibotResolver } from "@hookform/resolvers/valibot";
 import * as Haptics from "expo-haptics";
 import { router, Stack, usePreventRemove } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { KeyboardAwareScrollView, KeyboardToolbar } from "react-native-keyboard-controller";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import {
+  KeyboardAwareScrollView,
+  KeyboardToolbar,
+} from "react-native-keyboard-controller";
+import { useForm, useWatch, type DefaultValues } from "react-hook-form";
+import type * as v from "valibot";
 
 import { FormInput } from "@/components/form/form-input";
 import { FormNumberInput } from "@/components/form/form-number-input";
 import { FormSelect } from "@/components/form/form-select";
+import { MOCK_CITIES } from "@/features/sales/mock-cities";
 import {
   NewSaleSchema,
   PAYMENT_FREQUENCIES,
+  type NewSale,
   PAYMENT_FREQUENCY_LABELS,
   type PaymentFrequency,
 } from "@/features/sales/new-sale-schema";
-import { MOCK_CITIES } from "@/features/sales/mock-cities";
 import { useCreateSale } from "@/features/sales/sales-api";
 import { theme, themed } from "@/shared/theme";
 
@@ -26,43 +39,68 @@ const currency = new Intl.NumberFormat("es-CO", {
 
 const DEFAULT_FREQUENCY: PaymentFrequency = "weekly";
 
-const FREQUENCY_ITEMS = PAYMENT_FREQUENCIES.map((id) => ({ id, name: PAYMENT_FREQUENCY_LABELS[id] }));
+type NewSaleInput = v.InferInput<typeof NewSaleSchema>;
+
+/** Every field starts defined, so `isDirty` has a baseline and `phone` passes `v.string()`. */
+const DEFAULT_VALUES: DefaultValues<NewSaleInput> = {
+  customerName: "",
+  documentNumber: "",
+  phone: "",
+  cityId: null,
+  frequency: DEFAULT_FREQUENCY,
+};
+
+const FREQUENCY_ITEMS = PAYMENT_FREQUENCIES.map((id) => ({
+  id,
+  name: PAYMENT_FREQUENCY_LABELS[id],
+}));
 
 /** Space kept between the focused input and the keyboard (includes the toolbar). */
 const KEYBOARD_BOTTOM_OFFSET = 64;
 
 export default function NewSaleScreen() {
-  const form = useForm({
-    schema: NewSaleSchema,
-    initialInput: { frequency: DEFAULT_FREQUENCY },
+  // Destructured here: `formState` is a new object on every state change, but
+  // the object `useForm` returns isn't, so the React Compiler would cache reads
+  // through it (`form.formState.isDirty`).
+  const { control, formState, handleSubmit, setError, setFocus } = useForm<
+    NewSaleInput,
+    unknown,
+    NewSale
+  >({
+    resolver: valibotResolver(NewSaleSchema),
+    defaultValues: DEFAULT_VALUES,
     // Don't flag a field while it's being typed for the first time; once it
-    // has an error, clear it as soon as it's fixed.
-    validate: "blur",
-    revalidate: "input",
+    // has been left, revalidate on every change so a fix clears the error.
+    mode: "onTouched",
   });
   const { mutateAsync: createSale } = useCreateSale();
 
   // Ask before throwing away a half-filled sale (back button, swipe, header back).
-  // `form.isDirty`, not `isDirty(form)`: the React Compiler caches calls whose
-  // arguments don't change, and `form` never does, so the call goes stale.
   const [isLeaving, setIsLeaving] = useState(false);
-  const disablePrevention = usePreventRemove(form.isDirty && !isLeaving, ({ repeat }) => {
-    Alert.alert("Discard this sale?", "The information you entered will be lost.", [
-      { text: "Keep editing", style: "cancel" },
-      {
-        text: "Discard",
-        style: "destructive",
-        onPress: () => {
-          setIsLeaving(true);
-          repeat();
-        },
-      },
-    ]);
-  });
+  const disablePrevention = usePreventRemove(
+    formState.isDirty && !isLeaving,
+    ({ repeat }) => {
+      Alert.alert(
+        "Discard this sale?",
+        "The information you entered will be lost.",
+        [
+          { text: "Keep editing", style: "cancel" },
+          {
+            text: "Discard",
+            style: "destructive",
+            onPress: () => {
+              setIsLeaving(true);
+              repeat();
+            },
+          },
+        ],
+      );
+    },
+  );
 
-  // Validates, focuses the first invalid field, and puts anything thrown here
-  // in `form.errors`. The draft stays intact until the save succeeds.
-  const submit = handleSubmit(form, async (sale) => {
+  // Validates and focuses the first invalid field. A failed save shows its
+  // message above the form; the draft stays intact until the save succeeds.
+  const submit = handleSubmit(async (sale) => {
     try {
       const { id } = await createSale(sale);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -71,26 +109,35 @@ export default function NewSaleScreen() {
       router.replace({ pathname: "/sales/[id]", params: { id } });
     } catch (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      throw error;
+      setError("root.server", {
+        message: error instanceof Error ? error.message : String(error),
+      });
     }
   });
 
-  const isSubmitting = form.isSubmitting;
+  const isSubmitting = formState.isSubmitting;
+  const serverError = formState.errors.root?.server?.message;
   const onSave = () => {
     if (!isSubmitting) submit();
   };
 
-  // Field stores, read as properties for the same reason as `form.isDirty`.
-  const amount = useField(form, { path: ["amount"] });
-  const installments = useField(form, { path: ["installments"] });
-  const frequency = useField(form, { path: ["frequency"] });
-  const installmentSummary = getInstallmentSummary(amount.input, installments.input, frequency.input);
+  const [amount, installments, frequency] = useWatch({
+    control,
+    name: ["amount", "installments", "frequency"],
+  });
+  const installmentSummary = getInstallmentSummary(
+    amount,
+    installments,
+    frequency,
+  );
 
   return (
     <>
       <Stack.Screen
         options={{
-          headerRight: () => <SaveButton isSubmitting={isSubmitting} onPress={onSave} />,
+          headerRight: () => (
+            <SaveButton isSubmitting={isSubmitting} onPress={onSave} />
+          ),
         }}
       />
       <KeyboardAwareScrollView
@@ -101,16 +148,18 @@ export default function NewSaleScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
-        {form.errors && (
+        {serverError !== undefined && (
           <View style={styles.formError} role="alert">
-            <Text style={styles.formErrorText}>Couldn&apos;t save the sale. {form.errors[0]}</Text>
+            <Text style={styles.formErrorText}>
+              Couldn&apos;t save the sale. {serverError}
+            </Text>
           </View>
         )}
 
         <Text style={styles.sectionTitle}>Customer</Text>
         <FormInput
-          of={form}
-          path={["customerName"]}
+          control={control}
+          name="customerName"
           label="Full name"
           editable={!isSubmitting}
           autoCapitalize="words"
@@ -118,22 +167,22 @@ export default function NewSaleScreen() {
           textContentType="name"
           returnKeyType="next"
           submitBehavior="submit"
-          onSubmitEditing={() => focus(form, { path: ["documentNumber"] })}
+          onSubmitEditing={() => setFocus("documentNumber")}
         />
         <FormInput
-          of={form}
-          path={["documentNumber"]}
+          control={control}
+          name="documentNumber"
           label="Document number"
           description="Digits only, without dots."
           editable={!isSubmitting}
           keyboardType="number-pad"
           returnKeyType="next"
           submitBehavior="submit"
-          onSubmitEditing={() => focus(form, { path: ["phone"] })}
+          onSubmitEditing={() => setFocus("phone")}
         />
         <FormInput
-          of={form}
-          path={["phone"]}
+          control={control}
+          name="phone"
           label="Phone"
           optional
           editable={!isSubmitting}
@@ -142,11 +191,11 @@ export default function NewSaleScreen() {
           textContentType="telephoneNumber"
           returnKeyType="next"
           submitBehavior="submit"
-          onSubmitEditing={() => focus(form, { path: ["amount"] })}
+          onSubmitEditing={() => setFocus("amount")}
         />
         <FormSelect
-          of={form}
-          path={["cityId"]}
+          control={control}
+          name="cityId"
           label="City"
           optional
           clearable
@@ -157,25 +206,25 @@ export default function NewSaleScreen() {
 
         <Text style={styles.sectionTitle}>Credit</Text>
         <FormNumberInput
-          of={form}
-          path={["amount"]}
+          control={control}
+          name="amount"
           label="Amount"
           editable={!isSubmitting}
           returnKeyType="next"
           submitBehavior="submit"
-          onSubmitEditing={() => focus(form, { path: ["installments"] })}
+          onSubmitEditing={() => setFocus("installments")}
         />
         <FormNumberInput
-          of={form}
-          path={["installments"]}
+          control={control}
+          name="installments"
           label="Installments"
           editable={!isSubmitting}
           returnKeyType="done"
           onSubmitEditing={onSave}
         />
         <FormSelect
-          of={form}
-          path={["frequency"]}
+          control={control}
+          name="frequency"
           label="Payment frequency"
           items={FREQUENCY_ITEMS}
           disabled={isSubmitting}
@@ -193,12 +242,28 @@ export default function NewSaleScreen() {
   );
 }
 
-function SaveButton({ isSubmitting, onPress }: { isSubmitting: boolean; onPress: () => void }) {
+function SaveButton({
+  isSubmitting,
+  onPress,
+}: {
+  isSubmitting: boolean;
+  onPress: () => void;
+}) {
   if (isSubmitting) {
-    return <ActivityIndicator color={theme.color.primary} accessibilityLabel="Saving sale" />;
+    return (
+      <ActivityIndicator
+        color={theme.color.primary}
+        accessibilityLabel="Saving sale"
+      />
+    );
   }
   return (
-    <Pressable onPress={onPress} hitSlop={12} role="button" accessibilityLabel="Save sale">
+    <Pressable
+      onPress={onPress}
+      hitSlop={12}
+      role="button"
+      accessibilityLabel="Save sale"
+    >
       <Text style={styles.saveText}>Save</Text>
     </Pressable>
   );
@@ -214,7 +279,8 @@ function getInstallmentSummary(
   if (total < 1 || count < 1 || count > 120) return null;
 
   const each = currency.format(Math.ceil(total / count));
-  const label = PAYMENT_FREQUENCY_LABELS[frequency ?? DEFAULT_FREQUENCY].toLowerCase();
+  const label =
+    PAYMENT_FREQUENCY_LABELS[frequency ?? DEFAULT_FREQUENCY].toLowerCase();
   return `${count} ${label} ${count === 1 ? "payment" : "payments"} of ${each}`;
 }
 

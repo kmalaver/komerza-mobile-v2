@@ -1,38 +1,26 @@
 import {
-  useField,
-  type FormSchema,
-  type FormStore,
-  type PathValue,
-  type RequiredPath,
-  type ValidPath,
-} from "@formisch/react-native";
-import type * as v from "valibot";
+  useController,
+  type Control,
+  type FieldPathByValue,
+  type FieldPathValue,
+  type FieldValues,
+} from "react-hook-form";
 
 import { Select, type SelectItem, type SelectProps } from "@/components/ui/select";
 
 import { FormItem, type FormItemProps } from "./form-item";
 
-type FieldValue<TSchema extends FormSchema, TFieldPath extends RequiredPath> = PathValue<
-  v.InferInput<TSchema>,
-  TFieldPath
->;
-
-/** Only paths holding an id (string or number, possibly empty) can be bound to a select. */
-type IdPath<TSchema extends FormSchema, TFieldPath extends RequiredPath> =
-  FieldValue<TSchema, TFieldPath> extends string | number | null | undefined
-    ? ValidPath<v.InferInput<TSchema>, TFieldPath>
-    : never;
-
 export type FormSelectProps<
-  TSchema extends FormSchema,
-  TFieldPath extends RequiredPath,
+  TFieldValues extends FieldValues,
+  TName extends FieldPathByValue<TFieldValues, string | number | null | undefined>,
   TItem extends SelectItem,
 > = {
-  of: FormStore<TSchema>;
-  path: IdPath<TSchema, TFieldPath>;
+  control: Control<TFieldValues, any, any>;
+  /** Only fields holding an id (string or number, possibly empty) can be bound to a select. */
+  name: TName;
   label: string;
   /** Item ids must match the field's type (e.g. a `v.picklist` union). */
-  items?: readonly (TItem & { id: NonNullable<FieldValue<TSchema, TFieldPath>> })[];
+  items?: readonly (TItem & { id: NonNullable<FieldPathValue<TFieldValues, TName>> })[];
   /** Extra side effect after the field changes, e.g. resetting a dependent field. */
   onValueChange?: (value: TItem["id"] | null) => void;
 } & Omit<FormItemProps, "label" | "error" | "children"> &
@@ -49,40 +37,38 @@ export type FormSelectProps<
   >;
 
 /**
- * Select bound to a Formisch field. Opening the sheet marks the field touched
- * and closing it counts as blur, so `validate: "blur"` flags a required select
- * that was opened and dismissed without a choice.
+ * Select bound to a React Hook Form field. Closing the sheet counts as blur,
+ * so `mode: "onTouched"` flags a required select that was opened and
+ * dismissed without a choice.
  */
 export function FormSelect<
-  TSchema extends FormSchema,
-  TFieldPath extends RequiredPath,
+  TFieldValues extends FieldValues,
+  TName extends FieldPathByValue<TFieldValues, string | number | null | undefined>,
   TItem extends SelectItem,
 >({
-  of,
-  path,
+  control,
+  name,
   label,
   description,
   optional,
   onValueChange,
   ...selectProps
-}: FormSelectProps<TSchema, TFieldPath, TItem>) {
-  // IdPath is only a call-site restriction; it's a ValidPath underneath.
-  const field = useField<TSchema, TFieldPath>(of, {
-    path: path as ValidPath<v.InferInput<TSchema>, TFieldPath>,
-  });
-  const error = field.errors?.[0];
-  const { onFocus, onBlur } = field.props;
+}: FormSelectProps<TFieldValues, TName, TItem>) {
+  const { field, fieldState } = useController({ control, name });
+  const error = fieldState.error?.message;
 
   return (
     <FormItem label={label} description={description} error={error} optional={optional}>
       <Select<TItem>
         {...selectProps}
-        value={field.input as TItem["id"] | null | undefined}
+        value={field.value as TItem["id"] | null | undefined}
         onValueChange={(value) => {
-          field.onChange(value as typeof field.input);
+          field.onChange(value);
           onValueChange?.(value);
         }}
-        onOpenChange={(isOpen) => (isOpen ? onFocus() : onBlur())}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) field.onBlur();
+        }}
         invalid={error !== undefined}
         title={label}
         accessibilityLabel={label}

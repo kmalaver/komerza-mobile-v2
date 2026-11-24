@@ -81,7 +81,7 @@ Use these libraries for their concerns — don't add alternatives:
 | Lists | `@legendapp/list` | See Performance → Lists |
 | Server state / data fetching | `@tanstack/react-query` | All network data goes through queries/mutations |
 | Client/global state | `zustand` | Always read with selectors |
-| Forms | `@formisch/react-native` | Load the `formisch` skill first; see "Formisch and the React Compiler" |
+| Forms | `react-hook-form` + `@hookform/resolvers/valibot` | See "React Hook Form and the React Compiler" |
 | Keyboard handling | `react-native-keyboard-controller` | `KeyboardProvider` is in the root layout. Forms use `KeyboardAwareScrollView` (+ `KeyboardToolbar`), never RN `KeyboardAvoidingView` or `automaticallyAdjustKeyboardInsets` |
 | Validation / schemas | `valibot` | Load the `valibot` skill first; never add Zod |
 | Native UI controls (sheets, pickers, switches, menus) | `@expo/ui` | Load the `expo:expo-ui` skill first |
@@ -104,28 +104,55 @@ Performance is a first-class requirement on mobile. Write code that avoids unnec
 - Don't use `"use no memo"` unless working around a confirmed compiler bug, with a comment linking the reason.
 - **Don't contort code to make the compiler accept it.** If a component isn't compiled only because of a compiler limitation (not a Rules of React violation), leave it: it still works, it just isn't auto-memoized. Write normal, idiomatic React first; only restructure for the compiler when profiling shows that component matters.
 
-### Formisch and the React Compiler
+### React Hook Form and the React Compiler
 
-Formisch state lives in signals behind a store object that never changes identity. The compiler caches function calls whose arguments haven't changed, so **a Formisch function called during render runs once and goes stale** — and because the signal isn't read, the component isn't subscribed either.
+Forms use `react-hook-form` with `valibotResolver` from `@hookform/resolvers/valibot`. Mistakes here are **silent**: no error, no type error, the screen just stops updating.
 
-- In render, read state as **properties**: `form.isDirty`, `form.isSubmitting`, `form.errors`, `field.input`, `field.errors` (from `useField` or a `<Field>` render prop). Property reads are re-checked every render.
-- **Never call** `isDirty(form)`, `getInput(form, …)`, `getErrors(form, …)`, `isValid(form)` etc. during render. They are fine inside event handlers and submit handlers.
-- Example: `usePreventRemove(form.isDirty, …)`, not `usePreventRemove(isDirty(form), …)` — the latter silently never blocks.
+**Why:** the object `useForm` returns (and `control`) **never changes identity**, and RHF only re-renders for state you subscribed to by reading it. The compiler assumes "same object → same result", so anything read through a stable object can be cached forever.
+
+**Rules:**
+
+1. **Destructure at the call:** `const { control, formState, handleSubmit, setError, setFocus } = useForm(…)`. `formState` is a new object on each state change; `form.formState.isDirty` reads through the stable object and goes stale.
+2. **Read `formState` properties during render** in the component that uses them (`formState.isDirty`, `formState.isSubmitting`, `formState.errors`): reading is what subscribes.
+3. **Never call `watch()` or `getValues()` during render.** For a value read outside its control (summaries, conditional fields), use `useWatch({ control, name })`. A child that shows form state uses `useController`/`useWatch`/`useFormState` itself, or receives plain values as props — never `formState` or the `useForm` object.
+4. **Event handlers, submit handlers and effects may use anything** (`getValues()`, `reset()`, `trigger()`…): they run at that moment, nothing is cached.
+5. **Setup:** `mode: "onTouched"` (validate on first blur, then on every change) and a `defaultValues` that defines every text field (`""`) and nullable field (`null`), so `isDirty` has a baseline. Type the form as `useForm<v.InferInput<typeof Schema>, unknown, v.InferOutput<typeof Schema>>` so `handleSubmit` gets the parsed output.
+6. **Server errors:** catch in the submit handler and `setError("root.server", { message })`; show `formState.errors.root?.server?.message`. RHF clears it on the next submit.
+7. In `Form*` controls, destructure `useController`'s field (`field: { ref, value, onChange, onBlur }`): the compiler treats an object holding `ref` as a ref and flags `field.onChange` during render.
+
+```tsx
+// ✅ live
+const { control, formState } = useForm(…);
+const [amount, frequency] = useWatch({ control, name: ["amount", "frequency"] });
+const summary = getSummary(amount, frequency);
+usePreventRemove(formState.isDirty && !isLeaving, …);
+<SaveButton isSubmitting={formState.isSubmitting} />
+
+// ❌ stale or never subscribed
+const form = useForm(…);
+usePreventRemove(form.formState.isDirty, …);
+const summary = getSummary(watch("amount"));
+<SaveButton formState={formState} />   // child reads formState.isSubmitting
+```
+
+**Before calling a form done**, check on device that every piece of form-derived UI actually changes: type in each field and watch dependent text (summaries, enabled/disabled states), trigger an error and fix it, press back with unsaved input, and submit with an invalid field. If something doesn't update, look for a broken rule above first.
 
 ### Form components
 
 Two layers, one pair per control type:
 
 - **Base control** in `src/components/ui/` (e.g. `Input`): styling and visual states only, no form knowledge. Use it directly when there's no form (search box, filter).
-- **Form control** in `src/components/form/` (e.g. `FormInput`): takes `of` (form store) + `path` + `label`, binds the field with `useField`, and wraps the base control in `FormItem` (label, optional marker, description, error, accessibility). Other props pass through to the base control.
+- **Form control** in `src/components/form/` (e.g. `FormInput`): takes `control` + `name` + `label`, binds the field with `useController`, and wraps the base control in `FormItem` (label, optional marker, description, error, accessibility). Other props pass through to the base control.
 
-In screens, use the form control — don't hand-wire `<Field>` + label + error text. A new control type (picker, switch, …) gets its own base + `Form*` pair and reuses `FormItem`.
+In screens, use the form control — don't hand-wire `<Controller>` + label + error text. A new control type (picker, switch, …) gets its own base + `Form*` pair and reuses `FormItem`.
 
 | Field | Schema input | Form control |
 | --- | --- | --- |
-| Text | `v.string()` | `FormInput` (path must be a string field) |
-| Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | `FormNumberInput` (path must be a number field; `decimals`, `allowNegative`) |
+| Text | `v.string()` | `FormInput` (`name` must be a string field) |
+| Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | `FormNumberInput` (`name` must be a number field; `decimals`, `allowNegative`) |
 | Select | `v.picklist([...])`, or `v.number()`/`v.string()` for API ids (`v.nullish(…)` if clearable) | `FormSelect` (`items: { id, name }[]`, ids type-checked against the field; bottom sheet + Legend List; accent-insensitive search shows above 10 items, `searchable` to force) |
+
+Form controls show `fieldState.error?.message`. With a resolver, RHF only sets errors on the fields it validated (per `mode`) and on every field at submit, so no extra gating is needed. Pass `field.ref` to the input so `setFocus` and focus-on-first-error work.
 
 Number fields are numbers in the schema — no `v.string()` + `v.toNumber()`. `NumberInput` does the parsing, and an empty input is `undefined`, so the `v.number("…")` message is the "required" error.
 
