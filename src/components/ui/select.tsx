@@ -5,14 +5,16 @@ import { SymbolView } from "expo-symbols";
 import { useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
-  Keyboard,
   Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
+import {
+  KeyboardController,
+  useKeyboardState,
+} from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { theme, themed } from "@/shared/theme";
@@ -121,31 +123,38 @@ export function Select<T extends SelectItem>({
     windowHeight * MAX_LIST_HEIGHT_RATIO,
   );
 
-  const setOpen = (next: boolean) => {
+  const open = async () => {
     // Taps on the trigger keep the keyboard up (keyboardShouldPersistTaps).
-    if (next) Keyboard.dismiss();
-    setIsOpen(next);
+    // Wait until it's gone: hiding it while the sheet animates in makes the
+    // keyboard, the sheet and the scroll view behind them all jump at once.
+    if (KeyboardController.isVisible()) await KeyboardController.dismiss();
+    setIsOpen(true);
+    onOpenChange?.(true);
+  };
+
+  const close = () => {
+    setIsOpen(false);
     // Next time it opens with the full list.
-    if (!next) setQuery("");
-    onOpenChange?.(next);
+    setQuery("");
+    onOpenChange?.(false);
   };
 
   useImperativeHandle(ref, () => ({
     focus: () => {
-      if (!disabled) setOpen(true);
+      if (!disabled) open();
     },
   }));
 
   const choose = (id: T["id"] | null) => {
     Haptics.selectionAsync();
     onValueChange?.(id);
-    setOpen(false);
+    close();
   };
 
   return (
     <>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={open}
         disabled={disabled}
         role="combobox"
         accessibilityLabel={accessibilityLabel}
@@ -192,7 +201,7 @@ export function Select<T extends SelectItem>({
 
       <BottomSheet
         isPresented={isOpen}
-        onDismiss={() => setOpen(false)}
+        onDismiss={close}
         contentPadding={0}
         snapPoints={searchable ? SEARCHABLE_SNAP_POINTS : undefined}
         // Otherwise each platform paints its own sheet color, which follows the

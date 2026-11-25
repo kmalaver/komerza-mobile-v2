@@ -157,7 +157,7 @@ export default function NewSaleScreen() {
           name="installments"
           label="Installments"
           returnKeyType="done"
-          onSubmitEditing={submit}
+          onSubmitEditing={() => setFocus("frequency")}
         />
         <FormSelect
           control={control}
