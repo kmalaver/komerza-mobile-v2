@@ -1,11 +1,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useFormState, type Control, type FieldValues } from "react-hook-form";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import {
   KeyboardAwareScrollView,
-  KeyboardToolbar,
   type KeyboardAwareScrollViewRef,
 } from "react-native-keyboard-controller";
-import { useFormState, type Control, type FieldValues } from "react-hook-form";
 
 import { themed } from "@/shared/theme";
 
@@ -59,7 +58,6 @@ export function FormScreen<TFieldValues extends FieldValues>({
         )}
         {children}
       </KeyboardAwareScrollView>
-      <KeyboardToolbar />
     </>
   );
 }
