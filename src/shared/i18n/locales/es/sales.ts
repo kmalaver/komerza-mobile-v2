@@ -29,6 +29,13 @@ export default {
     saveFailed: "No se pudo guardar el crédito.",
     discardTitle: "¿Descartar este crédito?",
   },
+  list: {
+    newSale: "Nuevo crédito",
+    empty: "Todavía no hay créditos.",
+  },
+  detail: {
+    notFound: "Este crédito ya no existe.",
+  },
   validation: {
     customerNameRequired: "Ingresa el nombre del cliente.",
     customerNameMax: (max: number) => `Usa máximo ${max} caracteres.`,

@@ -25,6 +25,7 @@ export default {
   errors: {
     network: "No se pudo conectar con el servidor. Revisa tu conexión.",
     generic: "Ocurrió un error. Intenta nuevamente.",
+    requiresConnection: "Necesitas conexión a internet para esto.",
   },
   crash: {
     title: "Algo salió mal",

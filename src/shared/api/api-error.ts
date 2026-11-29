@@ -1,16 +1,24 @@
 /**
  * Thrown by API calls for a response that isn't 2xx. For 4xx, `message` is
- * meant for the user; `fieldErrors` maps payload keys to messages (e.g. a
- * document number that already exists) so forms can show them on the field.
+ * meant for the user (the API translates it with `Accept-Language`); `code`
+ * is the API's stable error code (`errs.Err.Code`, e.g. "invalid_token"), for
+ * logic; `fieldErrors` maps payload keys to messages (e.g. a document number
+ * that already exists) so forms can show them on the field.
  */
 export class ApiError extends Error {
   readonly status: number;
+  readonly code: string;
   readonly fieldErrors: Readonly<Record<string, string>>;
 
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+  constructor(
+    status: number,
+    message: string,
+    { code = "unknown", fieldErrors = {} }: { code?: string; fieldErrors?: Record<string, string> } = {},
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
     this.fieldErrors = fieldErrors;
   }
 }

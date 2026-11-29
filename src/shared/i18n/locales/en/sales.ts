@@ -30,6 +30,13 @@ export default {
     saveFailed: "Couldn't save the loan.",
     discardTitle: "Discard this loan?",
   },
+  list: {
+    newSale: "New loan",
+    empty: "No loans yet.",
+  },
+  detail: {
+    notFound: "This loan no longer exists.",
+  },
   validation: {
     customerNameRequired: "Enter the client's name.",
     customerNameMax: (max: number) => `Use ${max} characters or fewer.`,

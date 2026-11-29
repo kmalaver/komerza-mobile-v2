@@ -27,6 +27,7 @@ export default {
   errors: {
     network: "Couldn't reach the server. Check your connection.",
     generic: "Something went wrong. Please try again.",
+    requiresConnection: "You need an internet connection for this.",
   },
   crash: {
     title: "Something went wrong",

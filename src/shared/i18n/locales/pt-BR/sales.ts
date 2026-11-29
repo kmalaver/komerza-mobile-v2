@@ -30,6 +30,13 @@ export default {
     saveFailed: "Não foi possível salvar o empréstimo.",
     discardTitle: "Descartar este empréstimo?",
   },
+  list: {
+    newSale: "Novo empréstimo",
+    empty: "Ainda não há empréstimos.",
+  },
+  detail: {
+    notFound: "Este empréstimo não existe mais.",
+  },
   validation: {
     customerNameRequired: "Informe o nome do cliente.",
     customerNameMax: (max: number) => `Use no máximo ${max} caracteres.`,

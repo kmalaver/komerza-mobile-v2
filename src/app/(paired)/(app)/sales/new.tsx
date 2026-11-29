@@ -26,7 +26,7 @@ import {
   type NewSale,
   type PaymentFrequency,
 } from "@/features/sales/new-sale-schema";
-import { useCreateSale } from "@/features/sales/sales-api";
+import { useCreateSale } from "@/features/sales/sales.queries";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";

@@ -20,13 +20,14 @@ pnpm expo install <package>      # ALWAYS use instead of `pnpm add` — resolves
 pnpm expo start                  # start the dev server
 pnpm expo lint                   # lint
 pnpm exec tsc --noEmit           # typecheck
+pnpm test                        # unit/component tests (Jest)
 pnpm dlx expo-doctor             # diagnose dependency and config issues
 pnpm expo install --fix          # fix incompatible package versions
 ```
 
 When docs show `npx <cmd>`, translate it: use `pnpm exec <cmd>` for binaries installed in the project, or `pnpm dlx <cmd>` for one-off tools that are not.
 
-Run lint and typecheck before declaring any task done.
+Run lint, typecheck and tests (`pnpm test`) before declaring any task done.
 
 ## Navigation & Routing
 
@@ -66,6 +67,48 @@ const result = await withLockSuspended(() => ImagePicker.launchCameraAsync());
 ```
 
 Use it for: camera and image/document pickers, the identity-verification SDK, share sheets, opening the browser/maps/dialer/WhatsApp when the user is expected to come back, and system permission prompts or settings screens. Don't use it for ordinary in-app work, and don't wrap long-running work that doesn't leave the app — it only skips the next lock.
+
+## Data layer
+
+One direction, and each layer only talks to the one below it:
+
+```
+screens  →  <feature>.queries.ts (React Query)  →  <feature>.repository.ts / <feature>.service.ts  →  local DB | api-client
+```
+
+- **Screens** use the feature's hooks (`useSales`, `useCreateSale`). Never a repository, the DB, Drizzle or `fetch`.
+- **`<feature>.queries.ts`** owns query keys, `queryOptions` factories, `meta.tables`, `networkMode`, and `subscribed: useIsFocused()` for screen queries.
+- **`<feature>.repository.ts`** (synced data) or **`<feature>.service.ts`** (online-only calls): an interface in app types (`<feature>.types.ts`, camelCase, codes, ISO dates) plus the implementation in use. Map DB rows / API payloads at this boundary. Today they are dummies (`*.dummy.ts`); the local DB will be Drizzle over PowerSync, used only inside repositories.
+
+`src/features/sales/` is the reference for local data, `src/features/pairing/pairing.*` for an online-only call.
+
+Every operation is one of:
+
+| Kind | Example | How |
+| --- | --- | --- |
+| Local (synced data) | loans, payments, customers, cash | Repository reads/writes the local DB; PowerSync uploads. Client defaults: `networkMode: "always"`, `staleTime: Infinity` |
+| Online, can wait | sending a receipt | Service + `api`; `networkMode: "online"` (pauses offline, resumes later) |
+| Online, user waits | pairing, identity verification | Service + `api`; `networkMode: "online"`, and disable the action with `useIsOnline()` + `t.common.errors.requiresConnection` |
+
+- **Freshness of local data:** each query lists the tables it reads in `meta: { tables }`. A DB change calls `invalidateTables(...)` (`src/shared/data/invalidate-tables.ts`), which marks those queries stale. So local mutations never invalidate by hand, and never use optimistic updates (the local write is the update).
+- **Writes the server must approve** (limits, credit rules): write locally with a status; the server's verdict comes back through sync. Never "try the API, fall back to local".
+- **Ids** of new rows are generated on the device (UUIDv7); multi-table writes go in one transaction.
+- **API calls** go through `api` (`src/shared/api/api-client.ts`) only: it adds the token, `Accept-Language`, a timeout, and throws `ApiError` (`code`, user-facing `message`, `fieldErrors`).
+
+## Testing
+
+Jest (`jest-expo` preset) + React Native Testing Library v14. `pnpm test` (or `pnpm test:watch`).
+
+**RNTL v14 differs from most examples online:** `render`, `renderHook`, `fireEvent`, `act`, `rerender` and `unmount` are async (always `await` them), and only host elements are in the tree. Before writing or changing RNTL tests, read `node_modules/@testing-library/react-native/docs/guides/llm-guidelines.md` and prefer those package docs over memory.
+
+- **Where:** next to the code, `foo.ts` → `foo.test.ts`. **Never inside `src/app/`**: every file there becomes a route.
+- **What to test, in order of value:** pure logic (schemas, formatting, parsing), stores (state transitions), query hooks against the dummy repositories, then components through what the user sees.
+- **Queries:** `getByRole` → `getByLabelText` → `getByText`; `testID` last. Interact with `userEvent.setup()`, not `fireEvent`. Assert with RNTL matchers (`toBeOnTheScreen`, `toHaveDisplayValue`, `toBeDisabled`…).
+- **React Query:** wrap with `QueryWrapper` and call `resetQueryClient()` in `afterEach` (`src/shared/testing/query-wrapper.tsx`). It's the app's real client, so tests exercise the real defaults and `invalidateTables`.
+- **Mocks:** native modules jest-expo doesn't cover are mocked once in `jest.setup.ts` (MMKV, keyboard controller, expo-network). Mock `expo-router` per test file when a hook needs `useIsFocused`; variables used inside a `jest.mock` factory must be prefixed `mock`.
+- Intl in tests is Node's ICU, not Hermes: test our rules (symbol, decimals, which locale), not ICU details.
+
+Run `pnpm test` with lint and typecheck before declaring a task done.
 
 ## Building with EAS
 
