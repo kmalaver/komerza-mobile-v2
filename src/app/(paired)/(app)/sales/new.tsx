@@ -1,4 +1,5 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
+import dayjs from "dayjs";
 import { router, Stack } from "expo-router";
 import {
   useForm,
@@ -9,6 +10,7 @@ import {
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 import type * as v from "valibot";
 
+import { FormDatePicker } from "@/components/form/form-date-picker";
 import { FormInput } from "@/components/form/form-input";
 import { FormNumberInput } from "@/components/form/form-number-input";
 import { FormScreen } from "@/components/form/form-screen";
@@ -45,6 +47,7 @@ const DEFAULT_VALUES: DefaultValues<NewSaleInput> = {
   phone: "",
   cityId: null,
   frequency: DEFAULT_FREQUENCY,
+  firstPaymentDate: "",
 };
 
 /** Server errors for these fields show on the field instead of the banner. */
@@ -164,6 +167,14 @@ export default function NewSaleScreen() {
           name="frequency"
           label="Payment frequency"
           items={FREQUENCY_ITEMS}
+        />
+        <FormDatePicker
+          control={control}
+          name="firstPaymentDate"
+          label="First payment date"
+          // Computed on render, not at module scope, so it doesn't go stale overnight.
+          minDate={dayjs().format("YYYY-MM-DD")}
+          locale="es-CO"
         />
         <InstallmentSummary control={control} />
       </FormScreen>

@@ -81,7 +81,7 @@ Use these libraries for their concerns — don't add alternatives:
 | Lists | `@legendapp/list` | See Performance → Lists |
 | Server state / data fetching | `@tanstack/react-query` | All network data goes through queries/mutations |
 | Client/global state | `zustand` | Always read with selectors |
-| Forms | `react-hook-form` + `@hookform/resolvers/valibot` | See "React Hook Form and the React Compiler" |
+| Forms | `react-hook-form` + `@hookform/resolvers/valibot` | Load the `forms` skill first |
 | Keyboard handling | `react-native-keyboard-controller` | `KeyboardProvider` is in the root layout. Forms use `KeyboardAwareScrollView` (+ `KeyboardToolbar`), never RN `KeyboardAvoidingView` or `automaticallyAdjustKeyboardInsets` |
 | Validation / schemas | `valibot` | Load the `valibot` skill first; never add Zod |
 | Native UI controls (sheets, pickers, switches, menus) | `@expo/ui` | Load the `expo:expo-ui` skill first |
@@ -104,86 +104,11 @@ Performance is a first-class requirement on mobile. Write code that avoids unnec
 - Don't use `"use no memo"` unless working around a confirmed compiler bug, with a comment linking the reason.
 - **Don't contort code to make the compiler accept it.** If a component isn't compiled only because of a compiler limitation (not a Rules of React violation), leave it: it still works, it just isn't auto-memoized. Write normal, idiomatic React first; only restructure for the compiler when profiling shows that component matters.
 
-### React Hook Form and the React Compiler
+### Forms
 
-Forms use `react-hook-form` with `valibotResolver` from `@hookform/resolvers/valibot`. Mistakes here are **silent**: no error, no type error, the screen just stops updating.
+**Load the `forms` skill before creating or changing any form, form screen, form schema or form control.** It covers React Hook Form under the React Compiler, the `Form*` controls, `FormScreen` / `useFormSubmit` / `useDiscardGuard`, and how to add a control type. `src/app/(paired)/(app)/sales/new.tsx` is the reference screen.
 
-**Why:** the object `useForm` returns (and `control`) **never changes identity**, and RHF only re-renders for state you subscribed to by reading it. The compiler assumes "same object → same result", so anything read through a stable object can be cached forever.
-
-**Rules:**
-
-1. **Destructure at the call:** `const { control, formState, handleSubmit, setError, setFocus } = useForm(…)`. `formState` is a new object on each state change; `form.formState.isDirty` reads through the stable object and goes stale.
-2. **Read `formState` properties during render** in the component that uses them (`formState.isDirty`, `formState.isSubmitting`, `formState.errors`): reading is what subscribes.
-3. **Never call `watch()` or `getValues()` during render.** For a value read outside its control (summaries, conditional fields), use `useWatch({ control, name })`. A child that shows form state uses `useController`/`useWatch`/`useFormState` itself, or receives plain values as props — never `formState` or the `useForm` object.
-4. **Event handlers, submit handlers and effects may use anything** (`getValues()`, `reset()`, `trigger()`…): they run at that moment, nothing is cached.
-5. **Setup:** `mode: "onTouched"` (validate on first blur, then on every change) and a `defaultValues` that defines every text field (`""`) and nullable field (`null`), so `isDirty` has a baseline. Type the form as `useForm<v.InferInput<typeof Schema>, unknown, v.InferOutput<typeof Schema>>` so `handleSubmit` gets the parsed output.
-6. **Server errors:** `useFormSubmit` catches them: API field errors go on the field, the rest become a user-facing message in `root.server`, which `FormScreen` shows. RHF clears it on the next submit. Never show a raw `error.message`.
-7. In `Form*` controls, destructure `useController`'s field (`field: { ref, value, onChange, onBlur }`): the compiler treats an object holding `ref` as a ref and flags `field.onChange` during render.
-
-```tsx
-// ✅ live
-const { control, formState } = useForm(…);
-const isDirty = formState.isDirty;                 // or useFormState({ control }).isDirty in a child
-function Summary({ control }) {                    // own component: only it re-renders while typing
-  const [amount, frequency] = useWatch({ control, name: ["amount", "frequency"] });
-  return <Text>{getSummary(amount, frequency)}</Text>;
-}
-
-// ❌ stale or never subscribed
-const form = useForm(…);
-const isDirty = form.formState.isDirty;
-const summary = getSummary(watch("amount"));
-<SaveButton formState={formState} />   // child reads formState.isSubmitting
-const { errors } = useFormState({ control }); errors.root?.server   // `errors` is mutated in place; read the path in one expression
-```
-
-**Before calling a form done**, check on device that every piece of form-derived UI actually changes: type in each field and watch dependent text (summaries, enabled/disabled states), trigger an error and fix it, press back with unsaved input, and submit with an invalid field. If something doesn't update, look for a broken rule above first.
-
-### Form components
-
-Two layers, one pair per control type:
-
-- **Base control** in `src/components/ui/` (e.g. `Input`): styling and visual states only, no form knowledge. Use it directly when there's no form (search box, filter).
-- **Form control** in `src/components/form/` (e.g. `FormInput`): takes `control` + `name` + `label`, binds the field with `useController`, and wraps the base control in `FormItem` (label, optional marker, description, error, accessibility). Other props pass through to the base control.
-
-In screens, use the form control — don't hand-wire `<Controller>` + label + error text. A new control type (picker, switch, …) gets its own base + `Form*` pair and reuses `FormItem`.
-
-| Field | Schema input | Form control |
-| --- | --- | --- |
-| Text | `v.string()` | `FormInput` (`name` must be a string field) |
-| Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | `FormNumberInput` (`name` must be a number field; `decimals`, `allowNegative`) |
-| Select | `v.picklist([...])`, or `v.number()`/`v.string()` for API ids (`v.nullish(…)` if clearable) | `FormSelect` (`items: { id, name }[]`, ids type-checked against the field; bottom sheet + Legend List; accent-insensitive search shows above 10 items, `searchable` to force) |
-
-Form controls show `fieldState.error?.message`. With a resolver, RHF only sets errors on the fields it validated (per `mode`) and on every field at submit, so no extra gating is needed. Pass `field.ref` to the control so `setFocus` and focus-on-first-error work; a control without a TextInput exposes a `focus()` handle (`Select` opens its sheet). Form controls disable themselves while the form submits (`useFormState({ control }).isSubmitting`); screens don't pass `editable`/`disabled` for that.
-
-### Form screens
-
-Every form screen is built from the same pieces in `src/components/form/` — don't re-implement them per screen. `src/app/(paired)/(app)/sales/new.tsx` is the reference.
-
-| Piece | Does |
-| --- | --- |
-| `useFormSubmit({ handleSubmit, setError, fields, onSubmit })` | Validates (focuses the first invalid field), runs `onSubmit` once at a time, success/error haptics, maps thrown errors: `ApiError.fieldErrors` for `fields` → on the field; network → "Check your connection"; anything else → generic message + logged. Use the returned function for the header button and the last field's `onSubmitEditing`. |
-| `useDiscardGuard(control, { title })` | Asks before leaving with unsaved input; blocks leaving while a save runs. Call the returned `allowLeave()` right before navigating away after a successful save. |
-| `FormScreen control errorTitle` | `KeyboardAwareScrollView` + `KeyboardToolbar` + the save-error banner at the top (scrolls to it and announces it). |
-
-How the save action looks and how fields are grouped is up to each screen. Keep the save action enabled (pressing it with invalid input shows the errors) and show progress while `formState.isSubmitting`.
-
-```tsx
-const { control, formState, handleSubmit, setError, setFocus } = useForm<Input, unknown, Output>({ resolver, defaultValues, mode: "onTouched" });
-const allowLeave = useDiscardGuard(control, { title: "Discard this sale?" });
-const submit = useFormSubmit({
-  handleSubmit, setError, fields: FIELDS,
-  onSubmit: async (values) => { const { id } = await create(values); allowLeave(); router.replace(…); },
-});
-<Stack.Screen options={{ headerRight: () => <SaveButton isSubmitting={formState.isSubmitting} onPress={submit} /> }} />
-<FormScreen control={control} errorTitle="Couldn't save the sale.">
-  {/* Form* controls */}
-</FormScreen>
-```
-
-API calls throw `ApiError` (`src/shared/api/api-error.ts`) for non-2xx responses, with `fieldErrors` keyed by payload field, so `useFormSubmit` can show them on the form. Export schema limits as constants (`MAX_INSTALLMENTS`) when UI outside the schema needs them.
-
-Number fields are numbers in the schema — no `v.string()` + `v.toNumber()`. `NumberInput` does the parsing, and an empty input is `undefined`, so the `v.number("…")` message is the "required" error.
+The one rule to know without it: mistakes are **silent** — destructure `useForm` (`const { control, formState, … } = useForm(…)`), never read `form.formState.*`, and never call `watch()`/`getValues()` during render (use `useWatch`), or the UI goes stale with no error.
 
 ### General rules
 

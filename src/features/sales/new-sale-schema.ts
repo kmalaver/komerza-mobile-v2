@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import * as v from "valibot";
 
 export const PAYMENT_FREQUENCIES = ["daily", "weekly", "biweekly", "monthly"] as const;
@@ -50,6 +51,16 @@ export const NewSaleSchema = v.object({
     v.maxValue(MAX_INSTALLMENTS, `At most ${MAX_INSTALLMENTS} installments.`),
   ),
   frequency: v.picklist(PAYMENT_FREQUENCIES, "Choose how often the customer pays."),
+  /** "YYYY-MM-DD"; the picker already blocks past days, this guards the payload. */
+  firstPaymentDate: v.pipe(
+    v.string(),
+    v.nonEmpty("Choose the first payment date."),
+    v.isoDate("Choose a valid date."),
+    v.check(
+      (input) => !dayjs(input).isBefore(dayjs(), "day"),
+      "The first payment can't be in the past.",
+    ),
+  ),
 });
 
 export type NewSale = v.InferOutput<typeof NewSaleSchema>;
