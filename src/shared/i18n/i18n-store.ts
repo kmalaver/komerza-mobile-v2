@@ -1,6 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getLocales } from "expo-localization";
 import { create } from "zustand";
+
+import { deviceStorage } from "@/shared/device-storage";
 
 import {
   DEFAULT_LANGUAGE,
@@ -13,11 +14,8 @@ import type { Messages } from "./locales/es";
 /** What the user picked in the app: a language, or follow the phone. */
 export type LanguagePreference = Language | "system";
 
-/**
- * Device-only, not synced and not cleared on unpair.
- * TODO: move to the SQLite key-value store once it exists, so startup can read it synchronously.
- */
-const STORAGE_KEY = "@app_language";
+/** Key in `deviceStorage`; absent means "system". */
+const STORAGE_KEY = "language";
 
 // Expo's Metro doesn't inline requires, so a top-level import would build
 // every language at startup. Only the active one's module ever runs.
@@ -37,27 +35,24 @@ function deviceLanguage(): Language {
 }
 
 type I18nState = {
-  /** False until the saved preference has been read. Keeps the splash up. */
-  hydrated: boolean;
   preference: LanguagePreference;
   language: Language;
   /** Messages of `language`. A new object when the language changes. */
   t: Messages;
 };
 
-// Read synchronously, so users who never pick a language get the right one
-// on the first frame.
-const initialLanguage = deviceLanguage();
+// Both reads are synchronous, so the first frame is already in the right
+// language and startup never waits for storage.
+const savedLanguage = normalizeLanguage(deviceStorage.getString(STORAGE_KEY));
+const initialLanguage = savedLanguage ?? deviceLanguage();
 
 export const useI18n = create<I18nState>()(() => ({
-  hydrated: false,
-  preference: "system",
+  preference: savedLanguage ?? "system",
   language: initialLanguage,
   t: LOADERS[initialLanguage](),
 }));
 
 function applyPreference(preference: LanguagePreference) {
-  console.log("called applyPreference", preference)
   const language = preference === "system" ? deviceLanguage() : preference;
   if (language === useI18n.getState().language) {
     useI18n.setState({ preference });
@@ -67,10 +62,10 @@ function applyPreference(preference: LanguagePreference) {
 }
 
 /** Changes the app language right away and remembers it on this device. */
-export async function setLanguagePreference(preference: LanguagePreference) {
+export function setLanguagePreference(preference: LanguagePreference) {
   applyPreference(preference);
-  if (preference === "system") await AsyncStorage.removeItem(STORAGE_KEY);
-  else await AsyncStorage.setItem(STORAGE_KEY, preference);
+  if (preference === "system") deviceStorage.remove(STORAGE_KEY);
+  else deviceStorage.set(STORAGE_KEY, preference);
 }
 
 /** Messages for code outside React. Read at use time, never into a module constant. */
@@ -87,10 +82,4 @@ export function getLanguage(): Language {
 export function getIntlLocale(): string {
   return LANGUAGE_META[getLanguage()].intlLocale;
 }
-
-// Hydrate once at module scope, not in a component effect.
-AsyncStorage.getItem(STORAGE_KEY)
-  .then((saved) => applyPreference(normalizeLanguage(saved) ?? "system"))
-  .catch((error) => console.warn("Couldn't read the language preference", error))
-  .finally(() => useI18n.setState({ hydrated: true }));
 

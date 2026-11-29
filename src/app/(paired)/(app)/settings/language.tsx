@@ -21,9 +21,7 @@ export default function LanguageScreen() {
 
   const choose = (option: LanguagePreference) => {
     Haptics.selectionAsync();
-    setLanguagePreference(option).catch((error) =>
-      console.warn("Couldn't save the language preference", error),
-    );
+    setLanguagePreference(option);
   };
 
   return (

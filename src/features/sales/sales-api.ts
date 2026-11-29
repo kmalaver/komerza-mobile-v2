@@ -8,9 +8,8 @@ export const salesKeys = {
 
 /** TODO: replace with the real call (or local DB write, if sales sync offline). */
 async function createSale(_sale: NewSale): Promise<{ id: string }> {
-  throw new Error("AAAAAAAAAAAA")
-  // await new Promise((resolve) => setTimeout(resolve, 800));
-  // return { id: String(Date.now()) };
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  return { id: String(Date.now()) };
 }
 
 export function useCreateSale() {

@@ -79,7 +79,7 @@ Use these libraries for their concerns — don't add alternatives:
 | Concern | Library | Notes |
 | --- | --- | --- |
 | Lists | `@legendapp/list` | See Performance → Lists |
-| Server state / data fetching | `@tanstack/react-query` | All network data goes through queries/mutations |
+| Server state / data fetching | `@tanstack/react-query` | All data, local DB and network, goes through queries/mutations. Defaults (`src/shared/query-client.ts`) are for local data (`networkMode: "always"`); server-only calls must set `networkMode: "online"` |
 | Client/global state | `zustand` | Always read with selectors |
 | Forms | `react-hook-form` + `@hookform/resolvers/valibot` | Load the `forms` skill first |
 | Keyboard handling | `react-native-keyboard-controller` | `KeyboardProvider` is in the root layout. Forms use `KeyboardAwareScrollView` (+ `KeyboardToolbar`), never RN `KeyboardAvoidingView` or `automaticallyAdjustKeyboardInsets` |
@@ -111,7 +111,7 @@ v.nonEmpty(() => getT().sales.validation.customerNameRequired)   // valibot: laz
 - **Formatting** (`@/shared/i18n/format`): `formatNumber` and `formatDate` follow the app language; `formatMoney` follows the unit's country (`setMoneyCountry(units.country_id)` in `money.ts`, COP / es-CO until then). Formatters are cached; don't create `Intl.*` objects in components, and never use `formatToParts` (not on iOS). Native pickers get the locale from `useIntlLocale()`.
 - **Never write translated text to the local DB:** store codes and user input, translate when showing.
 - **API:** every request sends `Accept-Language: getLanguage()`, so server messages and pushes come back translated. Show the server's user-facing message as is (`ApiError`), with a translated fallback.
-- **Language choice:** `setLanguagePreference("system" | language)` (Settings → Language). Saved in AsyncStorage for now (TODO: SQLite key-value store); "system" follows the phone, including Android's per-app language (`supportedLocales` in `app.json`).
+- **Language choice:** `setLanguagePreference("system" | language)` (Settings → Language). Saved in `deviceStorage` (`src/shared/device-storage.ts`, MMKV) and read synchronously at startup; "system" follows the phone, including Android's per-app language (`supportedLocales` in `app.json`).
 - `pnpm i18n:check` checks the glossary's forbidden words; run it with lint and typecheck when touching translations.
 
 ## Performance

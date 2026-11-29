@@ -26,6 +26,11 @@ export default {
     network: "No se pudo conectar con el servidor. Revisa tu conexión.",
     generic: "Ocurrió un error. Intenta nuevamente.",
   },
+  crash: {
+    title: "Algo salió mal",
+    message: "La pantalla no se pudo mostrar. Intenta de nuevo; si sigue pasando, cierra y vuelve a abrir la app.",
+    retry: "Reintentar",
+  },
   /** By code: payment frequency stored in the DB and sent by the API. */
   frequency: {
     daily: "Diaria",

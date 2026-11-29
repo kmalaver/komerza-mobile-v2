@@ -5,6 +5,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+/** Any route that throws while rendering shows a retry screen instead of a white screen. */
+export { ErrorScreen as ErrorBoundary } from "@/components/error-screen";
+
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>

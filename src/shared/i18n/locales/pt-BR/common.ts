@@ -28,6 +28,11 @@ export default {
     network: "Não foi possível conectar ao servidor. Verifique sua conexão.",
     generic: "Ocorreu um erro. Tente novamente.",
   },
+  crash: {
+    title: "Algo deu errado",
+    message: "Não foi possível mostrar esta tela. Tente novamente; se continuar, feche e abra o app de novo.",
+    retry: "Tentar novamente",
+  },
   frequency: {
     daily: "Diária",
     weekly: "Semanal",

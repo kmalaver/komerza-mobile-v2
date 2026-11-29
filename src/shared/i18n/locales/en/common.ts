@@ -28,6 +28,11 @@ export default {
     network: "Couldn't reach the server. Check your connection.",
     generic: "Something went wrong. Please try again.",
   },
+  crash: {
+    title: "Something went wrong",
+    message: "This screen couldn't be shown. Try again; if it keeps happening, close and reopen the app.",
+    retry: "Try again",
+  },
   frequency: {
     daily: "Daily",
     weekly: "Weekly",
