@@ -56,7 +56,8 @@
     "release:patch": "npm version patch",
     "release:minor": "npm version minor",
     "release:major": "npm version major",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "i18n:check": "node scripts/i18n-check.ts"
   },
   "private": true
 }

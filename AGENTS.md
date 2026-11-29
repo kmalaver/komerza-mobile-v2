@@ -85,11 +85,34 @@ Use these libraries for their concerns — don't add alternatives:
 | Keyboard handling | `react-native-keyboard-controller` | `KeyboardProvider` is in the root layout. Forms use `KeyboardAwareScrollView` (+ `KeyboardToolbar`), never RN `KeyboardAvoidingView` or `automaticallyAdjustKeyboardInsets` |
 | Validation / schemas | `valibot` | Load the `valibot` skill first; never add Zod |
 | Native UI controls (sheets, pickers, switches, menus) | `@expo/ui` | Load the `expo:expo-ui` skill first |
-| Dates | `dayjs` | Never add moment/date-fns |
+| Dates | `dayjs` | Date math only — never add moment/date-fns, never load dayjs locales (display goes through `@/shared/i18n/format`) |
 | Images | `expo-image` | Never the React Native `Image` |
 | Animations / gestures | `react-native-reanimated`, `react-native-gesture-handler` | |
 | Haptics | `expo-haptics` | |
 | Icons | `expo-symbols` | |
+| Translations, number/date/money formatting | `@/shared/i18n` (in-house) | See "i18n"; never add i18next, react-intl, Lingui… |
+
+## i18n
+
+Languages: `es` (source and fallback), `en`, `pt-BR`. Built in-house for low-end devices: only the active language is ever loaded, and inside it only the namespaces a screen has read. Product terms come from [docs/i18n/GLOSSARY.md](docs/i18n/GLOSSARY.md): the user sees **Crédito / Loan / Empréstimo**, never "venta/sale"; **Unidad / Unit**, never "ruta/route"; "Quincenal" is **Semi-monthly**, never "biweekly". Code, routes and API keep their names (`sale`, `sales/new`).
+
+```tsx
+const t = useT();                                   // components: re-renders only on a language change
+<Text>{t.sales.form.customerName}</Text>
+t.sales.installmentSummary(count, formatMoney(each), frequency)   // values and plurals are functions
+t.common.frequency[code]                            // labels for codes from the DB/API
+getT().common.errors.network                        // outside React, read at use time
+v.nonEmpty(() => getT().sales.validation.customerNameRequired)   // valibot: lazy message, schema stays at module scope
+```
+
+- **Files:** `src/shared/i18n/locales/<lng>/<namespace>.ts`, one namespace per feature/area (`common`, `nav`, `sales`, `settings`…). `es` is plain objects; each `en`/`pt-BR` file ends with `satisfies typeof es`, so `tsc` fails on a missing key, an extra key or a wrong parameter. New namespace: a file per language plus a getter in each `locales/<lng>/index.ts` (copy an existing one; those getters `require()` lazily, the only place allowed to).
+- **Plurals:** `isOne(language, n)` from `plural.ts` inside the message function (Hermes has no `Intl.PluralRules`; no polyfill). Never concatenate sentence fragments in components.
+- **No translated text at module scope** (option lists, label maps): build them during render from `t`.
+- **Formatting** (`@/shared/i18n/format`): `formatNumber` and `formatDate` follow the app language; `formatMoney` follows the unit's country (`setMoneyCountry(units.country_id)` in `money.ts`, COP / es-CO until then). Formatters are cached; don't create `Intl.*` objects in components, and never use `formatToParts` (not on iOS). Native pickers get the locale from `useIntlLocale()`.
+- **Never write translated text to the local DB:** store codes and user input, translate when showing.
+- **API:** every request sends `Accept-Language: getLanguage()`, so server messages and pushes come back translated. Show the server's user-facing message as is (`ApiError`), with a translated fallback.
+- **Language choice:** `setLanguagePreference("system" | language)` (Settings → Language). Saved in AsyncStorage for now (TODO: SQLite key-value store); "system" follows the phone, including Android's per-app language (`supportedLocales` in `app.json`).
+- `pnpm i18n:check` checks the glossary's forbidden words; run it with lint and typecheck when touching translations.
 
 ## Performance
 

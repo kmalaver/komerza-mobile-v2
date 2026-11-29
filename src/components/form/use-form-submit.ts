@@ -8,9 +8,7 @@ import type {
 } from "react-hook-form";
 
 import { ApiError, isNetworkError } from "@/shared/api/api-error";
-
-const NETWORK_MESSAGE = "Check your connection and try again.";
-const GENERIC_MESSAGE = "Something went wrong. Try again.";
+import { getT } from "@/shared/i18n";
 
 type UseFormSubmitOptions<TFieldValues extends FieldValues, TTransformed> = {
   handleSubmit: UseFormHandleSubmit<TFieldValues, TTransformed>;
@@ -89,17 +87,17 @@ export function applyServerError<TFieldValues extends FieldValues>(
       setError("root.server", { message: unmatched.join(" ") });
     } else if (!hasFieldError) {
       // 5xx messages are for developers.
-      setError("root.server", { message: error.status < 500 ? error.message : GENERIC_MESSAGE });
+      setError("root.server", { message: error.status < 500 ? error.message : getT().common.errors.generic });
     }
     return;
   }
 
   if (isNetworkError(error)) {
-    setError("root.server", { message: NETWORK_MESSAGE });
+    setError("root.server", { message: getT().common.errors.network });
     return;
   }
 
   // TODO: report to crash reporting once it's set up.
   console.error(error);
-  setError("root.server", { message: GENERIC_MESSAGE });
+  setError("root.server", { message: getT().common.errors.generic });
 }

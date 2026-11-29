@@ -1,0 +1,36 @@
+export default {
+  actions: {
+    save: "Guardar",
+    cancel: "Cancelar",
+    done: "Listo",
+    clear: "Limpiar",
+    search: "Buscar",
+  },
+  form: {
+    optional: "(opcional)",
+    saveFailed: "No se pudo guardar.",
+    discardTitle: "¿Descartar los cambios?",
+    discardMessage: "Se perderá la información que ingresaste.",
+    discard: "Descartar",
+    keepEditing: "Seguir editando",
+  },
+  select: {
+    placeholder: "Seleccionar…",
+    empty: "No hay opciones disponibles.",
+    noResults: (query: string) => `Sin resultados para “${query}”.`,
+  },
+  datePicker: {
+    placeholder: "Selecciona una fecha",
+  },
+  errors: {
+    network: "No se pudo conectar con el servidor. Revisa tu conexión.",
+    generic: "Ocurrió un error. Intenta nuevamente.",
+  },
+  /** By code: payment frequency stored in the DB and sent by the API. */
+  frequency: {
+    daily: "Diaria",
+    weekly: "Semanal",
+    biweekly: "Quincenal",
+    monthly: "Mensual",
+  },
+};

@@ -23,18 +23,13 @@ import {
   MIN_AMOUNT,
   NewSaleSchema,
   PAYMENT_FREQUENCIES,
-  PAYMENT_FREQUENCY_LABELS,
   type NewSale,
   type PaymentFrequency,
 } from "@/features/sales/new-sale-schema";
 import { useCreateSale } from "@/features/sales/sales-api";
+import { useT, type Messages } from "@/shared/i18n";
+import { formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
-
-const currency = new Intl.NumberFormat("es-CO", {
-  style: "currency",
-  currency: "COP",
-  maximumFractionDigits: 0,
-});
 
 const DEFAULT_FREQUENCY: PaymentFrequency = "weekly";
 
@@ -55,12 +50,9 @@ const SALE_FIELDS = Object.keys(
   NewSaleSchema.entries,
 ) as (keyof NewSaleInput)[];
 
-const FREQUENCY_ITEMS = PAYMENT_FREQUENCIES.map((id) => ({
-  id,
-  name: PAYMENT_FREQUENCY_LABELS[id],
-}));
-
 export default function NewSaleScreen() {
+  const t = useT();
+  const text = t.sales.form;
   // Destructured here: `formState` is a new object on every state change, but
   // the object `useForm` returns isn't, so the React Compiler would cache reads
   // through it (`form.formState.isSubmitting`).
@@ -76,7 +68,7 @@ export default function NewSaleScreen() {
     mode: "onTouched",
   });
   const { mutateAsync: createSale } = useCreateSale();
-  const allowLeave = useDiscardGuard(control, { title: "Discard this sale?" });
+  const allowLeave = useDiscardGuard(control, { title: text.discardTitle });
 
   // The draft stays intact until the save succeeds.
   const submit = useFormSubmit({
@@ -91,22 +83,27 @@ export default function NewSaleScreen() {
   });
 
   const isSubmitting = formState.isSubmitting;
+  // In render, not at module scope: labels follow the app language.
+  const frequencyItems = PAYMENT_FREQUENCIES.map((id) => ({
+    id,
+    name: t.common.frequency[id],
+  }));
 
   return (
     <>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <SaveButton isSubmitting={isSubmitting} onPress={submit} />
+            <SaveButton isSubmitting={isSubmitting} onPress={submit} text={text} />
           ),
         }}
       />
-      <FormScreen control={control} errorTitle="Couldn't save the sale.">
-        <Text style={styles.sectionTitle}>Customer</Text>
+      <FormScreen control={control} errorTitle={text.saveFailed}>
+        <Text style={styles.sectionTitle}>{text.customerSection}</Text>
         <FormInput
           control={control}
           name="customerName"
-          label="Full name"
+          label={text.customerName}
           autoCapitalize="words"
           autoComplete="name"
           textContentType="name"
@@ -117,8 +114,8 @@ export default function NewSaleScreen() {
         <FormInput
           control={control}
           name="documentNumber"
-          label="Document number"
-          description="Digits only, without dots."
+          label={text.documentNumber}
+          description={text.documentNumberHint}
           keyboardType="number-pad"
           returnKeyType="next"
           submitBehavior="submit"
@@ -127,7 +124,7 @@ export default function NewSaleScreen() {
         <FormInput
           control={control}
           name="phone"
-          label="Phone"
+          label={text.phone}
           optional
           keyboardType="phone-pad"
           autoComplete="tel"
@@ -139,18 +136,18 @@ export default function NewSaleScreen() {
         <FormSelect
           control={control}
           name="cityId"
-          label="City"
+          label={text.city}
           optional
           clearable
-          placeholder="Select a city"
+          placeholder={text.cityPlaceholder}
           items={MOCK_CITIES}
         />
 
-        <Text style={styles.sectionTitle}>Credit</Text>
+        <Text style={styles.sectionTitle}>{text.loanSection}</Text>
         <FormNumberInput
           control={control}
           name="amount"
-          label="Amount"
+          label={text.amount}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => setFocus("installments")}
@@ -158,23 +155,22 @@ export default function NewSaleScreen() {
         <FormNumberInput
           control={control}
           name="installments"
-          label="Installments"
+          label={text.installments}
           returnKeyType="done"
           onSubmitEditing={() => setFocus("frequency")}
         />
         <FormSelect
           control={control}
           name="frequency"
-          label="Payment frequency"
-          items={FREQUENCY_ITEMS}
+          label={text.frequency}
+          items={frequencyItems}
         />
         <FormDatePicker
           control={control}
           name="firstPaymentDate"
-          label="First payment date"
+          label={text.firstPaymentDate}
           // Computed on render, not at module scope, so it doesn't go stale overnight.
           minDate={dayjs().format("YYYY-MM-DD")}
-          locale="es-CO"
         />
         <InstallmentSummary control={control} />
       </FormScreen>
@@ -185,15 +181,17 @@ export default function NewSaleScreen() {
 function SaveButton({
   isSubmitting,
   onPress,
+  text,
 }: {
   isSubmitting: boolean;
   onPress: () => void;
+  text: Messages["sales"]["form"];
 }) {
   if (isSubmitting) {
     return (
       <ActivityIndicator
         color={theme.color.primary}
-        accessibilityLabel="Saving sale"
+        accessibilityLabel={text.saving}
       />
     );
   }
@@ -202,9 +200,9 @@ function SaveButton({
       onPress={onPress}
       hitSlop={12}
       role="button"
-      accessibilityLabel="Save sale"
+      accessibilityLabel={text.saveLabel}
     >
-      <Text style={styles.saveText}>Save</Text>
+      <Text style={styles.saveText}>{text.save}</Text>
     </Pressable>
   );
 }
@@ -215,11 +213,12 @@ function InstallmentSummary({
 }: {
   control: Control<NewSaleInput, unknown, NewSale>;
 }) {
+  const t = useT();
   const [amount, installments, frequency] = useWatch({
     control,
     name: ["amount", "installments", "frequency"],
   });
-  const summary = getInstallmentSummary(amount, installments, frequency);
+  const summary = getInstallmentSummary(t, amount, installments, frequency);
   if (summary === null) return null;
 
   return (
@@ -229,8 +228,9 @@ function InstallmentSummary({
   );
 }
 
-/** "8 weekly payments of $18.750", or null until both numbers are usable. */
+/** "8 cuotas semanales de $ 18.750", or null until both numbers are usable. */
 function getInstallmentSummary(
+  t: Messages,
   total: number | undefined,
   count: number | undefined,
   frequency: PaymentFrequency | undefined,
@@ -238,10 +238,8 @@ function getInstallmentSummary(
   if (total === undefined || count === undefined) return null;
   if (total < MIN_AMOUNT || count < 1 || count > MAX_INSTALLMENTS) return null;
 
-  const each = currency.format(Math.ceil(total / count));
-  const label =
-    PAYMENT_FREQUENCY_LABELS[frequency ?? DEFAULT_FREQUENCY].toLowerCase();
-  return `${count} ${label} ${count === 1 ? "payment" : "payments"} of ${each}`;
+  const each = formatMoney(Math.ceil(total / count));
+  return t.sales.installmentSummary(count, each, frequency ?? DEFAULT_FREQUENCY);
 }
 
 const styles = themed((theme) =>

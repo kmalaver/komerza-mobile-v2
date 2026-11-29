@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { decimalSeparator } from "@/shared/i18n/format";
+
 import { Input, type InputProps } from "./input";
 
 export type NumberInputProps = Omit<
@@ -13,10 +15,6 @@ export type NumberInputProps = Omit<
   decimals?: number;
   allowNegative?: boolean;
 };
-
-// TODO: take it from the unit's locale once i18n exists. Both "." and "," are
-// accepted while typing, since keyboards differ by device locale.
-const DECIMAL_SEPARATOR = ",";
 
 /**
  * Numeric text input that works with numbers, not strings. Filters what can
@@ -60,7 +58,11 @@ export function NumberInput({
   );
 }
 
-/** Keeps digits, an optional leading "-", and one separator with at most `decimals` digits after it. */
+/**
+ * Keeps digits, an optional leading "-", and one separator with at most
+ * `decimals` digits after it. Both "." and "," are accepted while typing,
+ * since keyboards differ by device locale; the text shows the money locale's.
+ */
 function sanitize(raw: string, decimals: number, allowNegative: boolean): string {
   const sign = allowNegative && raw.trimStart().startsWith("-") ? "-" : "";
   const [whole = "", ...fractionParts] = raw.replace(/[^\d.,]/g, "").split(/[.,]/);
@@ -68,16 +70,16 @@ function sanitize(raw: string, decimals: number, allowNegative: boolean): string
 
   // Whole numbers only: drop separators (e.g. a pasted "1.500" becomes 1500).
   if (decimals === 0 || fractionParts.length === 0) return sign + whole + fraction;
-  return sign + whole + DECIMAL_SEPARATOR + fraction.slice(0, decimals);
+  return sign + whole + decimalSeparator() + fraction.slice(0, decimals);
 }
 
 function parseNumber(text: string): number | undefined {
-  const normalized = text.replace(DECIMAL_SEPARATOR, ".");
+  const normalized = text.replace(decimalSeparator(), ".");
   if (!/\d/.test(normalized)) return undefined;
   const parsed = Number(normalized.endsWith(".") ? normalized.slice(0, -1) : normalized);
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 function formatNumber(value: number | undefined): string {
-  return value === undefined ? "" : String(value).replace(".", DECIMAL_SEPARATOR);
+  return value === undefined ? "" : String(value).replace(".", decimalSeparator());
 }

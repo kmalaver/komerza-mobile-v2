@@ -13,6 +13,7 @@ import {
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useT } from "@/shared/i18n";
 import { theme, themed } from "@/shared/theme";
 
 import { FieldTrigger, type FieldHandle } from "./field-trigger";
@@ -77,7 +78,7 @@ export function Select<T extends SelectItem>({
   items = [],
   value,
   onValueChange,
-  placeholder = "Select…",
+  placeholder,
   title,
   loading = false,
   disabled = false,
@@ -85,11 +86,13 @@ export function Select<T extends SelectItem>({
   clearable = false,
   itemRender,
   searchable: searchableProp,
-  searchPlaceholder = "Search",
+  searchPlaceholder: searchPlaceholderProp,
   onOpenChange,
   accessibilityLabel,
   accessibilityHint,
 }: SelectProps<T>) {
+  const t = useT();
+  const searchPlaceholder = searchPlaceholderProp ?? t.common.actions.search;
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchable = searchableProp ?? items.length > SEARCH_THRESHOLD;
@@ -146,7 +149,7 @@ export function Select<T extends SelectItem>({
       <FieldTrigger
         onPress={open}
         valueText={selectedItem?.name}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t.common.select.placeholder}
         icon={{ ios: "chevron.up.chevron.down", android: "unfold_more" }}
         loading={loading}
         isOpen={isOpen}
@@ -171,7 +174,7 @@ export function Select<T extends SelectItem>({
         headerActions={
           clearable &&
           selectedItem !== undefined && (
-            <SheetHeaderButton label="Clear" onPress={() => choose(null)} />
+            <SheetHeaderButton label={t.common.actions.clear} onPress={() => choose(null)} />
           )
         }
       >
@@ -196,13 +199,13 @@ export function Select<T extends SelectItem>({
             {loading ? (
               <ActivityIndicator color={theme.color.muted} />
             ) : (
-              <Text style={styles.emptyText}>No options available.</Text>
+              <Text style={styles.emptyText}>{t.common.select.empty}</Text>
             )}
           </View>
         ) : visibleItems.length === 0 ? (
           <View style={[styles.empty, styles.fill]}>
             <Text style={styles.emptyText}>
-              No results for “{query.trim()}”.
+              {t.common.select.noResults(query.trim())}
             </Text>
           </View>
         ) : (

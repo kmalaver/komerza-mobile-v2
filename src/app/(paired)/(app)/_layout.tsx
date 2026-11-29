@@ -1,23 +1,28 @@
 import { Stack } from "expo-router";
 
+import { useT } from "@/shared/i18n";
+
 /** Tabs plus every screen pushed on top of them. */
 export default function AppLayout() {
+  const { titles } = useT().nav;
+
   return (
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="sales/new" options={{ title: "New sale" }} />
-      <Stack.Screen name="sales/[id]" options={{ title: "Sale" }} />
-      <Stack.Screen name="presales/[id]" options={{ title: "Presale" }} />
-      <Stack.Screen name="customers/[id]/index" options={{ title: "Customer" }} />
-      <Stack.Screen name="customers/[id]/edit" options={{ title: "Edit customer" }} />
-      <Stack.Screen name="operations/new" options={{ title: "New operation" }} />
-      <Stack.Screen name="operations/[id]/edit" options={{ title: "Edit operation" }} />
+      <Stack.Screen name="sales/new" options={{ title: titles.newSale }} />
+      <Stack.Screen name="sales/[id]" options={{ title: titles.sale }} />
+      <Stack.Screen name="presales/[id]" options={{ title: titles.presale }} />
+      <Stack.Screen name="customers/[id]/index" options={{ title: titles.customer }} />
+      <Stack.Screen name="customers/[id]/edit" options={{ title: titles.editCustomer }} />
+      <Stack.Screen name="operations/new" options={{ title: titles.newOperation }} />
+      <Stack.Screen name="operations/[id]/edit" options={{ title: titles.editOperation }} />
       <Stack.Screen
         name="cash/close"
-        options={{ title: "Close cash", presentation: "formSheet", sheetGrabberVisible: true }}
+        options={{ title: titles.closeCash, presentation: "formSheet", sheetGrabberVisible: true }}
       />
-      <Stack.Screen name="settings/profile" options={{ title: "Profile" }} />
-      <Stack.Screen name="settings/change-pin" options={{ title: "Change PIN" }} />
+      <Stack.Screen name="settings/profile" options={{ title: titles.profile }} />
+      <Stack.Screen name="settings/change-pin" options={{ title: titles.changePin }} />
+      <Stack.Screen name="settings/language" options={{ title: titles.language }} />
     </Stack>
   );
 }

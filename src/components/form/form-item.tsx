@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { useT } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
 export type FormItemProps = {
@@ -18,12 +19,14 @@ export type FormItemProps = {
  * description. Form components (FormInput, ...) wrap their base control in it.
  */
 export function FormItem({ label, description, error, optional, children }: FormItemProps) {
+  const t = useT();
+
   return (
     <View style={styles.item}>
       {label !== undefined && (
         <Text style={styles.label}>
           {label}
-          {optional && <Text style={styles.optional}> (optional)</Text>}
+          {optional && <Text style={styles.optional}> {t.common.form.optional}</Text>}
         </Text>
       )}
       {children}

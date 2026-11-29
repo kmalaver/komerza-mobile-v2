@@ -1,0 +1,37 @@
+import type es from "../es/common";
+
+export default {
+  actions: {
+    save: "Salvar",
+    cancel: "Cancelar",
+    done: "Concluído",
+    clear: "Limpar",
+    search: "Buscar",
+  },
+  form: {
+    optional: "(opcional)",
+    saveFailed: "Não foi possível salvar.",
+    discardTitle: "Descartar as alterações?",
+    discardMessage: "As informações que você inseriu serão perdidas.",
+    discard: "Descartar",
+    keepEditing: "Continuar editando",
+  },
+  select: {
+    placeholder: "Selecionar…",
+    empty: "Nenhuma opção disponível.",
+    noResults: (query: string) => `Nenhum resultado para “${query}”.`,
+  },
+  datePicker: {
+    placeholder: "Selecione uma data",
+  },
+  errors: {
+    network: "Não foi possível conectar ao servidor. Verifique sua conexão.",
+    generic: "Ocorreu um erro. Tente novamente.",
+  },
+  frequency: {
+    daily: "Diária",
+    weekly: "Semanal",
+    biweekly: "Quinzenal",
+    monthly: "Mensal",
+  },
+} satisfies typeof es;

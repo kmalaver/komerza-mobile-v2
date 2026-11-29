@@ -4,6 +4,8 @@ import * as Haptics from "expo-haptics";
 import { useImperativeHandle, useState, type Ref } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 
+import { useIntlLocale, useT } from "@/shared/i18n";
+import { formatDate } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
 
 import { FieldTrigger, type FieldHandle } from "./field-trigger";
@@ -25,7 +27,7 @@ export type DatePickerProps = {
   /**
    * BCP 47 tag (e.g. "es-CO") for the value shown in the field and the iOS
    * calendar. The Android dialog always follows the device language.
-   * Defaults to the device locale.
+   * Defaults to the app language.
    */
   locale?: string;
   placeholder?: string;
@@ -57,19 +59,23 @@ export function DatePicker({
   onValueChange,
   minDate,
   maxDate,
-  locale,
-  placeholder = "Select a date",
+  locale: localeProp,
+  placeholder,
   title,
   disabled = false,
   invalid = false,
   clearable = false,
-  doneLabel = "Done",
-  cancelLabel = "Cancel",
-  clearLabel = "Clear",
+  doneLabel: doneLabelProp,
+  cancelLabel,
+  clearLabel,
   onOpenChange,
   accessibilityLabel,
   accessibilityHint,
 }: DatePickerProps) {
+  const t = useT();
+  const appLocale = useIntlLocale();
+  const locale = localeProp ?? appLocale;
+  const doneLabel = doneLabelProp ?? t.common.actions.done;
   const [isOpen, setIsOpen] = useState(false);
   // iOS only: the day highlighted in the calendar, committed with Done.
   const [draft, setDraft] = useState(() => new Date());
@@ -109,14 +115,14 @@ export function DatePicker({
       <FieldTrigger
         onPress={open}
         role="button"
-        valueText={selected && formatDate(selected, locale)}
-        placeholder={placeholder}
+        valueText={selected && formatDate(selected, "medium", locale)}
+        placeholder={placeholder ?? t.common.datePicker.placeholder}
         icon={{ ios: "calendar", android: "calendar_today" }}
         isOpen={isOpen}
         invalid={invalid}
         disabled={disabled}
         onClear={clearable ? () => onValueChange?.(null) : undefined}
-        clearLabel={clearLabel}
+        clearLabel={clearLabel ?? t.common.actions.clear}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
       />
@@ -143,7 +149,7 @@ export function DatePicker({
               display="inline"
               minimumDate={min}
               maximumDate={max}
-              locale={locale && toAppleLocale(locale)}
+              locale={toAppleLocale(locale)}
               accentColor={theme.color.primary}
               // The app's theme is light only; otherwise the calendar follows
               // the device's dark mode on top of a light sheet.
@@ -164,7 +170,7 @@ export function DatePicker({
             accentColor={theme.color.primary}
             themeVariant="light"
             positiveButton={{ label: doneLabel }}
-            negativeButton={{ label: cancelLabel }}
+            negativeButton={{ label: cancelLabel ?? t.common.actions.cancel }}
           />
         )
       )}
@@ -184,21 +190,6 @@ function clampDate(date: Date, min: Date | undefined, max: Date | undefined) {
   if (min && date < min) return min;
   if (max && date > max) return max;
   return date;
-}
-
-/**
- * One formatter per locale: they're slow to create, especially on Android,
- * where Hermes builds them through Java.
- */
-const dateFormatters = new Map<string | undefined, Intl.DateTimeFormat>();
-
-function formatDate(date: Date, locale: string | undefined) {
-  let formatter = dateFormatters.get(locale);
-  if (formatter === undefined) {
-    formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
-    dateFormatters.set(locale, formatter);
-  }
-  return formatter.format(date);
 }
 
 /** "es-CO" → "es_CO", the identifier format Foundation's Locale documents. */

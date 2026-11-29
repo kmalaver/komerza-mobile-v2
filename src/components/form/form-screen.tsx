@@ -6,6 +6,7 @@ import {
   type KeyboardAwareScrollViewRef,
 } from "react-native-keyboard-controller";
 
+import { useT } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
 /** Space kept between the focused input and the keyboard (includes the toolbar). */
@@ -13,7 +14,7 @@ const KEYBOARD_BOTTOM_OFFSET = 64;
 
 type FormScreenProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues, any, any>;
-  /** First line of the save-error banner, e.g. "Couldn't save the sale." */
+  /** First line of the save-error banner, e.g. "Couldn't save the loan." Defaults to a generic one. */
   errorTitle?: string;
   children: ReactNode;
 };
@@ -25,9 +26,11 @@ type FormScreenProps<TFieldValues extends FieldValues> = {
  */
 export function FormScreen<TFieldValues extends FieldValues>({
   control,
-  errorTitle = "Couldn't save.",
+  errorTitle: errorTitleProp,
   children,
 }: FormScreenProps<TFieldValues>) {
+  const t = useT();
+  const errorTitle = errorTitleProp ?? t.common.form.saveFailed;
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const serverError = useFormState({ control }).errors.root?.server?.message;
 

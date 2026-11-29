@@ -3,7 +3,10 @@ import { useState } from "react";
 import { Alert } from "react-native";
 import { useFormState, type Control, type FieldValues } from "react-hook-form";
 
+import { useT } from "@/shared/i18n";
+
 type DiscardGuardOptions = {
+  /** Defaults to a generic "Discard changes?". */
   title?: string;
   message?: string;
 };
@@ -19,11 +22,9 @@ type DiscardGuardOptions = {
  */
 export function useDiscardGuard<TFieldValues extends FieldValues>(
   control: Control<TFieldValues, any, any>,
-  {
-    title = "Discard changes?",
-    message = "The information you entered will be lost.",
-  }: DiscardGuardOptions = {},
+  { title, message }: DiscardGuardOptions = {},
 ) {
+  const t = useT();
   const { isDirty, isSubmitting } = useFormState({ control });
   const [isLeaving, setIsLeaving] = useState(false);
 
@@ -31,10 +32,10 @@ export function useDiscardGuard<TFieldValues extends FieldValues>(
     (isDirty || isSubmitting) && !isLeaving,
     ({ repeat }) => {
       if (isSubmitting) return;
-      Alert.alert(title, message, [
-        { text: "Keep editing", style: "cancel" },
+      Alert.alert(title ?? t.common.form.discardTitle, message ?? t.common.form.discardMessage, [
+        { text: t.common.form.keepEditing, style: "cancel" },
         {
-          text: "Discard",
+          text: t.common.form.discard,
           style: "destructive",
           onPress: () => {
             setIsLeaving(true);
