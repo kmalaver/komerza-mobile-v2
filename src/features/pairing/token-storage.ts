@@ -1,19 +1,14 @@
+import * as SecureStore from "expo-secure-store";
+
 /**
- * Where the pairing token lives between app launches.
- *
- * TODO: back this with `expo-secure-store` (the token is a credential, so not
- * AsyncStorage). Until then it is in memory, so every launch starts unpaired.
+ * Where the device token (`deviceId.authToken`, what `/powersync/token` and
+ * `X-Device-Token` expect) lives between launches. It's a credential, so the
+ * OS keystore, not MMKV/AsyncStorage.
  */
-let memoryToken: string | null = null;
+const KEY = "device_token";
 
 export const tokenStorage = {
-  async get(): Promise<string | null> {
-    return memoryToken;
-  },
-  async set(token: string): Promise<void> {
-    memoryToken = token;
-  },
-  async clear(): Promise<void> {
-    memoryToken = null;
-  },
+  get: (): Promise<string | null> => SecureStore.getItemAsync(KEY),
+  set: (token: string): Promise<void> => SecureStore.setItemAsync(KEY, token),
+  clear: (): Promise<void> => SecureStore.deleteItemAsync(KEY),
 };

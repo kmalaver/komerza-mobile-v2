@@ -1,6 +1,7 @@
 import type { Messages } from "../es";
 import type common from "./common";
 import type nav from "./nav";
+import type pairing from "./pairing";
 import type sales from "./sales";
 import type settings from "./settings";
 
@@ -11,6 +12,9 @@ const en = {
   },
   get nav(): typeof nav {
     return require("./nav").default;
+  },
+  get pairing(): typeof pairing {
+    return require("./pairing").default;
   },
   get sales(): typeof sales {
     return require("./sales").default;

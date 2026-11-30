@@ -4,7 +4,7 @@ import { invalidateTables } from "./invalidate-tables";
 
 afterEach(() => queryClient.clear());
 
-async function seed(key: string, tables?: ("sales" | "cities")[]) {
+async function seed(key: string, tables?: ("sales" | "customers")[]) {
   await queryClient.prefetchQuery({
     queryKey: [key],
     queryFn: () => key,
@@ -17,13 +17,13 @@ const isInvalidated = (key: string) => queryClient.getQueryState([key])?.isInval
 describe("invalidateTables", () => {
   it("marks only the queries that read a changed table as stale", async () => {
     await seed("sales-list", ["sales"]);
-    await seed("cities", ["cities"]);
+    await seed("customers", ["customers"]);
     await seed("no-tables");
 
     invalidateTables(["sales"]);
 
     expect(isInvalidated("sales-list")).toBe(true);
-    expect(isInvalidated("cities")).toBe(false);
+    expect(isInvalidated("customers")).toBe(false);
     expect(isInvalidated("no-tables")).toBe(false);
   });
 

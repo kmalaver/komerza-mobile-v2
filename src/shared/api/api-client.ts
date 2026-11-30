@@ -41,7 +41,8 @@ async function request<T>(method: string, path: string, options: RequestOptions 
     "Accept-Language": getLanguage(),
   };
   const token = usePairing.getState().token;
-  if (token) headers.Authorization = `Bearer ${token}`;
+  // What komerza-api's DeviceAuthMiddleware reads.
+  if (token) headers["X-Device-Token"] = token;
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
   try {

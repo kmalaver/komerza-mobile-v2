@@ -26,6 +26,10 @@ export const usePairing = create<PairingState>()((set) => ({
     set({ token });
   },
   unpair: async () => {
+    // Imported on use: the DB (native) stays out of everything that only
+    // reads the token, like the API client and its tests.
+    const { resetLocalData } = await import("@/shared/db/database");
+    await resetLocalData();
     await tokenStorage.clear();
     set({ token: null });
   },

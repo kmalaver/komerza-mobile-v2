@@ -1,0 +1,79 @@
+import { eq } from "drizzle-orm";
+import { File } from "expo-file-system";
+import { uuidv7 } from "uuidv7";
+
+import { db, type Tx } from "@/shared/db/database";
+import { units, uploadQueue } from "@/shared/db/schema";
+
+import { copyIntoUploads } from "./upload-files";
+
+export { kickUploads } from "./upload-worker";
+
+export type PreparedUpload = {
+  id: string;
+  localPath: string;
+  /** S3 key, `org/type/yyyy/uuid.ext`; also what goes in the `*_files.file_path` column. */
+  remotePath: string;
+  mime: string;
+  size: number;
+};
+
+/**
+ * Step 1 of queuing a file: copies it into the app's uploads folder and
+ * names its S3 path. Call before the business transaction (a file copy can't
+ * be part of it; a file left over by a failed transaction is harmless).
+ *
+ * Image compression is the caller's job, before this.
+ *
+ * @param type path segment by kind of file, as today (e.g. "sales", "customers")
+ */
+export async function prepareUpload(
+  sourceUri: string,
+  { type, mime, ext }: { type: string; mime: string; ext: string },
+): Promise<PreparedUpload> {
+  const [unit] = await db.select({ orgId: units.org_id }).from(units).limit(1);
+  if (!unit?.orgId) throw new Error("prepareUpload: unit not synced yet");
+
+  const id = uuidv7();
+  const file = await copyIntoUploads(sourceUri, `${id}.${ext}`);
+  return {
+    id,
+    localPath: file.uri,
+    remotePath: [unit.orgId, type, new Date().getFullYear(), `${id}.${ext}`].join("/"),
+    mime,
+    size: file.size ?? 0,
+  };
+}
+
+/**
+ * Step 2: queues the prepared file inside the caller's transaction, next to
+ * the business row and its `*_files` row. Call `kickUploads()` after commit.
+ */
+export async function insertUpload(tx: Tx, upload: PreparedUpload) {
+  await tx.insert(uploadQueue).values({
+    id: upload.id,
+    remote_path: upload.remotePath,
+    local_path: upload.localPath,
+    mime: upload.mime,
+    size: upload.size,
+    state: "queued",
+    attempts: 0,
+    next_attempt_at: 0,
+    created_at: new Date().toISOString(),
+  });
+}
+
+/**
+ * The local copy of a file, while the device still has it (pending, or
+ * uploaded in the last few days); null otherwise, so the screen uses the S3
+ * URL. `remotePath` is the `*_files.file_path` value.
+ */
+export async function getLocalFile(remotePath: string): Promise<string | null> {
+  const [row] = await db
+    .select({ localPath: uploadQueue.local_path })
+    .from(uploadQueue)
+    .where(eq(uploadQueue.remote_path, remotePath))
+    .limit(1);
+  if (!row || !new File(row.localPath).exists) return null;
+  return row.localPath;
+}
