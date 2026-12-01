@@ -1,7 +1,9 @@
 import type { ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { useT } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
@@ -23,18 +25,20 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
 
   return (
     <View style={styles.container} role="alert">
-      <Text style={styles.title} role="heading">
+      <Text variant="h3" color="default" align="center" role="heading">
         {t.common.crash.title}
       </Text>
-      <Text style={styles.message}>{t.common.crash.message}</Text>
-      {__DEV__ && <Text style={styles.detail}>{error.message}</Text>}
-      <Pressable
-        onPress={retry}
-        role="button"
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-      >
-        <Text style={styles.buttonText}>{t.common.crash.retry}</Text>
-      </Pressable>
+      <Text variant="bodyLarge" color="muted" align="center">
+        {t.common.crash.message}
+      </Text>
+      {__DEV__ && (
+        <Text variant="bodySmall" color="error" align="center">
+          {error.message}
+        </Text>
+      )}
+      <View style={styles.action}>
+        <Button label={t.common.crash.retry} onPress={retry} />
+      </View>
     </View>
   );
 }
@@ -47,38 +51,10 @@ const styles = themed((theme) =>
       justifyContent: "center",
       gap: theme.spacing.md,
       padding: theme.spacing.lg,
-      backgroundColor: theme.color.background,
+      backgroundColor: theme.colors.surface.default,
     },
-    title: {
-      fontSize: 20,
-      fontWeight: "600",
-      textAlign: "center",
-      color: theme.color.foreground,
-    },
-    message: {
-      fontSize: 15,
-      textAlign: "center",
-      color: theme.color.muted,
-    },
-    detail: {
-      fontSize: 13,
-      textAlign: "center",
-      color: theme.color.danger,
-    },
-    button: {
+    action: {
       marginTop: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.color.primary,
-    },
-    buttonPressed: {
-      opacity: 0.8,
-    },
-    buttonText: {
-      fontSize: 17,
-      fontWeight: "600",
-      color: theme.color.surface,
     },
   }),
 );

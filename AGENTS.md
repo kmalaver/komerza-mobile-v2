@@ -132,8 +132,22 @@ Use these libraries for their concerns — don't add alternatives:
 | Images | `expo-image` | Never the React Native `Image` |
 | Animations / gestures | `react-native-reanimated`, `react-native-gesture-handler` | |
 | Haptics | `expo-haptics` | |
-| Icons | `expo-symbols` | |
+| Icons | `<Icon>` (`@/components/ui/icon`, `react-native-svg`) | Material Symbols from the Figma library; see "Design system". Never add icon fonts, `@expo/vector-icons` or `expo-symbols` |
 | Translations, number/date/money formatting | `@/shared/i18n` (in-house) | See "i18n"; never add i18next, react-intl, Lingui… |
+
+## Design system
+
+Source of truth: the Figma file "Komerza New" (app page "Login - Home - alertas - Perfil", Foundations and component pages). The app is light-only and uses the system font (SF Pro / Roboto) with Figma's sizes and weights.
+
+- **Tokens** live in `src/shared/theme/` and nowhere else: `palette.ts` (raw hex, read only by `colors.ts`), `colors.ts` (semantic, named like the Figma variables: `text.*`, `surface.*`, `border.*`, `icon.*`, `state.*`, `brand.*`), `typography.ts` (`h2` … `bodyXSmall` × weights), `spacing.ts` (spacing and radius, Figma names in comments), `shadows.ts`, `sizes.ts` (control heights, icon sizes, tab bar, borders, hit slop). `theme.opacity.disabled` for disabled controls.
+- **No hardcoded colors, font sizes or magic spacing** outside `src/shared/theme/`. Pick colors by role (`theme.colors.text.muted`), never by hue. A value used by more than one component becomes a token in `sizes.ts`; a one-off layout constant stays a named module-level constant in its file (`const LOGO_HEIGHT = 32`). `0`, `StyleSheet.hairlineWidth` and percentages are fine inline.
+- **Build stylesheets with `themed()`**: `const styles = themed((theme) => StyleSheet.create({ ... }))`.
+- **Text:** always `Text` from `@/components/ui/text` (`variant`, `weight`, `color`, `align`), never React Native's `Text` or a `fontSize`/`fontWeight`/`color` in a stylesheet.
+- **Base components** (`src/components/ui/`, barrel in `index.ts`): `Text`, `Icon`, `Button` (primary mint / secondary outlined / tertiary blue), `IconButton`, `Input`, `PasswordInput`, `Select`, `DatePicker`, `NumberInput`, `Sheet`, `Dialog` + `confirm()`, `Card`, `Tag` / `CountBadge`, `Avatar`, `Divider`, `Logo`, `Screen`. Field controls share `field.ts` (`fieldStyles`). Navigation pieces (`AppTabBar`, `AppHeader`, `MainPageHeader`) are in `src/components/navigation/`. Reuse or extend these before writing a new look; a new shared component follows the Figma component of the same name.
+- **Icons:** `<Icon name="home" size="md" color="active" />`. Names are a typed union of the SVGs in `assets/icons/` (exported from the Figma "Icons y logo" page). To add one: export it from Figma as SVG into `assets/icons/<material_name>.svg`, then run `pnpm icons` to regenerate `src/components/ui/icon/icons.generated.ts` (never edit that file). Only plain-path SVGs are supported.
+- **Confirmations:** `if (await confirm({ title, description })) …` (`ConfirmDialog` is mounted in the root layout), not `Alert.alert`, for in-app decisions.
+- **Navigation chrome:** tabs use expo-router `Tabs` with the custom `AppTabBar` (`(tabs)/_layout.tsx`, icons in `TAB_ICONS`); pushed screens get `AppHeader` from the `(app)` Stack's `screenOptions` (title from `options.title`, right action from `headerRight`). Tab roots draw their own header inside `Screen` (`MainPageHeader` or the logo row on Home).
+- **Brand assets:** logos are `Logo` (`variant`: `horizontal` | `vertical` | `isotype`, path data in `logo/logo-paths.ts`). App icon, adaptive icon, monochrome icon and splash PNGs in `assets/images/` and `assets/expo.icon` are rendered from the same Figma paths; native changes need a new build (`pnpm expo prebuild --clean`).
 
 ## i18n
 

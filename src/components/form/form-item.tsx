@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/ui/text";
 import { useT } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
@@ -24,18 +25,22 @@ export function FormItem({ label, description, error, optional, children }: Form
   return (
     <View style={styles.item}>
       {label !== undefined && (
-        <Text style={styles.label}>
+        <Text variant="bodyMedium">
           {label}
-          {optional && <Text style={styles.optional}> {t.common.form.optional}</Text>}
+          {optional && <Text color="muted"> {t.common.form.optional}</Text>}
         </Text>
       )}
       {children}
       {error !== undefined ? (
-        <Text style={styles.error} role="alert" accessibilityLiveRegion="polite">
+        <Text variant="bodySmall" color="error" role="alert" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : (
-        description !== undefined && <Text style={styles.description}>{description}</Text>
+        description !== undefined && (
+          <Text variant="bodySmall" color="disabled">
+            {description}
+          </Text>
+        )
       )}
     </View>
   );
@@ -43,25 +48,9 @@ export function FormItem({ label, description, error, optional, children }: Form
 
 const styles = themed((theme) =>
   StyleSheet.create({
+    // Figma "app-input": 8 between label, field and help text.
     item: {
-      gap: theme.spacing.xs,
-    },
-    label: {
-      fontSize: 15,
-      fontWeight: "500",
-      color: theme.color.foreground,
-    },
-    optional: {
-      fontWeight: "400",
-      color: theme.color.muted,
-    },
-    description: {
-      fontSize: 13,
-      color: theme.color.muted,
-    },
-    error: {
-      fontSize: 13,
-      color: theme.color.danger,
+      gap: theme.spacing.sm,
     },
   }),
 );

@@ -1,6 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 
+import { Card } from "@/components/ui/card";
+import { Divider } from "@/components/ui/divider";
+import { Text } from "@/components/ui/text";
 import { useSale } from "@/features/sales/sales.queries";
 import { useT } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
@@ -15,7 +18,7 @@ export default function SaleScreen() {
   if (isPending) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={theme.color.muted} />
+        <ActivityIndicator color={theme.colors.icon.muted} />
       </View>
     );
   }
@@ -23,7 +26,7 @@ export default function SaleScreen() {
   if (!sale) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>{t.sales.detail.notFound}</Text>
+        <Text color="muted">{t.sales.detail.notFound}</Text>
       </View>
     );
   }
@@ -40,19 +43,20 @@ export default function SaleScreen() {
   ];
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      contentInsetAdjustmentBehavior="automatic"
-    >
-      <View style={styles.group}>
-        {rows.map(([label, value]) => (
-          <View key={label} style={styles.row}>
-            <Text style={styles.muted}>{label}</Text>
-            <Text style={styles.value}>{value}</Text>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Card>
+        {rows.map(([label, value], index) => (
+          <View key={label}>
+            {index > 0 && <Divider />}
+            <View style={styles.row}>
+              <Text variant="bodySmall" color="muted">
+                {label}
+              </Text>
+              <Text variant="bodyLarge">{value}</Text>
+            </View>
           </View>
         ))}
-      </View>
+      </Card>
     </ScrollView>
   );
 }
@@ -61,7 +65,7 @@ const styles = themed((theme) =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: theme.color.background,
+      backgroundColor: theme.colors.surface.default,
     },
     content: {
       padding: theme.spacing.md,
@@ -71,24 +75,11 @@ const styles = themed((theme) =>
       alignItems: "center",
       justifyContent: "center",
       padding: theme.spacing.md,
-      backgroundColor: theme.color.background,
-    },
-    group: {
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.color.surface,
-      paddingHorizontal: theme.spacing.md,
+      backgroundColor: theme.colors.surface.default,
     },
     row: {
-      gap: 2,
+      gap: theme.spacing.xs,
       paddingVertical: theme.spacing.sm,
-    },
-    muted: {
-      fontSize: 13,
-      color: theme.color.muted,
-    },
-    value: {
-      fontSize: 17,
-      color: theme.color.foreground,
     },
   }),
 );

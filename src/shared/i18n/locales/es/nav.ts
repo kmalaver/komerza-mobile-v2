@@ -18,5 +18,6 @@ export default {
     profile: "Mi perfil",
     changePin: "Cambiar PIN",
     language: "Idioma",
+    notifications: "Notificaciones",
   },
 };

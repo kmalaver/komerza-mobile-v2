@@ -1,16 +1,11 @@
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
-import { theme, themed } from "@/shared/theme";
+import { theme, themed, type IconSize } from "@/shared/theme";
 
-import { fieldColors, fieldStyles } from "./input";
+import { fieldStyles } from "./field";
+import { Icon, type IconName } from "./icon";
+import { Text } from "./text";
 
 /**
  * Same shape as a TextInput's `focus()`, so React Hook Form can focus a
@@ -28,7 +23,9 @@ export type FieldTriggerProps = {
   /** Custom content for the current value, shown instead of `valueText`. */
   children?: ReactNode;
   placeholder: string;
-  icon: SymbolViewProps["name"];
+  icon: IconName;
+  /** Figma: 24 for the select chevron, 16 for other trailing icons. */
+  iconSize?: IconSize;
   loading?: boolean;
   /** Draws the focused state while the picker is open. */
   isOpen?: boolean;
@@ -53,6 +50,7 @@ export function FieldTrigger({
   children,
   placeholder,
   icon,
+  iconSize = "md",
   loading = false,
   isOpen = false,
   invalid = false,
@@ -76,7 +74,6 @@ export function FieldTrigger({
       accessibilityState={{ expanded: isOpen, disabled }}
       style={[
         fieldStyles.box,
-        styles.trigger,
         isOpen && fieldStyles.focused,
         invalid && fieldStyles.invalid,
         disabled && fieldStyles.disabled,
@@ -84,16 +81,13 @@ export function FieldTrigger({
     >
       <View style={styles.value}>
         {!hasValue ? (
-          <Text numberOfLines={1} style={[fieldStyles.text, styles.placeholder]}>
+          <Text numberOfLines={1} style={[fieldStyles.text, fieldStyles.placeholder]}>
             {placeholder}
           </Text>
         ) : children != null ? (
           children
         ) : (
-          <Text
-            numberOfLines={1}
-            style={[fieldStyles.text, disabled && styles.disabledText]}
-          >
+          <Text numberOfLines={1} style={[fieldStyles.text, disabled && fieldStyles.disabledText]}>
             {valueText}
           </Text>
         )}
@@ -101,41 +95,26 @@ export function FieldTrigger({
       {onClear !== undefined && hasValue && !disabled && (
         <Pressable
           onPress={onClear}
-          hitSlop={12}
+          hitSlop={theme.sizes.hitSlop}
           role="button"
           accessibilityLabel={clearLabel}
         >
-          <SymbolView
-            name={{ ios: "xmark.circle.fill", android: "cancel" }}
-            size={18}
-            tintColor={theme.color.muted}
-          />
+          <Icon name="close" size="xs" color="muted" />
         </Pressable>
       )}
       {loading ? (
-        <ActivityIndicator size="small" color={theme.color.muted} />
+        <ActivityIndicator size="small" color={theme.colors.icon.muted} />
       ) : (
-        <SymbolView name={icon} size={16} tintColor={theme.color.muted} />
+        <Icon name={icon} size={iconSize} color={disabled ? "disabled" : "contrast"} />
       )}
     </Pressable>
   );
 }
 
-const styles = themed((theme) =>
+const styles = themed(() =>
   StyleSheet.create({
-    trigger: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.sm,
-    },
     value: {
       flex: 1,
-    },
-    placeholder: {
-      color: fieldColors.placeholder,
-    },
-    disabledText: {
-      color: theme.color.muted,
     },
   }),
 );

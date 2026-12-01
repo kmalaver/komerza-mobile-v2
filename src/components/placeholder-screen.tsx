@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/ui/text";
 import { themed } from "@/shared/theme";
 
 /** Temporary body for scaffolded routes. Delete once real screens exist. */
 export function PlaceholderScreen({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
+      <Text variant="h3">{title}</Text>
       {children}
     </View>
   );
@@ -21,12 +22,7 @@ const styles = themed((theme) =>
       justifyContent: "center",
       gap: theme.spacing.md,
       padding: theme.spacing.md,
-      backgroundColor: theme.color.background,
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: "600",
-      color: theme.color.foreground,
+      backgroundColor: theme.colors.surface.default,
     },
   }),
 );

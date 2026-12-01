@@ -1,13 +1,18 @@
 import { Stack } from "expo-router";
 
+import { AppHeader } from "@/components/navigation";
 import { useT } from "@/shared/i18n";
+
+const SCREEN_OPTIONS = {
+  header: AppHeader,
+} as const;
 
 /** Tabs plus every screen pushed on top of them. */
 export default function AppLayout() {
   const { titles } = useT().nav;
 
   return (
-    <Stack>
+    <Stack screenOptions={SCREEN_OPTIONS}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="sales/new" options={{ title: titles.newSale }} />
       <Stack.Screen name="sales/[id]" options={{ title: titles.sale }} />

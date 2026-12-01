@@ -1,9 +1,13 @@
 import { BottomSheet, RNHostView, type SnapPoint } from "@expo/ui";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
 
+import { useT } from "@/shared/i18n";
 import { theme, themed } from "@/shared/theme";
+
+import { IconButton } from "./icon-button";
+import { Text } from "./text";
 
 export const SHEET_BOTTOM_PADDING = theme.spacing.lg;
 
@@ -39,7 +43,7 @@ export function Sheet({
   fill = false,
   children,
 }: SheetProps) {
-  const hasHeader = title !== undefined || Boolean(headerActions);
+  const t = useT();
 
   return (
     <BottomSheet
@@ -49,7 +53,7 @@ export function Sheet({
       snapPoints={fill ? FULL_SNAP_POINTS : undefined}
       // Otherwise each platform paints its own sheet color, which follows the
       // device's dark mode rather than the app's theme.
-      containerColor={theme.color.surface}
+      containerColor={theme.colors.surface.white}
     >
       {/* matchContents can't change after mount, hence the key. Full-height
           sheet: fill it. Content-sized sheet: grow with the content. */}
@@ -58,16 +62,13 @@ export function Sheet({
         matchContents={fill ? false : { vertical: true }}
       >
         <View style={[styles.sheet, fill && styles.sheetFull]}>
-          {hasHeader && (
-            <View style={styles.header}>
-              <Text style={styles.title} role="heading" numberOfLines={1}>
-                {title}
-              </Text>
-              {headerActions ? (
-                <View style={styles.actions}>{headerActions}</View>
-              ) : null}
-            </View>
-          )}
+          <View style={styles.header}>
+            <Text variant="label" weight="bold" role="heading" numberOfLines={1} style={styles.title}>
+              {title}
+            </Text>
+            {headerActions ? <View style={styles.actions}>{headerActions}</View> : null}
+            <IconButton icon="close" accessibilityLabel={t.common.actions.close} onPress={onDismiss} />
+          </View>
           {children}
         </View>
       </RNHostView>
@@ -86,8 +87,8 @@ export function SheetHeaderButton({
   emphasized?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} hitSlop={12} role="button">
-      <Text style={[styles.action, emphasized && styles.actionEmphasized]}>
+    <Pressable onPress={onPress} hitSlop={theme.sizes.hitSlop} role="button">
+      <Text variant="bodyLarge" weight={emphasized ? "bold" : "semibold"} color="info">
         {label}
       </Text>
     </Pressable>
@@ -108,7 +109,7 @@ const styles = themed((theme) =>
     sheet: {
       paddingBottom: SHEET_BOTTOM_PADDING,
       // containerColor needs iOS 16.4+; below that at least the content matches.
-      backgroundColor: theme.color.surface,
+      backgroundColor: theme.colors.surface.white,
     },
     sheetFull: {
       flex: 1,
@@ -118,26 +119,17 @@ const styles = themed((theme) =>
       alignItems: "center",
       justifyContent: "space-between",
       gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
+      paddingHorizontal: theme.spacing.lg,
+      paddingTop: theme.spacing.lg,
+      paddingBottom: theme.spacing.md,
     },
     title: {
-      flexShrink: 1,
-      fontSize: 17,
-      fontWeight: "600",
-      color: theme.color.foreground,
+      flex: 1,
     },
     actions: {
       flexDirection: "row",
       alignItems: "center",
       gap: theme.spacing.lg,
-    },
-    action: {
-      fontSize: 17,
-      color: theme.color.primary,
-    },
-    actionEmphasized: {
-      fontWeight: "600",
     },
   }),
 );

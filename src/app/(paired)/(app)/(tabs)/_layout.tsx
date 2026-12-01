@@ -1,32 +1,31 @@
-import { NativeTabs } from "expo-router/native-tabs";
+import { Tabs } from "expo-router";
 
+import { AppTabBar } from "@/components/navigation";
+import type { IconName } from "@/components/ui/icon";
 import { useT } from "@/shared/i18n";
+
+/** Icon of each tab, by route file name (Figma "app-menu"). */
+const TAB_ICONS: Record<string, IconName> = {
+  index: "home",
+  sales: "business_center",
+  collections: "money_bag",
+  operations: "local_atm",
+  more: "more_horiz",
+};
 
 export default function TabsLayout() {
   const { tabs } = useT().nav;
 
   return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon sf="house" md="home" />
-        <NativeTabs.Trigger.Label>{tabs.home}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="sales">
-        <NativeTabs.Trigger.Icon sf="dollarsign.circle" md="payments" />
-        <NativeTabs.Trigger.Label>{tabs.sales}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="collections">
-        <NativeTabs.Trigger.Icon sf="tray.and.arrow.down" md="receipt_long" />
-        <NativeTabs.Trigger.Label>{tabs.collections}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="operations">
-        <NativeTabs.Trigger.Icon sf="arrow.left.arrow.right" md="swap_horiz" />
-        <NativeTabs.Trigger.Label>{tabs.operations}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="more">
-        <NativeTabs.Trigger.Icon sf="ellipsis.circle" md="more_horiz" />
-        <NativeTabs.Trigger.Label>{tabs.more}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs
+      screenOptions={{ headerShown: false }}
+      tabBar={(props) => <AppTabBar {...props} icons={TAB_ICONS} />}
+    >
+      <Tabs.Screen name="index" options={{ title: tabs.home }} />
+      <Tabs.Screen name="sales" options={{ title: tabs.sales }} />
+      <Tabs.Screen name="collections" options={{ title: tabs.collections }} />
+      <Tabs.Screen name="operations" options={{ title: tabs.operations }} />
+      <Tabs.Screen name="more" options={{ title: tabs.more }} />
+    </Tabs>
   );
 }

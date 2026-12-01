@@ -1,9 +1,10 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/ui/text";
 import { useT } from "@/shared/i18n";
 import { formatNumber } from "@/shared/i18n/format";
 import { useIsOnline } from "@/shared/network";
-import { themed } from "@/shared/theme";
+import { theme, themed } from "@/shared/theme";
 
 import { getDownloadState } from "./download-state";
 import { useSyncStatus } from "./use-sync-status";
@@ -34,8 +35,10 @@ export function DownloadProgress({ title, message }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title ?? t.sync.title}</Text>
-      <ActivityIndicator size="large" />
+      <Text variant="h3" align="center">
+        {title ?? t.sync.title}
+      </Text>
+      <ActivityIndicator size="large" color={theme.colors.brand.darkGreen} />
       <View
         style={styles.track}
         accessibilityRole="progressbar"
@@ -43,8 +46,14 @@ export function DownloadProgress({ title, message }: Props) {
       >
         <View style={[styles.fill, { width: `${percent ?? 0}%` }]} />
       </View>
-      {percent !== null && <Text style={styles.percent}>{t.sync.progress(`${formatNumber(percent, 0)}%`)}</Text>}
-      <Text style={styles.message}>{status}</Text>
+      {percent !== null && (
+        <Text variant="bodyLarge" weight="semibold">
+          {t.sync.progress(`${formatNumber(percent, 0)}%`)}
+        </Text>
+      )}
+      <Text color="muted" align="center">
+        {status}
+      </Text>
     </View>
   );
 }
@@ -57,33 +66,19 @@ const styles = themed((theme) =>
       alignItems: "center",
       gap: theme.spacing.md,
       padding: theme.spacing.lg,
-      backgroundColor: theme.color.background,
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: "600",
-      color: theme.color.foreground,
+      backgroundColor: theme.colors.surface.default,
     },
     track: {
       alignSelf: "stretch",
-      height: 8,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.color.border,
+      height: theme.sizes.progressBar,
+      borderRadius: theme.radius.full,
+      backgroundColor: theme.colors.surface.subtle,
       overflow: "hidden",
     },
     fill: {
       height: "100%",
-      backgroundColor: theme.color.primary,
-    },
-    percent: {
-      fontSize: 15,
-      fontWeight: "600",
-      color: theme.color.foreground,
-    },
-    message: {
-      fontSize: 13,
-      textAlign: "center",
-      color: theme.color.muted,
+      borderRadius: theme.radius.full,
+      backgroundColor: theme.colors.brand.lightGreen,
     },
   }),
 );

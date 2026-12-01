@@ -117,7 +117,8 @@ export function DatePicker({
         role="button"
         valueText={selected && formatDate(selected, "medium", locale)}
         placeholder={placeholder ?? t.common.datePicker.placeholder}
-        icon={{ ios: "calendar", android: "calendar_today" }}
+        icon="calendar_today"
+        iconSize="xs"
         isOpen={isOpen}
         invalid={invalid}
         disabled={disabled}
@@ -150,7 +151,7 @@ export function DatePicker({
               minimumDate={min}
               maximumDate={max}
               locale={toAppleLocale(locale)}
-              accentColor={theme.color.primary}
+              accentColor={theme.colors.brand.blue}
               // The app's theme is light only; otherwise the calendar follows
               // the device's dark mode on top of a light sheet.
               themeVariant="light"
@@ -167,7 +168,7 @@ export function DatePicker({
             presentation="dialog"
             minimumDate={min}
             maximumDate={max}
-            accentColor={theme.color.primary}
+            accentColor={theme.colors.brand.blue}
             themeVariant="light"
             positiveButton={{ label: doneLabel }}
             negativeButton={{ label: cancelLabel ?? t.common.actions.cancel }}

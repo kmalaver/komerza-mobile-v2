@@ -5,6 +5,11 @@ export default {
     done: "Listo",
     clear: "Limpiar",
     search: "Buscar",
+    accept: "Aceptar",
+    close: "Cerrar",
+    back: "Atrás",
+    showPassword: "Mostrar contraseña",
+    hidePassword: "Ocultar contraseña",
   },
   form: {
     optional: "(opcional)",

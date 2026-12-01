@@ -20,5 +20,6 @@ export default {
     profile: "My profile",
     changePin: "Change PIN",
     language: "Language",
+    notifications: "Notifications",
   },
 } satisfies typeof es;

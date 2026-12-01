@@ -1,4 +1,5 @@
 import { SplashScreenController } from "@/components/splash-screen-controller";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { selectIsPaired, usePairing } from "@/features/pairing/pairing-store";
 import { queryClient } from "@/shared/query-client";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ export default function RootLayout() {
       <KeyboardProvider>
         <SplashScreenController />
         <RootNavigator />
+        <ConfirmDialog />
       </KeyboardProvider>
     </QueryClientProvider>
   );

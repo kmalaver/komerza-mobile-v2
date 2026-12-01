@@ -1,5 +1,7 @@
-import { ActivityIndicator, Button, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { DownloadProgress } from "@/features/sync/download-progress";
 import { ApiError } from "@/shared/api/api-error";
 import { useT } from "@/shared/i18n";
@@ -12,7 +14,7 @@ import { PendingChangesError } from "./pending-changes";
 /**
  * Closes the cash (online only, nothing pending to upload). After the server
  * confirms, it waits for the cash row to leave the device; the guard then
- * moves to /cash-closed. Simple styles for now.
+ * moves to /cash-closed.
  */
 export function CloseCashScreen() {
   const t = useT();
@@ -20,12 +22,7 @@ export function CloseCashScreen() {
   const { mutate: closeCash, isPending, isSuccess, error } = useCloseCash();
 
   if (isSuccess) {
-    return (
-      <DownloadProgress
-        title={t.cash.closing.title}
-        message={t.cash.closing.message}
-      />
-    );
+    return <DownloadProgress title={t.cash.closing.title} message={t.cash.closing.message} />;
   }
 
   let errorText: string | null = null;
@@ -35,15 +32,30 @@ export function CloseCashScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.cash.close.title}</Text>
-      <Text style={styles.hint}>{t.cash.close.message}</Text>
-      {isPending ? (
-        <ActivityIndicator />
-      ) : (
-        <Button title={t.cash.close.confirm} disabled={!isOnline} onPress={() => closeCash()} />
+      <Text variant="h3" align="center">
+        {t.cash.close.title}
+      </Text>
+      <Text color="muted" align="center">
+        {t.cash.close.message}
+      </Text>
+      <Button
+        label={t.cash.close.confirm}
+        icon="point_of_sale"
+        loading={isPending}
+        disabled={!isOnline}
+        onPress={() => closeCash()}
+        fullWidth
+      />
+      {!isOnline && (
+        <Text color="muted" align="center">
+          {t.common.errors.requiresConnection}
+        </Text>
       )}
-      {!isOnline && <Text style={styles.hint}>{t.common.errors.requiresConnection}</Text>}
-      {errorText && <Text style={styles.error}>{errorText}</Text>}
+      {errorText && (
+        <Text color="error" align="center">
+          {errorText}
+        </Text>
+      )}
     </View>
   );
 }
@@ -56,22 +68,7 @@ const styles = themed((theme) =>
       alignItems: "center",
       gap: theme.spacing.md,
       padding: theme.spacing.lg,
-      backgroundColor: theme.color.background,
-    },
-    title: {
-      fontSize: 22,
-      fontWeight: "600",
-      color: theme.color.foreground,
-    },
-    hint: {
-      fontSize: 13,
-      textAlign: "center",
-      color: theme.color.muted,
-    },
-    error: {
-      fontSize: 13,
-      textAlign: "center",
-      color: theme.color.danger,
+      backgroundColor: theme.colors.surface.white,
     },
   }),
 );

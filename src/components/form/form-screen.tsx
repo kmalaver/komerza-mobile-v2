@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useFormState, type Control, type FieldValues } from "react-hook-form";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewRef,
 } from "react-native-keyboard-controller";
 
+import { Text } from "@/components/ui/text";
 import { useT } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
@@ -55,8 +56,10 @@ export function FormScreen<TFieldValues extends FieldValues>({
       >
         {serverError !== undefined && (
           <View style={styles.error} role="alert">
-            <Text style={styles.errorTitle}>{errorTitle}</Text>
-            <Text style={styles.errorText}>{serverError}</Text>
+            <Text weight="semibold" color="error">
+              {errorTitle}
+            </Text>
+            <Text color="error">{serverError}</Text>
           </View>
         )}
         {children}
@@ -69,29 +72,20 @@ const styles = themed((theme) =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: theme.color.background,
+      backgroundColor: theme.colors.surface.default,
     },
     content: {
       gap: theme.spacing.md,
       padding: theme.spacing.md,
-      paddingBottom: theme.spacing.lg * 2,
+      paddingBottom: theme.spacing.xxl,
     },
     error: {
       gap: theme.spacing.xs,
       padding: theme.spacing.md,
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.color.danger,
-      backgroundColor: theme.color.surface,
-    },
-    errorTitle: {
-      fontSize: 15,
-      fontWeight: "600",
-      color: theme.color.danger,
-    },
-    errorText: {
-      fontSize: 15,
-      color: theme.color.danger,
+      borderRadius: theme.radius.sm,
+      borderWidth: theme.sizes.border.thin,
+      borderColor: theme.colors.border.error,
+      backgroundColor: theme.colors.state.errorSubtle,
     },
   }),
 );

@@ -1,12 +1,10 @@
 import { LegendList } from "@legendapp/list/react-native";
 import * as Haptics from "expo-haptics";
-import { SymbolView } from "expo-symbols";
 import { useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -17,6 +15,7 @@ import { useT } from "@/shared/i18n";
 import { theme, themed } from "@/shared/theme";
 
 import { FieldTrigger, type FieldHandle } from "./field-trigger";
+import { Icon } from "./icon";
 import { Input } from "./input";
 import {
   dismissKeyboard,
@@ -24,6 +23,7 @@ import {
   SHEET_BOTTOM_PADDING,
   SheetHeaderButton,
 } from "./sheet";
+import { Text } from "./text";
 
 /** Same shape as komerza-front's ComboboxItem, so API data can be passed as is. */
 export type SelectItem = {
@@ -60,7 +60,7 @@ export type SelectProps<T extends SelectItem> = {
   accessibilityHint?: string;
 };
 
-const ROW_HEIGHT = 52;
+const ROW_HEIGHT = theme.sizes.listRow;
 /** The sheet sizes to its rows, up to this share of the screen; then the list scrolls. */
 const MAX_LIST_HEIGHT_RATIO = 0.6;
 /** Above this many items the search box shows by default. */
@@ -150,7 +150,7 @@ export function Select<T extends SelectItem>({
         onPress={open}
         valueText={selectedItem?.name}
         placeholder={placeholder ?? t.common.select.placeholder}
-        icon={{ ios: "chevron.up.chevron.down", android: "unfold_more" }}
+        icon="keyboard_arrow_down"
         loading={loading}
         isOpen={isOpen}
         invalid={invalid}
@@ -197,14 +197,14 @@ export function Select<T extends SelectItem>({
         {items.length === 0 ? (
           <View style={styles.empty}>
             {loading ? (
-              <ActivityIndicator color={theme.color.muted} />
+              <ActivityIndicator color={theme.colors.icon.muted} />
             ) : (
-              <Text style={styles.emptyText}>{t.common.select.empty}</Text>
+              <Text color="muted">{t.common.select.empty}</Text>
             )}
           </View>
         ) : visibleItems.length === 0 ? (
           <View style={[styles.empty, styles.fill]}>
-            <Text style={styles.emptyText}>
+            <Text color="muted" align="center">
               {t.common.select.noResults(query.trim())}
             </Text>
           </View>
@@ -267,19 +267,16 @@ function SelectRow<T extends SelectItem>({
           itemRender(item)
         ) : (
           <Text
+            variant="bodyLarge"
+            weight={isSelected ? "semibold" : "regular"}
             numberOfLines={1}
-            style={[styles.rowText, isSelected && styles.rowTextSelected]}
           >
             {item.name}
           </Text>
         )}
       </View>
       {isSelected && (
-        <SymbolView
-          name={{ ios: "checkmark", android: "check" }}
-          size={18}
-          tintColor={theme.color.primary}
-        />
+        <Icon name="check" size="sm" color="success" />
       )}
     </Pressable>
   );
@@ -303,7 +300,7 @@ function filterItems<T extends SelectItem>(
   return items.filter((item) => normalizeText(item.name).includes(needle));
 }
 
-const RIPPLE = { color: "rgba(0, 0, 0, 0.08)" };
+const RIPPLE = { color: theme.colors.state.press };
 
 const styles = themed((theme) =>
   StyleSheet.create({
@@ -311,38 +308,28 @@ const styles = themed((theme) =>
       flex: 1,
     },
     search: {
-      paddingHorizontal: theme.spacing.md,
+      paddingHorizontal: theme.spacing.lg,
       paddingBottom: theme.spacing.sm,
     },
     row: {
       height: ROW_HEIGHT,
       flexDirection: "row",
       alignItems: "center",
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.md,
+      gap: theme.spacing.sm,
+      // Sheet inset plus the row's own padding (Figma app-overlay item).
+      paddingHorizontal: theme.spacing.lg + theme.spacing.sm,
     },
     rowPressed: {
-      backgroundColor: theme.color.background,
+      backgroundColor: theme.colors.state.hover,
     },
     rowContent: {
       flex: 1,
-    },
-    rowText: {
-      fontSize: 17,
-      color: theme.color.foreground,
-    },
-    rowTextSelected: {
-      fontWeight: "600",
     },
     empty: {
       minHeight: ROW_HEIGHT * 2,
       alignItems: "center",
       justifyContent: "center",
       padding: theme.spacing.md,
-    },
-    emptyText: {
-      fontSize: 15,
-      color: theme.color.muted,
     },
   }),
 );

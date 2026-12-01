@@ -7,7 +7,7 @@ import {
   type Control,
   type DefaultValues,
 } from "react-hook-form";
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 import type * as v from "valibot";
 
 import { FormDatePicker } from "@/components/form/form-date-picker";
@@ -17,6 +17,7 @@ import { FormScreen } from "@/components/form/form-screen";
 import { FormSelect } from "@/components/form/form-select";
 import { useDiscardGuard } from "@/components/form/use-discard-guard";
 import { useFormSubmit } from "@/components/form/use-form-submit";
+import { Text } from "@/components/ui/text";
 import { MOCK_CITIES } from "@/features/sales/mock-cities";
 import {
   MAX_INSTALLMENTS,
@@ -99,7 +100,9 @@ export default function NewSaleScreen() {
         }}
       />
       <FormScreen control={control} errorTitle={text.saveFailed}>
-        <Text style={styles.sectionTitle}>{text.customerSection}</Text>
+        <Text variant="label" weight="bold" style={styles.sectionTitle}>
+          {text.customerSection}
+        </Text>
         <FormInput
           control={control}
           name="customerName"
@@ -143,7 +146,9 @@ export default function NewSaleScreen() {
           items={MOCK_CITIES}
         />
 
-        <Text style={styles.sectionTitle}>{text.loanSection}</Text>
+        <Text variant="label" weight="bold" style={styles.sectionTitle}>
+          {text.loanSection}
+        </Text>
         <FormNumberInput
           control={control}
           name="amount"
@@ -190,7 +195,7 @@ function SaveButton({
   if (isSubmitting) {
     return (
       <ActivityIndicator
-        color={theme.color.primary}
+        color={theme.colors.brand.blue}
         accessibilityLabel={text.saving}
       />
     );
@@ -198,11 +203,13 @@ function SaveButton({
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={12}
+      hitSlop={theme.sizes.hitSlop}
       role="button"
       accessibilityLabel={text.saveLabel}
     >
-      <Text style={styles.saveText}>{text.save}</Text>
+      <Text variant="bodyLarge" weight="bold" color="info">
+        {text.save}
+      </Text>
     </Pressable>
   );
 }
@@ -222,7 +229,7 @@ function InstallmentSummary({
   if (summary === null) return null;
 
   return (
-    <Text style={styles.summary} accessibilityLiveRegion="polite">
+    <Text variant="bodyLarge" style={styles.summary} accessibilityLiveRegion="polite">
       {summary}
     </Text>
   );
@@ -246,22 +253,12 @@ const styles = themed((theme) =>
   StyleSheet.create({
     sectionTitle: {
       marginTop: theme.spacing.sm,
-      fontSize: 13,
-      fontWeight: "600",
-      textTransform: "uppercase",
-      color: theme.color.muted,
     },
     summary: {
       padding: theme.spacing.md,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.color.surface,
-      fontSize: 15,
-      color: theme.color.foreground,
-    },
-    saveText: {
-      fontSize: 17,
-      fontWeight: "600",
-      color: theme.color.primary,
+      borderRadius: theme.radius.md,
+      backgroundColor: theme.colors.surface.white,
+      overflow: "hidden",
     },
   }),
 );
