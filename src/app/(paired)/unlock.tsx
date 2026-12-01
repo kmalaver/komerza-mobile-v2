@@ -1,25 +1,41 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
-import { useLock } from "@/features/lock/lock-store";
-import { usePairing } from "@/features/pairing/pairing-store";
-import { UnlockForm } from "@/features/lock/unlock-form";
 import { router } from "expo-router";
-import { Button } from "react-native";
 
-/** Local login, shown on every launch. Returning from background uses LockOverlay. */
+import { CashClosedDialog } from "@/features/cash/cash-closed-dialog";
+import { useCurrentCash, useOpenCash } from "@/features/cash/cash.queries";
+import { useLock } from "@/features/lock/lock-store";
+import { UnlockView } from "@/features/lock/unlock-view";
+import { DownloadProgress } from "@/features/sync/download-progress";
+import { useT } from "@/shared/i18n";
+
+/**
+ * Local login, shown on every launch. Returning from background uses
+ * LockOverlay. Being unlocked here means there's no open cash (the guard lets
+ * an open one into the app), which the cash-closed dialog explains.
+ */
 export default function UnlockScreen() {
+  const t = useT();
+  const isUnlocked = useLock((s) => s.isUnlocked);
   const unlock = useLock((s) => s.unlock);
-  const unpair = usePairing((s) => s.unpair);
   const takePendingHref = useLock((s) => s.takePendingHref);
+  const { data: cash } = useCurrentCash();
+  const { mutate: openCash, isPending, isSuccess, error } = useOpenCash();
 
   const onSuccess = () => {
     unlock();
-    router.replace(takePendingHref() ?? "/");
+    // Without an open cash the guard keeps this screen and the dialog shows.
+    if (cash) router.replace(takePendingHref() ?? "/");
   };
 
+  // Opened on the server: the cash row arrives with its data in one sync
+  // checkpoint, and the guard moves into the app then.
+  if (isSuccess) {
+    return <DownloadProgress title={t.cash.opening.title} message={t.cash.opening.message} />;
+  }
+
   return (
-    <PlaceholderScreen title="Unlock">
-      <UnlockForm onSuccess={onSuccess} />
-      <Button title="Unpair" onPress={unpair} />
-    </PlaceholderScreen>
+    <>
+      <UnlockView onSuccess={onSuccess} />
+      <CashClosedDialog visible={isUnlocked} onOpen={() => openCash()} isOpening={isPending} openError={error} />
+    </>
   );
 }

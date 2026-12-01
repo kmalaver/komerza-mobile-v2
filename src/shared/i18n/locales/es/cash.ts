@@ -1,10 +1,11 @@
 export default {
   closed: {
-    title: "Caja cerrada",
-    message: "Abre la caja para empezar el día.",
+    noCashTitle: "Lo sentimos",
+    noCash: "No tienes una caja activa. Por favor contacta a tu administrador.",
+    openTitle: "Caja cerrada",
+    openMessage: "Aún no has abierto la caja de hoy. Ábrela para empezar a trabajar.",
     open: "Abrir caja",
-    askAdmin: "Pide a la oficina que abra la caja. Entrarás apenas esté abierta.",
-    lock: "Bloquear",
+    understood: "Entendido",
   },
   opening: {
     title: "Abriendo la caja",

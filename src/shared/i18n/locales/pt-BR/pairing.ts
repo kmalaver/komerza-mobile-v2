@@ -1,13 +1,13 @@
 import type es from "../es/pairing";
 
 export default {
-  title: "Vincular dispositivo",
-  intro: "Vincule este celular a uma unidade para começar a trabalhar.",
-  codeLabel: "Código do dispositivo",
-  stepsTitle: "Na web:",
-  steps: ["Acesse Dispositivos.", "Escolha “Vincular dispositivo”.", "Digite este código."],
-  registering: "Registrando o dispositivo…",
+  hint: "Passe este PIN ao seu administrador para autorizar a vinculação deste dispositivo.",
+  registering: "Registrando…",
   registerError: "Não foi possível registrar o dispositivo.",
-  retry: "Tentar novamente",
-  waiting: "Aguardando a aprovação…",
+  retryRegister: "Tentar registrar de novo",
+  validate: "Validar vinculação",
+  notPairedYet: "O dispositivo ainda não está vinculado. Quando seu administrador autorizar, valide de novo.",
+  validateError: "Não foi possível validar a vinculação. Tente novamente.",
+  interested: "Tem interesse em usar o Komerza?",
+  contact: "Fale conosco",
 } satisfies typeof es;

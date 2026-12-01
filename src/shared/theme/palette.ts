@@ -4,6 +4,8 @@
  */
 export const palette = {
   white: "#f9fafa",
+  /** Plain white, no Figma variable: background of the login frames. */
+  pureWhite: "#ffffff",
   transparent: "transparent",
 
   darkGreen: {

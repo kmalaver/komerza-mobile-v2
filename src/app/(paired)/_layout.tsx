@@ -1,5 +1,4 @@
 import { useCurrentCash } from "@/features/cash/cash.queries";
-import { LockOverlay } from "@/features/lock/lock-overlay";
 import { useLock } from "@/features/lock/lock-store";
 import { SyncProvider } from "@/features/sync/sync-provider";
 import { Stack } from "expo-router";
@@ -11,11 +10,13 @@ export default function PairedLayout() {
   // the device, they have synced at least once, and work goes on offline or on
   // a slow network.
   const { data: cash, isPending: isCashPending } = useCurrentCash();
-  const isCashOpen = cash != null;
+  // Unlocked without an open cash stays on /unlock, which shows the
+  // cash-closed dialog (also when the cash closes mid-shift).
+  const canEnter = isUnlocked && cash != null;
 
   // Unlocked but the first local read hasn't returned: don't guess (a wrong
-  // "closed" would flash /cash-closed and reset navigation). Only possible on
-  // the layout's first mount; refetches keep the previous value. SyncProvider
+  // "closed" would flash /unlock and reset navigation). Only possible on the
+  // layout's first mount; refetches keep the previous value. SyncProvider
   // stays mounted either way, so the sync connection isn't restarted.
   if (isUnlocked && isCashPending) {
     return <SyncProvider>{null}</SyncProvider>;
@@ -24,19 +25,13 @@ export default function PairedLayout() {
   return (
     <SyncProvider>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!isUnlocked} redirectTo="/">
+        <Stack.Protected guard={!canEnter} redirectTo="/">
           <Stack.Screen name="unlock" />
         </Stack.Protected>
-        <Stack.Protected guard={isUnlocked} redirectTo="/unlock">
-          <Stack.Protected guard={!isCashOpen} redirectTo="/">
-            <Stack.Screen name="cash-closed" />
-          </Stack.Protected>
-          <Stack.Protected guard={isCashOpen} redirectTo="/cash-closed">
-            <Stack.Screen name="(app)" />
-          </Stack.Protected>
+        <Stack.Protected guard={canEnter} redirectTo="/unlock">
+          <Stack.Screen name="(app)" />
         </Stack.Protected>
       </Stack>
-      <LockOverlay />
     </SyncProvider>
   );
 }

@@ -19,3 +19,7 @@ export const appInfo = {
 export const versionLabel =
   `v${appInfo.version} (${appInfo.buildNumber})` +
   (appInfo.variant === "production" ? "" : ` · ${appInfo.variant}`);
+
+// TODO: confirm with the product team; placeholder until there's a real page.
+/** Opened by "Contáctanos" on the pairing screen, for people not using Komerza yet. */
+export const CONTACT_URL = "https://komerza.co";

@@ -4,8 +4,6 @@ import { getDeviceCode } from "./device-code";
 import { pairingService } from "./pairing.service";
 import { usePairing } from "./pairing-store";
 
-const POLL_MS = 3_000;
-
 export const pairingKeys = {
   all: ["pairing"] as const,
   code: () => [...pairingKeys.all, "code"] as const,
@@ -41,11 +39,13 @@ export function useRegisterDevice(code: string | undefined) {
 }
 
 /**
- * Polls whether the web app accepted the code, once it's registered. On
- * acceptance the token goes to the pairing store and the root guard leaves
- * /sync.
+ * Whether the web app accepted the code. Manual only (`refetch()` from the
+ * "Validar vinculación" button): the server keeps a device paired until the
+ * web app unlinks it, so checking on its own would re-pair right after a
+ * local unpair. On acceptance the token goes to the pairing store and the
+ * root guard leaves /sync.
  */
-export function usePairStatus(code: string | undefined, registered: boolean) {
+export function usePairStatus(code: string | undefined) {
   return useQuery({
     queryKey: pairingKeys.status(code ?? ""),
     queryFn: async () => {
@@ -55,11 +55,9 @@ export function usePairStatus(code: string | undefined, registered: boolean) {
       if (status.isPaired && status.token) await usePairing.getState().pair(status.token);
       return status;
     },
-    enabled: !!code && registered,
+    enabled: false,
     networkMode: "online",
-    staleTime: 0,
     gcTime: 0,
     retry: 1,
-    refetchInterval: (query) => (query.state.data?.isPaired ? false : POLL_MS),
   });
 }

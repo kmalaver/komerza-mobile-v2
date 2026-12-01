@@ -1,3 +1,4 @@
+import type access from "./access";
 import type cash from "./cash";
 import type common from "./common";
 import type nav from "./nav";
@@ -14,6 +15,9 @@ import type sync from "./sync";
  * gets a file per language and a getter here and in each language's index.
  */
 const es = {
+  get access(): typeof access {
+    return require("./access").default;
+  },
   get cash(): typeof cash {
     return require("./cash").default;
   },

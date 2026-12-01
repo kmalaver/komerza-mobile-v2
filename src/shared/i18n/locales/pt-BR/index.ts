@@ -1,4 +1,5 @@
 import type { Messages } from "../es";
+import type access from "./access";
 import type cash from "./cash";
 import type common from "./common";
 import type nav from "./nav";
@@ -9,6 +10,9 @@ import type sync from "./sync";
 
 /** Lazy namespaces, as in `../es/index.ts`. */
 const ptBR = {
+  get access(): typeof access {
+    return require("./access").default;
+  },
   get cash(): typeof cash {
     return require("./cash").default;
   },

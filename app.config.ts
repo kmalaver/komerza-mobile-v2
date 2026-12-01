@@ -33,6 +33,11 @@ if (!(variant in variants)) {
 }
 const v = variants[variant];
 
+// Local backend: put API_URL=http://localhost:8080 in .env.local (gitignored)
+// and run `adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8085 tcp:8085`.
+// Development only, so a stray env var can't leak into a release build.
+const apiUrl = (variant === "development" && process.env.API_URL) || v.apiUrl;
+
 // 1.2.3 -> 10203. Google Play requires versionCode to increase on every upload.
 function toVersionCode(version: string): number {
   const [major, minor, patch] = version.split(".").map(Number);
@@ -61,6 +66,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...config.extra,
     variant,
-    apiUrl: v.apiUrl,
+    apiUrl,
   },
 });

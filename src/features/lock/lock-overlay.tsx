@@ -1,10 +1,8 @@
 import { router } from "expo-router";
 import { Modal } from "react-native";
 
-import { PlaceholderScreen } from "@/components/placeholder-screen";
-
 import { useLock } from "./lock-store";
-import { UnlockForm } from "./unlock-form";
+import { UnlockView } from "./unlock-view";
 
 /**
  * Shown over the app after it comes back from the background. Unlike the
@@ -34,9 +32,7 @@ export function LockOverlay() {
       presentationStyle="fullScreen"
       onRequestClose={noop}
     >
-      <PlaceholderScreen title="Locked">
-        <UnlockForm onSuccess={onSuccess} />
-      </PlaceholderScreen>
+      <UnlockView onSuccess={onSuccess} />
     </Modal>
   );
 }

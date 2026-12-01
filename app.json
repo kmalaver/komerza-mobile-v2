@@ -2,10 +2,7 @@
   "expo": {
     "name": "komerza",
     "slug": "komerza",
-    "platforms": [
-      "android",
-      "ios"
-    ],
+    "platforms": ["android", "ios"],
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "komerza",
@@ -25,6 +22,12 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
       [
         "expo-localization",
         {

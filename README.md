@@ -19,6 +19,48 @@ pnpm android   # prebuild for development (if needed) and run a debug build on t
 pnpm start     # just the dev server, for an already-installed dev build
 ```
 
+### Against a local backend
+
+To test with komerza-api and PowerSync running on your machine:
+
+1. In komerza-api, start the services with PowerSync and run the API (details in `komerza-api/.server/powersync/readme.md`):
+
+   ```sh
+   task docker:powersync   # db, minio, mailpit + PowerSync on :8085
+   task dev                # API on :8080
+   ```
+
+   Its `.env` must have `POWERSYNC_URL=http://localhost:8085`. The app gets the PowerSync URL from the API (`/powersync/token`), not from its own config.
+
+2. Here, create `.env.local` (gitignored):
+
+   ```sh
+   API_URL=http://localhost:8080
+   ```
+
+   `API_URL` only applies to the `development` variant (see [app.config.ts](app.config.ts)). Without it, the app uses `https://dev-api.komerza.com`.
+
+3. With the device or emulator connected over USB, forward the ports so `localhost` on the phone reaches your machine:
+
+   ```sh
+   adb reverse tcp:8080 tcp:8080   # API
+   adb reverse tcp:8085 tcp:8085   # PowerSync
+   ```
+
+   `adb reverse` is lost when the device disconnects or adb restarts; run it again then. Check with `adb reverse --list`.
+
+4. Restart Metro (`pnpm start`) so it picks up `.env.local`. Running `pnpm android` again isn't needed.
+
+Debug builds allow plain HTTP (`usesCleartextTraffic`), so `http://` URLs work.
+
+**Without USB (Wi-Fi):** skip `adb reverse` and use your machine's LAN IP in both places: `API_URL=http://192.168.x.x:8080` here and `POWERSYNC_URL=http://192.168.x.x:8085` in the API's `.env`. The phone and the machine must be on the same network, and the firewall must allow those ports.
+
+**Troubleshooting**
+
+- Pairing or token request fails: the API isn't reachable. Open `http://localhost:8080/powersync/jwks` in the phone's browser (after `adb reverse`).
+- App pairs but never syncs: PowerSync isn't reachable, or `POWERSYNC_URL` in the API's `.env` points somewhere else. Check `docker compose -f docker-compose.dev.yml logs powersync` in komerza-api.
+- Still hitting the remote API: Metro was started before `.env.local` existed. Restart it.
+
 ## Versioning
 
 `version` in `package.json` is the single source of truth. The Android `versionCode` is derived from it (`1.2.3` → `10203`), so minor and patch must stay ≤ 99.

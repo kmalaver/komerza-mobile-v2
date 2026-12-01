@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { AccessScreen } from "@/components/access-screen";
 import { Text } from "@/components/ui/text";
 import { useT } from "@/shared/i18n";
 import { formatNumber } from "@/shared/i18n/format";
@@ -17,7 +18,8 @@ type Props = {
 
 /**
  * A download the user must wait for: progress bar, percentage, and why it
- * isn't moving (offline, connecting, retrying). Simple styles for now.
+ * isn't moving (offline, connecting, retrying). No Figma frame: laid out like
+ * the login, which it sits between.
  *
  * Subscribes to the full sync status itself, so it re-renders on every
  * progress tick only while it's mounted; parents don't.
@@ -34,7 +36,7 @@ export function DownloadProgress({ title, message }: Props) {
   else if (!state.connected) status = t.sync.connecting;
 
   return (
-    <View style={styles.container}>
+    <AccessScreen>
       <Text variant="h3" align="center">
         {title ?? t.sync.title}
       </Text>
@@ -47,29 +49,20 @@ export function DownloadProgress({ title, message }: Props) {
         <View style={[styles.fill, { width: `${percent ?? 0}%` }]} />
       </View>
       {percent !== null && (
-        <Text variant="bodyLarge" weight="semibold">
+        <Text variant="bodyLarge" weight="semibold" align="center">
           {t.sync.progress(`${formatNumber(percent, 0)}%`)}
         </Text>
       )}
       <Text color="muted" align="center">
         {status}
       </Text>
-    </View>
+    </AccessScreen>
   );
 }
 
 const styles = themed((theme) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      gap: theme.spacing.md,
-      padding: theme.spacing.lg,
-      backgroundColor: theme.colors.surface.default,
-    },
     track: {
-      alignSelf: "stretch",
       height: theme.sizes.progressBar,
       borderRadius: theme.radius.full,
       backgroundColor: theme.colors.surface.subtle,

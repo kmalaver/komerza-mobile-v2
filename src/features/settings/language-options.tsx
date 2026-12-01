@@ -1,0 +1,83 @@
+import * as Haptics from "expo-haptics";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
+import {
+  LANGUAGE_META,
+  SUPPORTED_LANGUAGES,
+  setLanguagePreference,
+  useLanguagePreference,
+  useT,
+  type LanguagePreference,
+} from "@/shared/i18n";
+import { themed } from "@/shared/theme";
+
+const OPTIONS: readonly LanguagePreference[] = ["system", ...SUPPORTED_LANGUAGES];
+
+/**
+ * App language options: follow the phone, or one of the supported languages.
+ * Applies right away. Used by the language screen and the pairing screen's
+ * language sheet.
+ */
+export function LanguageOptions({ onSelect }: { onSelect?: () => void }) {
+  const t = useT();
+  const preference = useLanguagePreference();
+
+  const choose = (option: LanguagePreference) => {
+    Haptics.selectionAsync();
+    setLanguagePreference(option);
+    onSelect?.();
+  };
+
+  return (
+    <View role="radiogroup">
+      {OPTIONS.map((option) => {
+        const isSelected = option === preference;
+        // Language names stay in their own language, so anyone can find theirs.
+        const label = option === "system" ? t.settings.language.system : LANGUAGE_META[option].nativeName;
+        return (
+          <Pressable
+            key={option}
+            onPress={() => choose(option)}
+            role="radio"
+            accessibilityState={{ selected: isSelected }}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          >
+            <View style={styles.rowText}>
+              <Text variant="bodyLarge" weight={isSelected ? "semibold" : "regular"}>
+                {label}
+              </Text>
+              {option === "system" && (
+                <Text variant="bodySmall" color="muted">
+                  {t.settings.language.systemHint}
+                </Text>
+              )}
+            </View>
+            {isSelected && <Icon name="check" size="sm" color="success" />}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = themed((theme) =>
+  StyleSheet.create({
+    row: {
+      minHeight: theme.sizes.listRow,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.md,
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+    },
+    rowPressed: {
+      backgroundColor: theme.colors.state.hover,
+    },
+    rowText: {
+      flex: 1,
+      gap: theme.spacing.xs,
+    },
+  }),
+);

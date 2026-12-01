@@ -6,6 +6,7 @@ import {
 } from "react-hook-form";
 
 import { Input, type InputProps } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 
 import { FormItem, type FormItemProps } from "./form-item";
 
@@ -26,6 +27,8 @@ export type FormInputProps<
  * message and accessibility are handled here, so screens only pass
  * `control`, `name`, `label`.
  *
+ * `secureTextEntry` renders a PasswordInput (hidden text + eye button).
+ *
  * The field's `ref` reaches the TextInput, so `setFocus` and focus-on-error work.
  * Read-only while the form is submitting.
  */
@@ -39,6 +42,7 @@ export function FormInput<
   description,
   optional,
   editable,
+  secureTextEntry,
   ...inputProps
 }: FormInputProps<TFieldValues, TName>) {
   // Destructured: the compiler treats an object holding `ref` as a ref, so
@@ -48,6 +52,7 @@ export function FormInput<
     fieldState,
   } = useController({ control, name });
   const error = fieldState.error?.message;
+  const Field = secureTextEntry ? PasswordInput : Input;
 
   return (
     <FormItem
@@ -56,7 +61,7 @@ export function FormInput<
       error={error}
       optional={optional}
     >
-      <Input
+      <Field
         {...inputProps}
         editable={editable !== false}
         ref={ref}

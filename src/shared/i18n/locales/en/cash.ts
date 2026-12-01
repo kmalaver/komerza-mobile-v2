@@ -2,11 +2,12 @@ import type es from "../es/cash";
 
 export default {
   closed: {
-    title: "Cash box closed",
-    message: "Open the cash box to start the day.",
+    noCashTitle: "Sorry",
+    noCash: "You don't have an open cash box. Please contact your administrator.",
+    openTitle: "Cash box closed",
+    openMessage: "You haven't opened today's cash box yet. Open it to start working.",
     open: "Open cash box",
-    askAdmin: "Ask the office to open the cash box. You'll get in as soon as it's open.",
-    lock: "Lock",
+    understood: "Got it",
   },
   opening: {
     title: "Opening the cash box",

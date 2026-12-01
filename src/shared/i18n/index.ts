@@ -27,3 +27,8 @@ export function useIntlLocale() {
 export function useLanguagePreference() {
   return useI18n((s) => s.preference);
 }
+
+/** The language in use (the preference resolved; "system" becomes the phone's). */
+export function useLanguage() {
+  return useI18n((s) => s.language);
+}

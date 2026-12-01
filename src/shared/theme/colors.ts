@@ -27,6 +27,8 @@ export const colors = {
     white: palette.white,
     /** Screen background. */
     default: palette.gray[50],
+    /** Background of the entry screens (pairing, login), so white cards on it still read. */
+    page: palette.pureWhite,
     subtle: palette.gray[100],
     strong: palette.gray[200],
     disabled: palette.gray[200],

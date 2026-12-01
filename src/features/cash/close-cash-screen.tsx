@@ -14,7 +14,7 @@ import { PendingChangesError } from "./pending-changes";
 /**
  * Closes the cash (online only, nothing pending to upload). After the server
  * confirms, it waits for the cash row to leave the device; the guard then
- * moves to /cash-closed.
+ * moves to /unlock, which shows the cash-closed dialog.
  */
 export function CloseCashScreen() {
   const t = useT();

@@ -29,9 +29,13 @@ export const usePairing = create<PairingState>()((set) => ({
     // Imported on use: the DB (native) stays out of everything that only
     // reads the token, like the API client and its tests.
     const { resetLocalData } = await import("@/shared/db/database");
-    await resetLocalData();
+    // Unpaired first: the root guard leaves (paired) and SyncProvider
+    // unmounts (disconnecting) before the DB is wiped. Wiping while it's
+    // mounted resets its synced flag, so it would swap the screens for a
+    // blank page and the download progress, then remount the unlock screen.
     await tokenStorage.clear();
     set({ token: null });
+    await resetLocalData();
   },
 }));
 

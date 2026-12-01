@@ -1,129 +1,103 @@
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { StyleSheet, View } from "react-native";
 
+import { AccessScreen } from "@/components/access-screen";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Logo } from "@/components/ui/logo";
 import { Text } from "@/components/ui/text";
+import { CONTACT_URL, versionLabel } from "@/config/app-info";
+import { LanguageButton } from "@/features/settings/language-button";
 import { useT } from "@/shared/i18n";
 import { useIsOnline } from "@/shared/network";
-import { theme, themed } from "@/shared/theme";
+import { themed } from "@/shared/theme";
 
-import { toDisplayCode } from "./device-code";
+import { DevicePin } from "./device-pin";
+import { getPairAction } from "./pair-action";
 import { useDeviceCode, usePairStatus, useRegisterDevice } from "./pairing.queries";
 
-const LOGO_HEIGHT = 96;
-
 /**
- * Pairing flow. The code comes from the device itself (device-code.ts), so
- * it shows right away, even offline. The device registers it as soon as it's
- * online, then polls until the web app accepts it; the pairing store then
- * gets the token, the root guard moves to (paired), and SyncProvider shows
- * the first download.
+ * Pairing flow. The PIN comes from the device itself (device-code.ts), so it
+ * shows right away, even offline. The device registers it as soon as it's
+ * online; once the admin accepts it in the web app, "Validar vinculación"
+ * checks (never automatically). On acceptance the pairing store gets the
+ * token, the root guard moves to (paired), and SyncProvider shows the first
+ * download.
  */
 export function PairingScreen() {
   const t = useT();
   const isOnline = useIsOnline();
   const { data: code } = useDeviceCode();
   const registration = useRegisterDevice(code);
-  const isRegistered = registration.isSuccess;
-  const { isError: isPollError } = usePairStatus(code, isRegistered);
+  const status = usePairStatus(code);
+  const action = getPairAction(registration);
+  // Only a tap fetches the status, so any result is the last tap's.
+  const showsCheck = !status.isFetching;
+  let message: { text: string; color: "muted" | "error" } | null = null;
+  if (!isOnline) message = { text: t.common.errors.requiresConnection, color: "muted" };
+  else if (action === "retryRegister") message = { text: t.pairing.registerError, color: "error" };
+  else if (showsCheck && status.isError) message = { text: t.pairing.validateError, color: "error" };
+  else if (showsCheck && status.data?.isPaired === false) message = { text: t.pairing.notPairedYet, color: "muted" };
 
-  let status = (
-    <Text color="muted" align="center">
-      {t.pairing.registering}
-    </Text>
-  );
-  if (!isOnline) {
-    status = (
-      <Text color="muted" align="center">
-        {t.common.errors.requiresConnection}
-      </Text>
-    );
-  } else if (registration.isError) {
-    status = (
-      <>
-        <Text color="error" align="center">
-          {t.pairing.registerError}
-        </Text>
-        <Button label={t.pairing.retry} icon="autorenew" variant="secondary" onPress={() => registration.refetch()} />
-      </>
-    );
-  } else if (isRegistered) {
-    status = (
-      <View style={styles.row}>
-        <ActivityIndicator color={theme.colors.icon.muted} />
-        <Text color="muted">{t.pairing.waiting}</Text>
-      </View>
-    );
-  }
+  const button = {
+    wait: { label: t.pairing.registering, onPress: undefined },
+    retryRegister: { label: t.pairing.retryRegister, onPress: () => registration.refetch() },
+    validate: { label: t.pairing.validate, onPress: () => status.refetch() },
+  }[action];
 
   return (
-    <View style={styles.container}>
-      <Logo variant="vertical" height={LOGO_HEIGHT} />
-      <Text variant="h3" align="center">
-        {t.pairing.title}
-      </Text>
-      <Text color="muted" align="center">
-        {t.pairing.intro}
-      </Text>
-
-      <Card style={styles.card}>
-        <Text variant="bodySmall" color="muted">
-          {t.pairing.codeLabel}
-        </Text>
-        {code ? (
-          <Text variant="h3" color="default" selectable style={styles.code}>
-            {toDisplayCode(code)}
+    <AccessScreen
+      topRight={<LanguageButton />}
+      footer={
+        <>
+          <Text variant="bodySmall" color="disabled" align="center">
+            {`${t.pairing.interested} `}
+            <Text
+              variant="bodySmall"
+              weight="semibold"
+              color="disabled"
+              role="link"
+              onPress={() => WebBrowser.openBrowserAsync(CONTACT_URL)}
+              style={styles.link}
+            >
+              {t.pairing.contact}
+            </Text>
           </Text>
-        ) : (
-          <ActivityIndicator color={theme.colors.icon.muted} />
+          <Text variant="bodySmall" color="disabled">
+            {versionLabel}
+          </Text>
+        </>
+      }
+    >
+      <Text variant="bodyLarge" weight="semibold" color="disabled" align="center">
+        {t.pairing.hint}
+      </Text>
+      <DevicePin size="lg" />
+      <View style={styles.action}>
+        <Button
+          label={button.label}
+          variant="tertiary"
+          fullWidth
+          onPress={button.onPress}
+          loading={status.isFetching || (action === "retryRegister" && registration.isFetching)}
+          disabled={!isOnline || action === "wait"}
+        />
+        {message !== null && (
+          <Text color={message.color} align="center" role="alert">
+            {message.text}
+          </Text>
         )}
-        <Text weight="semibold" style={styles.stretch}>
-          {t.pairing.stepsTitle}
-        </Text>
-        {t.pairing.steps.map((step, i) => (
-          <Text key={step} style={styles.stretch}>
-            {`${i + 1}. ${step}`}
-          </Text>
-        ))}
-      </Card>
-
-      {status}
-      {isPollError && (
-        <Text color="error" align="center">
-          {t.common.errors.generic}
-        </Text>
-      )}
-    </View>
+      </View>
+    </AccessScreen>
   );
 }
 
 const styles = themed((theme) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      gap: theme.spacing.md,
-      padding: theme.spacing.lg,
-      backgroundColor: theme.colors.surface.white,
+    action: {
+      gap: theme.spacing.sm2,
+      paddingVertical: theme.spacing.md,
     },
-    card: {
-      alignSelf: "stretch",
-      alignItems: "center",
-      gap: theme.spacing.sm,
-    },
-    // Device codes are read aloud and typed elsewhere: spaced out for legibility.
-    code: {
-      letterSpacing: theme.spacing.xs,
-    },
-    stretch: {
-      alignSelf: "stretch",
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.sm,
+    link: {
+      textDecorationLine: "underline",
     },
   }),
 );

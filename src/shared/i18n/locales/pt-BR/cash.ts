@@ -2,11 +2,12 @@ import type es from "../es/cash";
 
 export default {
   closed: {
-    title: "Caixa fechado",
-    message: "Abra o caixa para começar o dia.",
+    noCashTitle: "Sentimos muito",
+    noCash: "Você não tem um caixa aberto. Fale com seu administrador.",
+    openTitle: "Caixa fechado",
+    openMessage: "Você ainda não abriu o caixa de hoje. Abra-o para começar a trabalhar.",
     open: "Abrir caixa",
-    askAdmin: "Peça ao escritório para abrir o caixa. Você entra assim que ele estiver aberto.",
-    lock: "Bloquear",
+    understood: "Entendi",
   },
   opening: {
     title: "Abrindo o caixa",

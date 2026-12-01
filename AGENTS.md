@@ -25,7 +25,7 @@ Run lint, typecheck and tests before declaring a task done. After adding a nativ
 Expo Router; routes live in `src/app/` (only routes there, tests and shared code go elsewhere). Access is decided by two stores and enforced with `Stack.Protected` guards, never `<Redirect>` or navigation in effects:
 
 - `features/pairing/pairing-store.ts`: device pairing, persisted token. Guard in `src/app/_layout.tsx` (unpaired → `/sync`).
-- `features/lock/lock-store.ts`: local login, memory only, reset on pairing change. Guard in `src/app/(paired)/_layout.tsx` (locked → `/unlock`, cash closed → `/cash-closed`, else `(paired)/(app)`).
+- `features/lock/lock-store.ts`: local login, memory only, reset on pairing change. Guard in `src/app/(paired)/_layout.tsx` (unlocked with an open cash → `(paired)/(app)`, else `/unlock`, which shows the cash-closed dialog when unlocked without a cash).
 
 Change state with store actions (`pair`/`unpair`, `unlock`/`lock`); guards navigate. New app screens go in `src/app/(paired)/(app)/`. To open a screen after unlock, set `pendingHref`.
 
