@@ -1,8 +1,10 @@
+import type cash from "./cash";
 import type common from "./common";
 import type nav from "./nav";
 import type pairing from "./pairing";
 import type sales from "./sales";
 import type settings from "./settings";
+import type sync from "./sync";
 
 /**
  * Spanish: the source every other language must match (`satisfies Messages`).
@@ -12,6 +14,9 @@ import type settings from "./settings";
  * gets a file per language and a getter here and in each language's index.
  */
 const es = {
+  get cash(): typeof cash {
+    return require("./cash").default;
+  },
   get common(): typeof common {
     return require("./common").default;
   },
@@ -26,6 +31,9 @@ const es = {
   },
   get settings(): typeof settings {
     return require("./settings").default;
+  },
+  get sync(): typeof sync {
+    return require("./sync").default;
   },
 };
 

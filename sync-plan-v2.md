@@ -32,6 +32,11 @@ when v1 is retired.
 6. **v2 upload endpoint with structured rejections**, never silent drops. One PowerSync
    client transaction per call.
 
+7. **All v2 streams share one priority** (2026-11-30). Checkpoints then apply whole,
+   so the open `unit_cash` row lands together with its cash data and the portfolio.
+   The app gates the tabs on that row: synced at least once ⇒ works offline and on slow
+   networks; a new or reopened cash blocks with a progress bar until it arrives.
+
 ### Changes vs. sync-plan.md
 
 - No `customers.sync_unit_id`, no `customers_index`, no customer eviction (decision 2).
@@ -202,6 +207,10 @@ rejected whole.
       `/powersync/upload-file`, 60 s stall watchdog, backoff 5 s → 10 min with jitter,
       permanent 4xx → `failed`. Row and local file deleted right after upload (screens
       use the S3 URL).
+- [x] §4 cash (partial): `cash.repository` reads the local `unit_cash`/`units`;
+      `cash.service` opens/closes through `/cash/mobile/*`; the paired layout guards on
+      the row. Opening and closing block on a progress bar until sync confirms; close is
+      refused while the PowerSync upload queue isn't empty. Pairing gate: `hasSynced`.
 - [ ] Not verified on a device yet (pairing, first sync, upload, rejection, file queue).
 - [ ] **Installment calculator** in TS (`src/features/sales/...`), a port of the Go
       rule (see "Installment rule"), with the Go test cases as fixtures. It feeds the

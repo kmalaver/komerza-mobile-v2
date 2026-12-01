@@ -1,12 +1,17 @@
 import type { Messages } from "../es";
+import type cash from "./cash";
 import type common from "./common";
 import type nav from "./nav";
 import type pairing from "./pairing";
 import type sales from "./sales";
 import type settings from "./settings";
+import type sync from "./sync";
 
 /** Lazy namespaces, as in `../es/index.ts`. */
 const ptBR = {
+  get cash(): typeof cash {
+    return require("./cash").default;
+  },
   get common(): typeof common {
     return require("./common").default;
   },
@@ -21,6 +26,9 @@ const ptBR = {
   },
   get settings(): typeof settings {
     return require("./settings").default;
+  },
+  get sync(): typeof sync {
+    return require("./sync").default;
   },
 } satisfies Messages;
 

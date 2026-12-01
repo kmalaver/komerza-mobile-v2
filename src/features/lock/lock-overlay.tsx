@@ -15,7 +15,9 @@ import { UnlockForm } from "./unlock-form";
  * modals and form sheets, and so Android back can't dismiss it.
  */
 export function LockOverlay() {
-  const needsReauth = useLock((s) => s.needsReauth);
+  // Only over an unlocked app: when locked, /unlock is already the lock, and
+  // showing both would ask for the PIN twice.
+  const needsReauth = useLock((s) => s.isUnlocked && s.needsReauth);
   const reauth = useLock((s) => s.reauth);
   const takePendingHref = useLock((s) => s.takePendingHref);
 

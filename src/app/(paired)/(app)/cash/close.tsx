@@ -1,14 +1,6 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
-import { useCash } from "@/features/cash/cash-store";
-import { Button } from "react-native";
+import { CloseCashScreen } from "@/features/cash/close-cash-screen";
 
-/** Closing the cash flips the guard in (paired)/_layout and leaves the app. */
-export default function CloseCashScreen() {
-  const closeCash = useCash((s) => s.close);
-
-  return (
-    <PlaceholderScreen title="Close cash">
-      <Button title="Mock close cash" onPress={closeCash} />
-    </PlaceholderScreen>
-  );
+/** Closing the cash: once the row leaves the device, the guard in (paired)/_layout leaves the app. */
+export default function CloseCashRoute() {
+  return <CloseCashScreen />;
 }

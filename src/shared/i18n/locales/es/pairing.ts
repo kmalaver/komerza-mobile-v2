@@ -1,8 +1,11 @@
 export default {
   title: "Vincular dispositivo",
-  getCode: "Obtener código",
-  instructions: "Ingresa este código en la web, en Dispositivos, para vincular este teléfono.",
+  intro: "Vincula este celular a una unidad para empezar a trabajar.",
+  codeLabel: "Código del dispositivo",
+  stepsTitle: "Desde la web:",
+  steps: ["Entra a Dispositivos.", "Elige “Vincular dispositivo”.", "Ingresa este código."],
+  registering: "Registrando el dispositivo…",
+  registerError: "No se pudo registrar el dispositivo.",
+  retry: "Reintentar",
   waiting: "Esperando la aprobación…",
-  downloading: "Descargando los datos de la unidad…",
-  newCode: "Generar otro código",
 };

@@ -1,28 +1,29 @@
-import { type ReactNode, useEffect, useSyncExternalStore } from "react";
-import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import { type ReactNode, useEffect } from "react";
 
-import { PlaceholderScreen } from "@/components/placeholder-screen";
 import { usePairing } from "@/features/pairing/pairing-store";
 import { startChangeListener } from "@/shared/db/change-listener";
 import { connector } from "@/shared/db/connector";
 import { powersync } from "@/shared/db/database";
 import { subscribeStreams } from "@/shared/db/streams";
-import { useT } from "@/shared/i18n";
-import { themed } from "@/shared/theme";
 import { startUploadWorker } from "@/shared/uploads/upload-worker";
+
+import { DownloadProgress } from "./download-progress";
+import { useHasSynced } from "./use-sync-status";
 
 /**
  * Mounted only while the device is paired, around both the unlock screen and
  * the app, since both read from the synced local DB (device password, unit).
  *
  * Connects once and stays connected while mounted (PowerSync reconnects on
- * its own after network loss). Until priority 1 (`v2_device`, catalogs) has
- * synced it shows a downloading screen; that flag persists in the DB, so only
- * the first pairing waits.
+ * its own after network loss). Until the first full sync completes it shows
+ * the download progress. All v2 streams share one priority, so `hasSynced`
+ * means every table is consistent; it persists in the DB, so
+ * only the first pairing waits. The tabs have their own gate on the open
+ * cash row, in (paired)/_layout.tsx.
  */
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const t = useT();
-  const deviceDataReady = useSyncExternalStore(subscribeStatus, getDeviceDataReady);
+  // Re-renders only when it changes, not on every sync status change.
+  const hasSynced = useHasSynced();
 
   useEffect(() => {
     let active = true;
@@ -47,20 +48,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  if (!deviceDataReady) {
-    return (
-      <PlaceholderScreen title={t.pairing.title}>
-        <ActivityIndicator />
-        <Text style={styles.hint}>{t.pairing.downloading}</Text>
-      </PlaceholderScreen>
-    );
-  }
+  // Still opening the DB (the native splash is up meanwhile): render nothing
+  // rather than a download screen the device may not need.
+  if (hasSynced === undefined) return null;
+  if (!hasSynced) return <DownloadProgress />;
   return children;
 }
-
-// Module scope: stable functions for useSyncExternalStore.
-const subscribeStatus = (onChange: () => void) => powersync.registerListener({ statusChanged: onChange });
-const getDeviceDataReady = () => powersync.currentStatus.statusForPriority(1)?.hasSynced === true;
 
 /** The web app unlinked this device (`units.device_synced = 0`): pair again. */
 function watchDeviceUnlinked(): () => void {
@@ -76,13 +69,3 @@ function watchDeviceUnlinked(): () => void {
     { tables: ["units"], triggerImmediate: true },
   );
 }
-
-const styles = themed((theme) =>
-  StyleSheet.create({
-    hint: {
-      fontSize: 13,
-      textAlign: "center",
-      color: theme.color.muted,
-    },
-  }),
-);
