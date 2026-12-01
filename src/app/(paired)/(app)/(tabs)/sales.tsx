@@ -33,6 +33,7 @@ export default function SalesScreen() {
           keyExtractor={(sale) => sale.id}
           estimatedItemSize={ROW_HEIGHT}
           recycleItems
+          style={styles.list}
           contentContainerStyle={styles.content}
           ListHeaderComponent={
             <View style={styles.header}>
@@ -77,6 +78,9 @@ const styles = themed((theme) =>
     screen: {
       flex: 1,
       backgroundColor: theme.colors.surface.default,
+    },
+    list: {
+      flex: 1,
     },
     content: {
       padding: theme.spacing.md,

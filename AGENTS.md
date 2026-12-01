@@ -137,7 +137,7 @@ Use these libraries for their concerns — don't add alternatives:
 
 ## Design system
 
-Source of truth: the Figma file "Komerza New" (app page "Login - Home - alertas - Perfil", Foundations and component pages). The app is light-only and uses the system font (SF Pro / Roboto) with Figma's sizes and weights.
+Source of truth: the Figma file "Komerza New" (app page "Login - Home - alertas - Perfil", Foundations and component pages). **Load the `figma-screen` skill before building or restyling any screen or component from Figma**: it has the Figma page/node map, the MCP workflow, the Figma → token/component mapping, what to ignore, and how to verify on the emulator. The app is light-only and uses the system font (SF Pro / Roboto) with Figma's sizes and weights.
 
 - **Tokens** live in `src/shared/theme/` and nowhere else: `palette.ts` (raw hex, read only by `colors.ts`), `colors.ts` (semantic, named like the Figma variables: `text.*`, `surface.*`, `border.*`, `icon.*`, `state.*`, `brand.*`), `typography.ts` (`h2` … `bodyXSmall` × weights), `spacing.ts` (spacing and radius, Figma names in comments), `shadows.ts`, `sizes.ts` (control heights, icon sizes, tab bar, borders, hit slop). `theme.opacity.disabled` for disabled controls.
 - **No hardcoded colors, font sizes or magic spacing** outside `src/shared/theme/`. Pick colors by role (`theme.colors.text.muted`), never by hue. A value used by more than one component becomes a token in `sizes.ts`; a one-off layout constant stays a named module-level constant in its file (`const LOGO_HEIGHT = 32`). `0`, `StyleSheet.hairlineWidth` and percentages are fine inline.
@@ -148,6 +148,7 @@ Source of truth: the Figma file "Komerza New" (app page "Login - Home - alertas 
 - **Confirmations:** `if (await confirm({ title, description })) …` (`ConfirmDialog` is mounted in the root layout), not `Alert.alert`, for in-app decisions.
 - **Navigation chrome:** tabs use expo-router `Tabs` with the custom `AppTabBar` (`(tabs)/_layout.tsx`, icons in `TAB_ICONS`); pushed screens get `AppHeader` from the `(app)` Stack's `screenOptions` (title from `options.title`, right action from `headerRight`). Tab roots draw their own header inside `Screen` (`MainPageHeader` or the logo row on Home).
 - **Brand assets:** logos are `Logo` (`variant`: `horizontal` | `vertical` | `isotype`, path data in `logo/logo-paths.ts`). App icon, adaptive icon, monochrome icon and splash PNGs in `assets/images/` and `assets/expo.icon` are rendered from the same Figma paths; native changes need a new build (`pnpm expo prebuild --clean`).
+- **Splash:** the native splash (app.json: 96 px tile on `#F9FAFA`) is replaced on first draw by `AnimatedSplash` (`src/components/splash/`), an identical copy that plays the brand intro and fades out once the app is ready (`SplashScreenController` decides readiness). If you change the native splash image, size or color, update `NATIVE_TILE_SIZE` and the overlay color to match, or the handover will jump. Its exit is decided on the UI thread (`useAnimatedReaction`): animation-end callbacks don't reliably reach React here.
 
 ## i18n
 
