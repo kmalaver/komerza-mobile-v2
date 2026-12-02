@@ -84,8 +84,27 @@ rejected whole.
 - `200 {status:"rejected", code, message, op_index, table, id}` → store in
   `sync_rejections`, then `complete()`. `message` is translated from `Accept-Language`.
   - Codes: `powersync.not_allowed`, `powersync.not_found`, `powersync.invalid_data`,
-    `powersync.cash_closed`, `powersync.sale_has_payments`.
-- 5xx or a network error → throw (PowerSync retries).
+    `powersync.cash_closed`, `powersync.sale_has_payments`, `powersync.server_error`.
+  - Database errors a retry can't fix are rejections too: refused data (SQLSTATE 22,
+    23, P0: `invalid_data`) and server bugs (42: `server_error`, logged as an error
+    on the server with the ops). Retrying those would block the queue.
+- 5xx or a network error → throw (PowerSync retries). Only temporary failures are 5xx
+  (connection, deadlock, lock, shutdown, a panic).
+
+The connector uses the batch form, `POST /powersync/v2/upload-batch`, body
+`{ "transactions": [{ "ops": [...] }] }` (queue order, up to 20 transactions or ~500 ops;
+`getCrudTransactions()`). The server writes each one in its own DB transaction, exactly
+as above, so a rejection only affects its own transaction.
+
+- `200 { results: [<one response as above per transaction>], retry? }`, in order:
+  - store the rejected ones in `sync_rejections`, then `complete()` the last transaction
+    with a result (that completes every earlier one too).
+  - Fewer results than sent: the server stopped there. With `retry: true` the next one
+    failed for a temporary reason → throw after completing (PowerSync retries the rest).
+    Without it, it ran out of time (~15s) or hit its cap (100) → the rest go in the next
+    call.
+- 5xx or a network error → nothing was processed: throw.
+- `/powersync/v2/upload-data` (one transaction per call) stays for older builds.
 - Never send `org_id`, `unit_id`, `advisor_id`, `sync_unit_id` or `should_sync`: the
   server fills them from the token and drops them if sent.
 - The device never uploads `sale_installments` (rejected). A new sale's installments

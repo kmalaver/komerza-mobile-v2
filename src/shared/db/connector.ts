@@ -1,5 +1,6 @@
 import type {
   AbstractPowerSyncDatabase,
+  CrudTransaction,
   PowerSyncBackendConnector,
   PowerSyncCredentials,
 } from "@powersync/react-native";
@@ -11,16 +12,20 @@ import { api } from "@/shared/api/api-client";
 import { ApiError } from "@/shared/api/api-error";
 import { getLanguage } from "@/shared/i18n";
 
-import { classifyUploadResponse } from "./upload-response";
+import { classifyBatchResponse } from "./upload-response";
 
 type TokenResponse = { power_sync_url: string; power_sync_token: string };
 
 const UPLOAD_TIMEOUT_MS = 30_000;
+/** Per call; a single bigger transaction still goes alone. */
+const BATCH_MAX_TRANSACTIONS = 20;
+const BATCH_MAX_OPS = 500;
 
 /**
  * Talks to komerza-api for PowerSync: credentials from the device token, and
- * local writes to the v2 upload endpoint (one client transaction per call;
- * see "v2 upload contract" in sync-plan-v2.md).
+ * local writes to the v2 batch upload endpoint (several client transactions
+ * per call, each written or rejected on its own; see "v2 upload contract" in
+ * sync-plan-v2.md).
  */
 export class Connector implements PowerSyncBackendConnector {
   /** Last PowerSync JWT, reused by uploadData (the upload endpoint needs it). */
@@ -50,24 +55,32 @@ export class Connector implements PowerSyncBackendConnector {
   }
 
   async uploadData(database: AbstractPowerSyncDatabase): Promise<void> {
-    const tx = await database.getNextCrudTransaction();
-    if (!tx) return;
+    const batch: CrudTransaction[] = [];
+    let opCount = 0;
+    for await (const tx of database.getCrudTransactions()) {
+      batch.push(tx);
+      opCount += tx.crud.length;
+      if (batch.length >= BATCH_MAX_TRANSACTIONS || opCount >= BATCH_MAX_OPS) break;
+    }
+    if (batch.length === 0) return;
 
     const credentials = this.credentials ?? (await this.fetchCredentials());
     if (!credentials) throw new Error("No PowerSync credentials");
 
-    const ops = tx.crud.map((entry) => ({
-      op: entry.op,
-      table: entry.table,
-      id: entry.id,
-      data: entry.opData ?? {},
+    const transactions = batch.map((tx) => ({
+      ops: tx.crud.map((entry) => ({
+        op: entry.op,
+        table: entry.table,
+        id: entry.id,
+        data: entry.opData ?? {},
+      })),
     }));
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
     let response: Response;
     try {
-      response = await fetch(`${appInfo.apiUrl}/powersync/v2/upload-data`, {
+      response = await fetch(`${appInfo.apiUrl}/powersync/v2/upload-batch`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -75,7 +88,7 @@ export class Connector implements PowerSyncBackendConnector {
           "Accept-Language": getLanguage(),
           "X-PowerSync-Token": credentials.token,
         },
-        body: JSON.stringify({ ops }),
+        body: JSON.stringify({ transactions }),
         signal: controller.signal,
       });
     } finally {
@@ -92,26 +105,29 @@ export class Connector implements PowerSyncBackendConnector {
       // not JSON: classified as retry below
     }
 
-    const outcome = classifyUploadResponse(response.status, body);
+    const outcome = classifyBatchResponse(response.status, body, batch.length);
     if (outcome.kind === "retry") throw new Error(`Upload failed: ${outcome.reason}`);
 
-    if (outcome.kind === "rejected") {
+    for (const [i, result] of outcome.outcomes.entries()) {
+      if (result.kind !== "rejected") continue;
       await database.execute(
         `INSERT INTO sync_rejections (id, code, message, op_index, table_name, row_id, ops, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           uuidv7(),
-          outcome.code,
-          outcome.message,
-          outcome.opIndex,
-          outcome.table,
-          outcome.id,
-          JSON.stringify(ops),
+          result.code,
+          result.message,
+          result.opIndex,
+          result.table,
+          result.id,
+          JSON.stringify(transactions[i].ops),
           new Date().toISOString(),
         ],
       );
     }
-    await tx.complete();
+    // Completes this transaction and every one before it.
+    await batch[outcome.outcomes.length - 1].complete();
+    if (outcome.retry) throw new Error("Upload stopped: the rest is retried later");
   }
 }
 

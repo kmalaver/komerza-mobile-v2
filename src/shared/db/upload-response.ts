@@ -46,3 +46,42 @@ export function classifyUploadResponse(status: number, body: unknown): UploadOut
   // A 2xx we don't understand (proxy page, old server): never drop the data.
   return { kind: "retry", reason: "unexpected response body" };
 }
+
+/**
+ * What to do with a batch of client transactions after
+ * POST /powersync/v2/upload-batch: the outcome of each transaction the server
+ * processed, in order (each `ok` or `rejected`, as above), then:
+ *
+ * - `results`: `complete()` up to the last one with an outcome. With `retry`,
+ *   throw afterwards so PowerSync retries the rest later; without it the rest
+ *   go in the next call.
+ * - `retry`: nothing was processed (server or network trouble) → throw.
+ */
+export type BatchOutcome =
+  | { kind: "results"; outcomes: Exclude<UploadOutcome, { kind: "retry" }>[]; retry: boolean }
+  | { kind: "retry"; reason: string };
+
+type BatchBody = { results?: unknown; retry?: boolean };
+
+export function classifyBatchResponse(status: number, body: unknown, sent: number): BatchOutcome {
+  if (status < 200 || status >= 300) return { kind: "retry", reason: `HTTP ${status}` };
+
+  const b = (typeof body === "object" && body !== null ? body : {}) as BatchBody;
+  if (!Array.isArray(b.results) || b.results.length > sent) {
+    return { kind: "retry", reason: "unexpected response body" };
+  }
+
+  const outcomes: Exclude<UploadOutcome, { kind: "retry" }>[] = [];
+  for (const result of b.results) {
+    const outcome = classifyUploadResponse(200, result);
+    // A result we don't understand: stop there, never drop its data.
+    if (outcome.kind === "retry") return toResults(outcomes, true);
+    outcomes.push(outcome);
+  }
+  return toResults(outcomes, b.retry === true);
+}
+
+function toResults(outcomes: Exclude<UploadOutcome, { kind: "retry" }>[], retry: boolean): BatchOutcome {
+  if (outcomes.length === 0) return { kind: "retry", reason: "no transaction processed" };
+  return { kind: "results", outcomes, retry };
+}
