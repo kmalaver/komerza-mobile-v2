@@ -28,7 +28,7 @@ export default {
   },
   photos: {
     attach: "Adjuntar foto",
-    library: "Fototeca",
+    library: "Galería",
     camera: "Cámara",
     remove: (n: number) => `Eliminar foto ${n}`,
     photo: (n: number) => `Foto ${n}`,

@@ -194,6 +194,7 @@ const styles = themed((theme) =>
       backgroundColor: theme.colors.surface.glass,
     },
     recentRow: {
+      paddingHorizontal: theme.spacing.md,
       paddingBottom: theme.spacing.sm,
       backgroundColor: theme.colors.surface.glass,
     },
