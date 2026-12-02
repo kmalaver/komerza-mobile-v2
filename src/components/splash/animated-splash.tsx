@@ -25,7 +25,8 @@ const LOCKUP_GAP = 12;
 
 // The wordmark ("Komerza.") is the horizontal logo minus its leading mark.
 const WORDMARK_VIEWBOX = { x: 61, width: 308, height: 49 };
-const WORDMARK_WIDTH = (WORDMARK_HEIGHT * WORDMARK_VIEWBOX.width) / WORDMARK_VIEWBOX.height;
+const WORDMARK_WIDTH =
+  (WORDMARK_HEIGHT * WORDMARK_VIEWBOX.width) / WORDMARK_VIEWBOX.height;
 
 const LOCKUP_WIDTH = FINAL_TILE_SIZE + LOCKUP_GAP + WORDMARK_WIDTH;
 const TILE_FINAL_X = -LOCKUP_WIDTH / 2 + FINAL_TILE_SIZE / 2;
@@ -39,7 +40,7 @@ const REVEAL_DONE = 0.98;
 /** The overlay is hidden after its fade; this just frees it. */
 const REMOVE_AFTER_READY_MS = 5000;
 /** The finished lockup stays this long before fading, so it registers. */
-const EXIT_HOLD_MS = 150;
+const EXIT_HOLD_MS = 300;
 const EXIT_MS = 260;
 
 const EASE_OUT = Easing.out(Easing.cubic);
@@ -77,7 +78,10 @@ export function AnimatedSplash({ ready, onShown }: AnimatedSplashProps) {
       withTiming(BREATH.scale, { duration: BREATH.ms, easing: EASE_OUT }),
       withSpring(1, { damping: 12, stiffness: 180 }),
     );
-    slide.value = withDelay(SLIDE.delayMs, withTiming(1, { duration: SLIDE.ms, easing: EASE_OUT }));
+    slide.value = withDelay(
+      SLIDE.delayMs,
+      withTiming(1, { duration: SLIDE.ms, easing: EASE_OUT }),
+    );
   }, [reduceMotion, breath, slide]);
 
   // Hands "ready" to the UI thread, and removes the (by then hidden) overlay
@@ -97,7 +101,10 @@ export function AnimatedSplash({ ready, onShown }: AnimatedSplashProps) {
     () => isReady.value && slide.value >= REVEAL_DONE,
     (canLeave, couldLeave) => {
       if (canLeave && !couldLeave && exit.value === 0) {
-        exit.value = withDelay(EXIT_HOLD_MS, withTiming(1, { duration: EXIT_MS, easing: EASE_OUT }));
+        exit.value = withDelay(
+          EXIT_HOLD_MS,
+          withTiming(1, { duration: EXIT_MS, easing: EASE_OUT }),
+        );
       }
     },
   );
@@ -107,7 +114,9 @@ export function AnimatedSplash({ ready, onShown }: AnimatedSplashProps) {
     // Gone (and no longer catching taps) as soon as the fade ends.
     display: exit.value === 1 ? "none" : "flex",
   }));
-  const lockupStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + exit.value * 0.06 }] }));
+  const lockupStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + exit.value * 0.06 }],
+  }));
   const tileStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: slide.value * TILE_FINAL_X },
@@ -132,7 +141,11 @@ export function AnimatedSplash({ ready, onShown }: AnimatedSplashProps) {
         {/* Wordmark first: the tile draws over it, so it slides out from behind. */}
         <View style={styles.wordmark}>
           <Animated.View style={revealStyle}>
-            <Svg width={WORDMARK_WIDTH} height={WORDMARK_HEIGHT} viewBox={WORDMARK_VIEWBOX_ATTR}>
+            <Svg
+              width={WORDMARK_WIDTH}
+              height={WORDMARK_HEIGHT}
+              viewBox={WORDMARK_VIEWBOX_ATTR}
+            >
               {horizontal.wordmark.map((d) => (
                 <Path key={d} d={d} fill={theme.colors.brand.darkGreen} />
               ))}
@@ -141,13 +154,16 @@ export function AnimatedSplash({ ready, onShown }: AnimatedSplashProps) {
           </Animated.View>
         </View>
         <Animated.View style={[styles.tile, tileStyle]}>
-          <Svg width={NATIVE_TILE_SIZE} height={NATIVE_TILE_SIZE} viewBox={isotype.viewBox}>
+          <Svg
+            width={NATIVE_TILE_SIZE}
+            height={NATIVE_TILE_SIZE}
+            viewBox={isotype.viewBox}
+          >
             <Path d={isotype.square} fill={theme.colors.brand.lightGreen} />
             <Path d={isotype.isotype} fill={theme.colors.brand.darkGreen} />
             <Path d={isotype.dot} fill={theme.colors.brand.yellow} />
           </Svg>
         </Animated.View>
-
       </Animated.View>
     </Animated.View>
   );

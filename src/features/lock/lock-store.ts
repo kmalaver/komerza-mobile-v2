@@ -65,23 +65,24 @@ usePairing.subscribe((state, prev) => {
 const LOCK_GRACE_MS = 0;
 
 let hiddenAt: number | null = null;
-let skipNextLock = false;
+/** Running `withLockSuspended` calls. */
+let suspended = 0;
+/** The app went to the background from inside `withLockSuspended`. */
+let hiddenWhileSuspended = false;
 
 // `background` only: iOS reports `inactive` for Control Center, the
 // notification shade and the app switcher, which should not lock.
 AppState.addEventListener("change", (state) => {
   if (state === "background") {
     hiddenAt = Date.now();
+    hiddenWhileSuspended = suspended > 0;
     return;
   }
   if (state !== "active" || hiddenAt === null) return;
 
   const hiddenFor = Date.now() - hiddenAt;
   hiddenAt = null;
-  if (skipNextLock) {
-    skipNextLock = false;
-    return;
-  }
+  if (hiddenWhileSuspended) return;
   // Only when unlocked: the unlock screen is already a lock.
   const lock = useLock.getState();
   if (hiddenFor > LOCK_GRACE_MS && lock.isUnlocked) {
@@ -92,16 +93,15 @@ AppState.addEventListener("change", (state) => {
 /**
  * Runs something that opens a system activity (camera, image picker, identity
  * verification SDK, some permission dialogs). On Android those background the
- * app, and without this the user is locked out mid-flow.
+ * app, and without this the user is locked out mid-flow. Every trip to the
+ * background that starts while `fn` runs is skipped: the camera, for example,
+ * leaves once for the permission dialog and again for the camera itself.
  */
 export async function withLockSuspended<T>(fn: () => Promise<T>): Promise<T> {
-  skipNextLock = true;
+  suspended++;
   try {
     return await fn();
   } finally {
-    // If the app never left the foreground, don't swallow a later real lock.
-    if (AppState.currentState === "active" && hiddenAt === null) {
-      skipNextLock = false;
-    }
+    suspended--;
   }
 }

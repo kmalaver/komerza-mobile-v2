@@ -1,5 +1,7 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 
+import { queryClient } from "@/shared/query-client";
+
 import { cashRepository } from "./cash.repository";
 import { cashService } from "./cash.service";
 import { PendingChangesError, countPendingChanges } from "./pending-changes";
@@ -31,6 +33,14 @@ export const cashQueries = {
  */
 export function useCurrentCash() {
   return useQuery(cashQueries.current());
+}
+
+/**
+ * Reads the open cash now, ignoring the cached value, and updates the cache so
+ * the guards see the same answer.
+ */
+export function fetchCurrentCash() {
+  return queryClient.fetchQuery({ ...cashQueries.current(), staleTime: 0 });
 }
 
 export function useCanAutoOpenCash() {

@@ -2,14 +2,19 @@ import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 
-import { haptics } from "@/shared/haptics";
 import { FormInput } from "@/components/form/form-input";
 import { Button } from "@/components/ui/button";
+import { haptics } from "@/shared/haptics";
 import { useT } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
 import { useVerifyPassword } from "./lock.queries";
-import { PASSWORD_LENGTH, UnlockSchema, type UnlockInput, type UnlockOutput } from "./unlock-schema";
+import {
+  PASSWORD_LENGTH,
+  UnlockSchema,
+  type UnlockInput,
+  type UnlockOutput,
+} from "./unlock-schema";
 
 const DEFAULT_VALUES: UnlockInput = { password: "" };
 
@@ -21,7 +26,11 @@ const DEFAULT_VALUES: UnlockInput = { password: "" };
 export function UnlockForm({ onSuccess }: { onSuccess: () => void }) {
   const t = useT();
   const { mutateAsync: verifyPassword } = useVerifyPassword();
-  const { control, formState, handleSubmit, setError } = useForm<UnlockInput, unknown, UnlockOutput>({
+  const { control, formState, handleSubmit, setError } = useForm<
+    UnlockInput,
+    unknown,
+    UnlockOutput
+  >({
     resolver: valibotResolver(UnlockSchema),
     defaultValues: DEFAULT_VALUES,
     mode: "onTouched",
@@ -30,12 +39,15 @@ export function UnlockForm({ onSuccess }: { onSuccess: () => void }) {
   const submit = handleSubmit(
     async ({ password }) => {
       if (await verifyPassword(password)) {
-        haptics.success();
         onSuccess();
         return;
       }
       haptics.error();
-      setError("password", { type: "wrong", message: t.access.password.wrong }, { shouldFocus: true });
+      setError(
+        "password",
+        { type: "wrong", message: t.access.password.wrong },
+        { shouldFocus: true },
+      );
     },
     () => haptics.error(),
   );

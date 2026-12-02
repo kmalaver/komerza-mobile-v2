@@ -2,7 +2,7 @@ import { router } from "expo-router";
 
 import { haptics } from "@/shared/haptics";
 import { CashClosedDialog } from "@/features/cash/cash-closed-dialog";
-import { useCurrentCash, useOpenCash } from "@/features/cash/cash.queries";
+import { fetchCurrentCash, useOpenCash } from "@/features/cash/cash.queries";
 import { useLock } from "@/features/lock/lock-store";
 import { UnlockView } from "@/features/lock/unlock-view";
 import { DownloadProgress } from "@/features/sync/download-progress";
@@ -18,10 +18,11 @@ export default function UnlockScreen() {
   const isUnlocked = useLock((s) => s.isUnlocked);
   const unlock = useLock((s) => s.unlock);
   const takePendingHref = useLock((s) => s.takePendingHref);
-  const { data: cash } = useCurrentCash();
   const { mutate: openCash, isPending, isSuccess, error } = useOpenCash();
 
-  const onSuccess = () => {
+  const onSuccess = async () => {
+    // Fresh read: the cash may have opened since this screen mounted.
+    const cash = await fetchCurrentCash();
     unlock();
     // Without an open cash the guard keeps this screen and the dialog shows.
     if (cash) router.replace(takePendingHref() ?? "/");

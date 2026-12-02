@@ -22,8 +22,6 @@ function leaveAndReturn(ms = 1000) {
 beforeEach(() => {
   useLock.getState().lock();
   useLock.getState().setPendingHref(null);
-  // The mock's currentState is a function; the store compares it to "active".
-  Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
 });
 
 describe("lock store", () => {
@@ -73,6 +71,22 @@ describe("returning from background", () => {
     // Only that one: the next real trip to the background locks.
     leaveAndReturn();
     expect(useLock.getState().needsReauth).toBe(true);
+  });
+
+  it("skips every trip inside one call (permission dialog, then camera)", async () => {
+    useLock.getState().unlock();
+    await withLockSuspended(async () => {
+      leaveAndReturn();
+      leaveAndReturn();
+    });
+    expect(useLock.getState().needsReauth).toBe(false);
+  });
+
+  it("skips the return even when it arrives after the call resolved", async () => {
+    useLock.getState().unlock();
+    await withLockSuspended(async () => appStateListener("background"));
+    appStateListener("active");
+    expect(useLock.getState().needsReauth).toBe(false);
   });
 
   it("doesn't swallow a later lock when the activity never left the app", async () => {

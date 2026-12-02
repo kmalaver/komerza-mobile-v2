@@ -1,0 +1,3 @@
+revisar flujo de sincronizacion de data con respecto a la caja, validar que se haya sincronizado almenos una vez la info de esa caja, que se mueste bien el progreso
+cerrar cuando se cierre la caja desde web
+cerrar cuando se desvincule dispositivo (no eliminar data local powersync)
