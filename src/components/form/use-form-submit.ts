@@ -8,6 +8,7 @@ import type {
 } from "react-hook-form";
 
 import { ApiError, isNetworkError } from "@/shared/api/api-error";
+import { LocalWriteError } from "@/shared/data/local-write-error";
 import { getT } from "@/shared/i18n";
 
 type UseFormSubmitOptions<TFieldValues extends FieldValues, TTransformed> = {
@@ -89,6 +90,11 @@ export function applyServerError<TFieldValues extends FieldValues>(
       // 5xx messages are for developers.
       setError("root.server", { message: error.status < 500 ? error.message : getT().common.errors.generic });
     }
+    return;
+  }
+
+  if (error instanceof LocalWriteError) {
+    setError("root.server", { message: error.message });
     return;
   }
 

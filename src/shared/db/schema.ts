@@ -79,6 +79,8 @@ export const movementTypes = sqliteTable("movement_types", {
   name: text("name"),
   category: text("category"),
   is_active: integer("is_active"),
+  /** Null: offered in every country. */
+  country_id: integer("country_id"),
 });
 
 export const unpaymentReasons = sqliteTable("unpayment_reasons", {

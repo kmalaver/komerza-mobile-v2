@@ -78,6 +78,7 @@ Source of truth: Figma file "Komerza New". **Load the `figma-screen` skill befor
 - Styles: `const styles = themed((theme) => StyleSheet.create({...}))`, defined outside the component, no inline style objects (compose: `[styles.box, active && styles.boxActive]`; only truly dynamic values inline).
 - Text: always `Text` from `@/components/ui/text`, never RN `Text` or font props in stylesheets.
 - Reuse `src/components/ui/` (barrel `index.ts`) and `src/components/navigation/` before writing a new look; new shared components follow the Figma component of the same name.
+- Already there besides the basics: `MovementCard`, `Tabs`, `EmptyState` (lists and their empty/error states), `DataText` (detail views), `ActionBar` (bottom actions), `Shortcut`, `IconState`, `Radio`, `FormPhotoInput` / `PhotoStrip` (photos, picked through `@/shared/photos/pick-photos`), `showToast(message)` for a confirmation after a save, and `MainPageHeader` (module name + `HeaderActions`) for tab roots. The Figma → code map is in the `figma-screen` skill.
 - Icons: `<Icon name="home" size="md" color="active" />`. To add one, export the SVG to `assets/icons/<material_name>.svg` and run `pnpm icons` (never edit `icons.generated.ts`).
 - Confirmations: `await confirm({ title, description })`, not `Alert.alert`.
 - Splash: if you change the native splash image/size/color, update `NATIVE_TILE_SIZE` and the overlay color in `AnimatedSplash` to match.

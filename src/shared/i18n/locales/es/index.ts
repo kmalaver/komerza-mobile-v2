@@ -2,6 +2,7 @@ import type access from "./access";
 import type cash from "./cash";
 import type common from "./common";
 import type nav from "./nav";
+import type operations from "./operations";
 import type pairing from "./pairing";
 import type sales from "./sales";
 import type settings from "./settings";
@@ -26,6 +27,9 @@ const es = {
   },
   get nav(): typeof nav {
     return require("./nav").default;
+  },
+  get operations(): typeof operations {
+    return require("./operations").default;
   },
   get pairing(): typeof pairing {
     return require("./pairing").default;

@@ -35,7 +35,7 @@ const t = getT().access.unit;
 
 describe("UnitDetailsCard", () => {
   it("starts open and folds on press", async () => {
-    mockUnit = { unitNumber: "u-5002", loanLimit: 1_000_000, dailyExpenseLimit: null };
+    mockUnit = { unitNumber: "u-5002", loanLimit: 1_000_000, dailyExpenseLimit: null, dailyExpenseCountLimit: null };
     mockCashNumber = 15141234;
     const user = userEvent.setup();
     await render(<UnitDetailsCard />, { wrapper: QueryWrapper });

@@ -7,6 +7,8 @@ jest.mock("react-native-mmkv", () => ({
 jest.mock("react-native-keyboard-controller", () =>
   require("react-native-keyboard-controller/jest"),
 );
+// The library's own mock: fixed insets, so components can read them without a provider.
+jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
 // Always online unless a test says otherwise (see query-client.ts).
 jest.mock("expo-network", () => ({

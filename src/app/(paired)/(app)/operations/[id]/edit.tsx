@@ -1,7 +1,9 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
 import { useLocalSearchParams } from "expo-router";
 
-export default function EditOperationScreen() {
+import { EditMovementScreen } from "@/features/operations/edit-movement-screen";
+
+export default function EditMovementRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <PlaceholderScreen title={`Edit operation ${id}`} />;
+  // Keyed so another movement starts a fresh form.
+  return <EditMovementScreen key={id} id={id} />;
 }

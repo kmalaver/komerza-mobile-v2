@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { AppHeader } from "@/components/navigation";
+import { ToastHost } from "@/components/ui/toast";
 import { LockOverlay } from "@/features/lock/lock-overlay";
 import { useT } from "@/shared/i18n";
 
@@ -9,8 +10,8 @@ const SCREEN_OPTIONS = {
 } as const;
 
 /**
- * Tabs plus every screen pushed on top of them, and the lock overlay (only
- * here: /unlock is already a lock).
+ * Tabs plus every screen pushed on top of them, the toasts, and the lock
+ * overlay (only here: /unlock is already a lock).
  */
 export default function AppLayout() {
   const { titles } = useT().nav;
@@ -33,14 +34,17 @@ export default function AppLayout() {
           name="customers/[id]/edit"
           options={{ title: titles.editCustomer }}
         />
+        {/* The screen sets its title from the category. */}
+        <Stack.Screen name="operations/new" />
         <Stack.Screen
-          name="operations/new"
-          options={{ title: titles.newOperation }}
+          name="operations/[id]/index"
+          options={{ title: titles.movement }}
         />
         <Stack.Screen
           name="operations/[id]/edit"
-          options={{ title: titles.editOperation }}
+          options={{ title: titles.editMovement }}
         />
+        <Stack.Screen name="approvals" options={{ title: titles.approvals }} />
         <Stack.Screen
           name="cash/close"
           options={{
@@ -62,6 +66,7 @@ export default function AppLayout() {
           options={{ title: titles.language }}
         />
       </Stack>
+      <ToastHost />
       <LockOverlay />
     </>
   );

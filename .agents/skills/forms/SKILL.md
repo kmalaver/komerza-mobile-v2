@@ -48,6 +48,7 @@ const { errors } = useFormState({ control }); errors.root?.server   // `errors` 
 | Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | leave out (`undefined`) | `FormNumberInput` (`decimals`, `allowNegative`) |
 | Select | `v.picklist([...])`, or `v.number()`/`v.string()` for API ids (`v.nullish(…)` if clearable) | `null` or a default id | `FormSelect` |
 | Date | `v.pipe(v.string(), v.nonEmpty("…"), v.isoDate("…"))` — a `"YYYY-MM-DD"` string, never a `Date` (`v.nullish(…)` if clearable) | `""` or `null` | `FormDatePicker` |
+| Photos | `v.pipe(v.array(PhotoSchema), v.maxLength(max))` (`@/shared/photos/photo`): existing files keep their `id`, new ones are compressed local URIs | `[]` (edit: existing files as `{ id, uri }`) | `FormPhotoInput` (`max`); `setFocus("photos")` opens the library/camera choice. New photos come back as compressed WebP local URIs: queue them with `prepareUpload(uri, { type, ...PHOTO_UPLOAD })` |
 
 - **Numbers are numbers** in the schema — no `v.string()` + `v.toNumber()`. `NumberInput` does the parsing; an empty input is `undefined`, so the `v.number("…")` message is the "required" error.
 - **Dates are `"YYYY-MM-DD"` strings**, so no time zone can shift the day. Parse and compare with `dayjs` (`dayjs("2026-11-29")` is local midnight; `new Date("2026-11-29")` is UTC — don't use it).

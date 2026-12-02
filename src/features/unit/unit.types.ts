@@ -5,4 +5,6 @@ export type Unit = {
   loanLimit: number | null;
   /** Money per day; null when the unit has none. */
   dailyExpenseLimit: number | null;
+  /** Expenses allowed per cash; null or 0 when unlimited. */
+  dailyExpenseCountLimit: number | null;
 };

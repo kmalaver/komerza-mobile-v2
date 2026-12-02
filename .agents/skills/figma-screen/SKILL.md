@@ -23,7 +23,7 @@ Pages (pass the id as `nodeId`; `get_metadata` without `nodeId` lists them all):
 | COMPONENTS → Colors / Typography / Spacing | `22:4`, `22:5`, `22:8` | Foundations (already in `src/shared/theme/`) |
 | COMPONENTS → Icons y logo | `22:6` | Icon library (frame `77:2627`), logos (`4103:1437`), empty-state illustrations |
 | COMPONENTS → Buttons / Inputs / Modal / Status | `22:34`, `100:1007`, `22:37`, `22:46` | Already implemented, see the component map |
-| COMPONENTS → Accordion, Checkbox, Radio, Switch, Stepper, Tooltip, Tabs, Data viz | `22:53`, `22:24`, `22:52`, `22:30`, `22:45`, `22:44`, `22:56`, `127:1362` | Not implemented yet |
+| COMPONENTS → Accordion, Checkbox, Radio, Switch, Stepper, Tooltip, Tabs, Data viz | `22:53`, `22:24`, `22:52`, `22:30`, `22:45`, `22:44`, `22:56`, `127:1362` | Radio and Tabs implemented (see the component map); the rest not yet |
 
 Pages under **Web 🖥️** are the web app: never implement those for mobile. Inside a component set, use the **`Device=app`** or **`app-*`** variants when they exist (`modal / Device=app`, `app-input`), not the web ones.
 
@@ -74,11 +74,21 @@ A Figma value with **no variable** (raw hex or px): use the closest existing tok
 | `avatar` | `Avatar` |
 | containers with white bg + elevation-1 | `Card` (`onPress` makes it pressable) |
 | `app-menu` (tab bar) | `AppTabBar` (already wired in `(tabs)/_layout.tsx`) |
-| `app/main-page-header` | `MainPageHeader` inside `Screen` |
+| `app/main-page-header` | `MainPageHeader title` inside `Screen`: module name + notifications/profile buttons (`HeaderActions`, also used by Home next to the logo) |
 | `app/secondary-page-header` | `AppHeader` (automatic for screens pushed on the `(app)` Stack; set `title` / `headerRight` in the Stack options) |
 | logos | `Logo` `variant="horizontal" \| "vertical" \| "isotype"` |
+| `movement-card` | `MovementCard` (direction tile, type, amount, date or status `tag`, view icon) |
+| `icon-state` | `IconState` `tone="success" \| "error" \| "neutral"` |
+| `app-shortcut` | `Shortcut` (icon over label; lay out in a row) |
+| `tabs` (underlined, scrollable) | `Tabs` |
+| `data-text` | `DataText` (label over value, or custom children) |
+| `app-stepper` (bottom action bar) | `ActionBar` `tone="inverse" \| "light"`, with `ActionBarSummary` and `ActionBarLink` |
+| `alert-toast` / `notificacion` | `showToast(message)` (host mounted in `(app)/_layout.tsx`) |
+| Radio / `radio text` | `Radio` |
+| empty states | `EmptyState` (icon, title, message, optional action) |
+| `photos` + "Adjuntar foto" (+ `float-menu` Fototeca/Cámara) | `PhotoInput` / `FormPhotoInput` (the menu is a `Sheet`); read-only thumbnails: `PhotoStrip` (tap → full-screen `PhotoViewer`) |
 
-**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `app-shortcut` (home tiles), `Grafica` (cash-close card with donut progress), `movement` / `movement-card`, `sell-card`, `option-card` / `Card menu`, `app-overview-data`, `selection-button` / `button-group` (segmented), `app-stepper`, `notificacion` (toast), `colors` (segmented bar), Accordion, Checkbox, Radio, Switch, Tooltip, status icons (`icon-state`), empty states, file upload.
+**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `Grafica` (cash-close card with donut progress), `app-overview-data`, `sell-card`, `option-card` / `Card menu`, `selection-button` / `button-group` (segmented), `float-menu` (anchored menu; `@expo/ui` has no universal one yet, a `Sheet` stands in), `colors` (segmented bar), Accordion, Checkbox, Switch, Tooltip.
 
 A component is **shared** (`src/components/ui/`) when Figma defines it as a component or it appears on more than one screen; otherwise it stays in the feature folder (`src/features/<feature>/`). Variants become props named after the Figma properties (`Style=` → `variant`, `Size=` → `size`, `State=` is internal state, not a prop).
 

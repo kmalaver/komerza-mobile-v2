@@ -4,6 +4,7 @@ import Constants from "expo-constants";
 type Extra = {
   variant: "development" | "staging" | "production";
   apiUrl: string;
+  mediaUrl: string;
 };
 
 const extra = Constants.expoConfig?.extra as Extra;
@@ -11,6 +12,7 @@ const extra = Constants.expoConfig?.extra as Extra;
 export const appInfo = {
   variant: extra.variant,
   apiUrl: extra.apiUrl,
+  mediaUrl: extra.mediaUrl,
   // Read from the installed binary, so they always match what was built.
   version: Application.nativeApplicationVersion ?? "0.0.0",
   buildNumber: Application.nativeBuildVersion ?? "0",

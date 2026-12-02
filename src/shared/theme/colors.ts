@@ -42,6 +42,8 @@ export const colors = {
     glass: `${palette.white}80`,
     /** Dims the screen behind dialogs. */
     scrim: `${palette.gray[950]}66`,
+    /** Behind full-screen photos. */
+    media: palette.gray[950],
   },
   border: {
     default: palette.gray[100],

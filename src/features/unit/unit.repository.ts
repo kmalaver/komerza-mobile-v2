@@ -16,6 +16,7 @@ export const unitRepository: UnitRepository = {
         unitNumber: units.unit_number,
         loanLimit: units.sales_limit,
         dailyExpenseLimit: units.daily_spending_amount_limit,
+        dailyExpenseCountLimit: units.daily_spending_quantity_limit,
       })
       .from(units)
       .limit(1);

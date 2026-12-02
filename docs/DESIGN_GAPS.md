@@ -61,6 +61,65 @@ The login frames draw the vertical logo at 245×128. v2 uses 96 high (about 183 
 
 The Figma frame is an empty rectangle. The existing `AnimatedSplash` is unchanged.
 
+## Operations
+
+Figma: page "Operaciones" `698:8368` (dashboard `5185:5056`, with toast `5190:63453`; new income/withdrawal/expense forms from `5185:5115`; detail `5185:5190`; edit `5189:62890`; delete dialog `5190:63239`). Expense requests are on the Más page: "Preegresos" `5211:5657`, detail sheet `5211:35776`. Spec: `operations.md` (OPS), plus `cash.md` CASH-02 for the balance.
+
+### Operations tab (`(tabs)/operations`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Header | Title, bell and avatar ("FR") | Header | Module name with the same notifications and profile buttons as Home (`MainPageHeader`). Neither button opens a screen yet. |
+| Overview card | "Ingresos de hoy" (only on two of the three dashboard frames) | — | Left out (product decision), like the first dashboard frame. |
+| Category filter | Single-select tabs: Todos / Ingresos / Retiros / Gastos | Multi-select chips with counts; `sale` chip when > 0 (OPS-05/06) | Tabs, as in Figma. No counts. `sale` movements with a type show as Gasto (OPS-08) under Todos and Gastos. |
+| Search | Field, no behavior shown | 800 ms debounce (OPS-03) | Filters while typing, with no debounce (local data). Ignores accents and case. Matches type, comments, amount and category label (OPS-04 without id or direction). |
+| Card date | "30 de marzo" | Date and time | Date in the app language (`formatDate`). |
+| Loading / empty / error | Missing | Spinner; "No hay movimientos"; errors shown as empty | Spinner; empty state with a hint; "no results" for a search; load error with "Reintentar". |
+| Offline | — | Fully local | Nothing to show: everything reads and writes locally. |
+
+### New movement (`operations/new?category=`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Header | "Nuevo ingreso/retiro/gasto" | Back "Operaciones" + big category title | Figma. |
+| Photos | "Adjuntar foto" → float menu Fototeca / Cámara | Two buttons (gallery, camera) | One button. **The menu is a bottom sheet:** `@expo/ui` has no universal anchored menu yet. Up to 5 photos, compressed when picked to 1200 px WebP at 0.82 (legacy: 1024 px WebP at 0.5). |
+| Save button state | Disabled (gray) until the form is filled | Disabled while invalid or over a limit (OPS-23) | Disabled only over a limit. While invalid it stays enabled and shows the errors on press (`forms` skill rule). |
+| Expense limits | Missing | Warning, save disabled (OPS-20/22) | Red warning box in the bottom bar; "Guardar movimiento" disabled; **"Enviar a estudio" stays enabled** (product decision). Pending requests don't count. Approved ones count once the server's movement syncs. |
+| No-photos dialog | Missing | "Movimiento sin imágenes" modal (OPS-24) | Same dialog style ("Agregar imágenes" opens the photo choice). Asked only once the rest of the form is valid. |
+| No descriptions for the category | Missing | — | Hint under the field: ask the office to create them. |
+| Movement types by country | — | Unit's country or none (OPS-16) | Same. The v2 `movement_types` stream lacked `country_id`, so it was added (komerza-api `sync-config.yaml`). Until that's deployed the column is null and every type shows. |
+| Max amount | — | 99,999,999 form vs 999,999,999 data | 999,999,999 for both. |
+| Save error | Missing | Generic toast (LI-171) | The real reason in the form's error banner (e.g. "No hay una caja abierta"). |
+| After saving | Toast "El movimiento se creó exitosamente" on the dashboard | Replace to the tab | Back to the tab, with the toast. "Enviar a estudio" shows "El pre-egreso se envió a estudio". |
+
+### Movement detail (`operations/[id]`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Presentation | Full screen | Bottom sheet | Full screen, as in Figma. |
+| Delete | Confirmation dialog | Immediate, no confirmation (OPS-11, LI-172) | Figma's dialog. File rows are deleted with the movement in one transaction (LI-174). |
+| Edit/Delete for non-manual movements | — | Offered for any listed movement (OPS-13, LI-173) | Hidden for categories other than income/withdrawal/expense, so loans and the cash stay in sync. |
+| Missing movement | — | Spinner forever (LI-175) | "Este movimiento ya no existe" with a back button. |
+| Photo viewer | — | Full-screen viewer | Tapping a thumbnail opens the photos full screen (swipe between them, "2 / 3"). No pinch-to-zoom yet. |
+
+### Edit movement (`operations/[id]/edit`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| "Tipo" radios | Editable | Category from the movement type | **Read-only.** The API's PATCH only accepts description, amount and type, not direction or category. To change the type, delete and create again. |
+| Removable photos | Every photo | Only files added in this cash (OPS-35) | Every photo: only the open cash's movements are on the device. |
+| Save | "Guardar cambios", disabled until changed | "Actualizar movimiento" | Figma. Also disabled over a limit (edit math swaps the original amount). |
+
+### Expense requests (`approvals`, linked from Más)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Screen | "Pendientes de aprobación" with tabs Pre ventas / Pre egresos | "Pre-egresos" list (OPS-38) | Figma's screen. The Pre ventas tab ("Solicitudes de crédito") is an empty state until presales are built. |
+| Card | Red down arrow for Gasto | Same card as operations | Same icon per category as the Operations tab. Status tag replaces the date. |
+| Detail sheet | Status tag; "Cancelar solicitud" button | Read-only, reject reason when rejected (OPS-39) | Read-only, with the reject reason. **No "Cancelar solicitud":** the API accepts only inserts on `pre_movements`. **Needs decision:** an API endpoint if cancelling is wanted. |
+| Status labels | "Pendiente" | Pendiente / Aprobado / Rechazado | Glossary: Pendiente / Aprobada / Rechazada. |
+| Empty / loading / error | Missing | Blank list | Same states as the Operations tab. |
+
 ## Tokens added
 
 - `colors.surface.page` (`#ffffff`): the login frames use plain white with no variable, and the unit card (`surface.white`, `#f9fafa`) has to stand out against it.

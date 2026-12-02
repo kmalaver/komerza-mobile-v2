@@ -41,6 +41,14 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Komerza usa tus fotos para adjuntar soportes a los movimientos de caja.",
+          "cameraPermission": "Komerza usa la cámara para fotografiar los soportes de los movimientos de caja.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

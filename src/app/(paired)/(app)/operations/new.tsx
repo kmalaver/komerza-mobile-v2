@@ -1,5 +1,9 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { useLocalSearchParams } from "expo-router";
 
-export default function NewOperationScreen() {
-  return <PlaceholderScreen title="New operation" />;
+import { MovementForm } from "@/features/operations/movement-form";
+import { toMovementCategory } from "@/features/operations/operations.logic";
+
+export default function NewMovementScreen() {
+  const { category } = useLocalSearchParams<{ category?: string }>();
+  return <MovementForm mode="create" category={toMovementCategory(category)} />;
 }

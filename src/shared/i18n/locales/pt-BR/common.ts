@@ -1,3 +1,4 @@
+import { isOne } from "../../plural";
 import type es from "../es/common";
 
 export default {
@@ -25,6 +26,21 @@ export default {
     placeholder: "Selecionar…",
     empty: "Nenhuma opção disponível.",
     noResults: (query: string) => `Nenhum resultado para “${query}”.`,
+  },
+  photos: {
+    attach: "Anexar foto",
+    library: "Galeria",
+    camera: "Câmera",
+    remove: (n: number) => `Excluir foto ${n}`,
+    photo: (n: number) => `Foto ${n}`,
+    limit: (max: number) => `Você pode anexar até ${max} fotos.`,
+    cameraDenied: "Permita o acesso à câmera nos ajustes do celular para tirar fotos.",
+    failed: (count: number) =>
+      isOne("pt-BR", count)
+        ? `Não foi possível carregar ${count} foto. Tente novamente.`
+        : `Não foi possível carregar ${count} fotos. Tente novamente.`,
+    view: (n: number) => `Ver foto ${n}`,
+    position: (n: number, total: number) => `${n} / ${total}`,
   },
   datePicker: {
     placeholder: "Selecione uma data",

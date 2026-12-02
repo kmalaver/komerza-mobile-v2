@@ -8,18 +8,21 @@ const variants = {
     name: "Komerza (Dev)",
     scheme: "komerza-dev",
     apiUrl: "https://dev-api.komerza.com",
+    mediaUrl: "https://media.staging.komerza.co",
   },
   staging: {
     id: "com.komerza.app.staging",
     name: "Komerza (Staging)",
     scheme: "komerza-staging",
     apiUrl: "https://staging-api.komerza.com",
+    mediaUrl: "https://media.staging.komerza.co",
   },
   production: {
     id: "com.komerza.app",
     name: "Komerza",
     scheme: "komerza",
     apiUrl: "https://api.komerza.com",
+    mediaUrl: "https://media.komerza.co",
   },
 };
 
@@ -67,5 +70,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config.extra,
     variant,
     apiUrl,
+    // Public base URL of uploaded files: `${mediaUrl}/${file_path}`.
+    mediaUrl: v.mediaUrl,
   },
 });

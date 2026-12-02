@@ -1,6 +1,6 @@
+import { themed } from "@/shared/theme";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
-
 import { fieldColors, fieldStyles } from "./field";
 
 export type InputProps = TextInputProps & {
@@ -70,13 +70,16 @@ export function Input({
   );
 }
 
-const styles = StyleSheet.create({
-  // The box draws padding and border; the native input adds none of its own,
-  // so the whole box height stays tappable through the text field.
-  input: {
-    flex: 1,
-    alignSelf: "stretch",
-    padding: 0,
-    margin: 0,
-  },
-});
+// TODO: add more horizontal padding
+const styles = themed((theme) =>
+  StyleSheet.create({
+    // The box draws padding and border; the native input adds none of its own,
+    // so the whole box height stays tappable through the text field.
+    input: {
+      flex: 1,
+      alignSelf: "stretch",
+      padding: 0,
+      margin: 0,
+    },
+  }),
+);

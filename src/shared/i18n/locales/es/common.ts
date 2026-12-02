@@ -1,3 +1,5 @@
+import { isOne } from "../../plural";
+
 export default {
   actions: {
     save: "Guardar",
@@ -23,6 +25,19 @@ export default {
     placeholder: "Seleccionar…",
     empty: "No hay opciones disponibles.",
     noResults: (query: string) => `Sin resultados para “${query}”.`,
+  },
+  photos: {
+    attach: "Adjuntar foto",
+    library: "Fototeca",
+    camera: "Cámara",
+    remove: (n: number) => `Eliminar foto ${n}`,
+    photo: (n: number) => `Foto ${n}`,
+    limit: (max: number) => `Puedes adjuntar hasta ${max} fotos.`,
+    cameraDenied: "Permite el acceso a la cámara en los ajustes del teléfono para tomar fotos.",
+    failed: (count: number) =>
+      isOne("es", count) ? "No se pudo cargar 1 foto. Intenta de nuevo." : `No se pudieron cargar ${count} fotos. Intenta de nuevo.`,
+    view: (n: number) => `Ver foto ${n}`,
+    position: (n: number, total: number) => `${n} / ${total}`,
   },
   datePicker: {
     placeholder: "Selecciona una fecha",
