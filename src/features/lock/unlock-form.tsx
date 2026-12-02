@@ -1,8 +1,8 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import * as Haptics from "expo-haptics";
 import { useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { FormInput } from "@/components/form/form-input";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/shared/i18n";
@@ -30,14 +30,14 @@ export function UnlockForm({ onSuccess }: { onSuccess: () => void }) {
   const submit = handleSubmit(
     async ({ password }) => {
       if (await verifyPassword(password)) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        haptics.success();
         onSuccess();
         return;
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      haptics.error();
       setError("password", { type: "wrong", message: t.access.password.wrong }, { shouldFocus: true });
     },
-    () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+    () => haptics.error(),
   );
 
   return (

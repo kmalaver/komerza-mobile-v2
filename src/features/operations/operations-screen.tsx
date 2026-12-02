@@ -5,7 +5,15 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MainPageHeader } from "@/components/navigation";
-import { EmptyState, Icon, Input, MovementCard, Shortcut, Tabs, Text } from "@/components/ui";
+import {
+  EmptyState,
+  Icon,
+  Input,
+  MovementCard,
+  Shortcut,
+  Tabs,
+  Text,
+} from "@/components/ui";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
@@ -57,10 +65,16 @@ export function OperationsScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.header}>
-            <MainPageHeader title={t.nav.tabs.operations} />
-            <View style={styles.shortcuts}>
+            <View style={styles.inset}>
+              <MainPageHeader title={t.nav.tabs.operations} />
+            </View>
+            <View style={[styles.shortcuts, styles.inset]}>
               {MOVEMENT_CATEGORIES.map((category) => (
-                <Link key={category} href={{ pathname: "/operations/new", params: { category } }} asChild>
+                <Link
+                  key={category}
+                  href={{ pathname: "/operations/new", params: { category } }}
+                  asChild
+                >
                   <Shortcut
                     icon={CATEGORY_LOOK[category].icon}
                     label={text.category[category]}
@@ -93,12 +107,18 @@ export function OperationsScreen() {
         ListEmptyComponent={
           <View style={styles.recentRow}>
             {movements.isPending ? (
-              <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />
+              <ActivityIndicator
+                color={theme.colors.icon.muted}
+                style={styles.loading}
+              />
             ) : movements.isError ? (
               <EmptyState
                 icon="warning"
                 title={text.loadError}
-                action={{ label: text.retry, onPress: () => movements.refetch() }}
+                action={{
+                  label: text.retry,
+                  onPress: () => movements.refetch(),
+                }}
               />
             ) : (movements.data ?? []).length === 0 ? (
               <EmptyState title={text.empty} message={text.emptyHint} />
@@ -113,18 +133,29 @@ export function OperationsScreen() {
   );
 }
 
-function MovementRow({ movement, t }: { movement: MovementListItem; t: Messages }) {
+function MovementRow({
+  movement,
+  t,
+}: {
+  movement: MovementListItem;
+  t: Messages;
+}) {
   const category = t.operations.category[movement.category];
   const amount = formatMoney(movement.amount);
   return (
-    <Link href={{ pathname: "/operations/[id]", params: { id: movement.id } }} asChild>
+    <Link
+      href={{ pathname: "/operations/[id]", params: { id: movement.id } }}
+      asChild
+    >
       <MovementCard
         {...CATEGORY_LOOK[movement.category]}
         title={category}
         subtitle={movement.movementTypeName ?? undefined}
         amount={amount}
         date={formatDate(new Date(movement.createdAt))}
-        accessibilityLabel={t.operations.view(`${category} ${movement.movementTypeName ?? ""} ${amount}`)}
+        accessibilityLabel={t.operations.view(
+          `${category} ${movement.movementTypeName ?? ""} ${amount}`,
+        )}
       />
     </Link>
   );
@@ -139,12 +170,15 @@ const styles = themed((theme) =>
     list: {
       flex: 1,
     },
+    // No horizontal padding: the activity card spans the full width.
     content: {
-      paddingHorizontal: theme.spacing.md,
       paddingBottom: theme.spacing.md,
     },
     header: {
       gap: theme.spacing.md,
+    },
+    inset: {
+      paddingHorizontal: theme.spacing.md,
     },
     shortcuts: {
       flexDirection: "row",
@@ -160,7 +194,6 @@ const styles = themed((theme) =>
       backgroundColor: theme.colors.surface.glass,
     },
     recentRow: {
-      paddingHorizontal: theme.spacing.md,
       paddingBottom: theme.spacing.sm,
       backgroundColor: theme.colors.surface.glass,
     },

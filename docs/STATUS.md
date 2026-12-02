@@ -59,6 +59,12 @@ Supporting pieces:
 - `operations` translations.
 - Tests for each.
 
+### Preferences and haptics (2026-12-01)
+
+- **Preferencias** (`/settings/preferences`, was `/settings/language`): app language, plus a "Vibración" switch. Both are saved on the device and apply right away.
+- **Haptics:** every haptic goes through `haptics` in `src/shared/haptics.ts`, which respects the switch (on by default). ESLint blocks importing `expo-haptics` anywhere else.
+- Success, warning and error haptics on actions: open/close cash, pairing check, delete movement, photo problems, saving without photos. Forms and unlock already had them.
+
 ## Missing
 
 ### Needs a decision

@@ -23,7 +23,7 @@ export default {
     closeCash: "Cerrar caja",
     profile: "Mi perfil",
     changePin: "Cambiar PIN",
-    language: "Idioma",
+    preferences: "Preferencias",
     notifications: "Notificaciones",
   },
 };

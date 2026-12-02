@@ -1,9 +1,9 @@
 import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import dayjs from "dayjs";
-import * as Haptics from "expo-haptics";
 import { useImperativeHandle, useState, type Ref } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { useIntlLocale, useT } from "@/shared/i18n";
 import { formatDate } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
@@ -105,7 +105,7 @@ export function DatePicker({
   }));
 
   const commit = (date: Date) => {
-    Haptics.selectionAsync();
+    haptics.selection();
     onValueChange?.(dayjs(date).format(ISO_DATE_FORMAT));
     close();
   };

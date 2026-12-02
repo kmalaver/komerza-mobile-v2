@@ -1,6 +1,7 @@
 import { useImperativeHandle, useState, type Ref } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { useT } from "@/shared/i18n";
 import { pickPhotos, type PhotoSource } from "@/shared/photos/pick-photos";
 import type { Photo } from "@/shared/photos/photo";
@@ -74,13 +75,20 @@ export function PhotoInput({
     try {
       if (SHEET_CLOSE_MS > 0) await new Promise((resolve) => setTimeout(resolve, SHEET_CLOSE_MS));
       const result = await pickPhotos(source, max - value.length);
-      if (result.status === "denied") setError(text.cameraDenied);
+      if (result.status === "denied") {
+        haptics.warning();
+        setError(text.cameraDenied);
+      }
       if (result.status === "picked") {
         if (result.uris.length > 0) onValueChange([...value, ...result.uris.map((uri) => ({ uri }))]);
-        if (result.failed > 0) setError(text.failed(result.failed));
+        if (result.failed > 0) {
+          haptics.error();
+          setError(text.failed(result.failed));
+        }
       }
     } catch (pickError) {
       console.error(pickError);
+      haptics.error();
       setError(text.failed(1));
     } finally {
       setIsPicking(false);

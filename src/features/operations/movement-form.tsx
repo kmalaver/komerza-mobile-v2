@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm, useFormState, useWatch, type Control, type DefaultValues } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { FormInput } from "@/components/form/form-input";
 import { FormNumberInput } from "@/components/form/form-number-input";
 import { FormPhotoInput } from "@/components/form/form-photo-input";
@@ -144,6 +145,7 @@ export function MovementForm(props: MovementFormProps) {
   // Dismissing the question saves anyway: the user already pressed save.
   async function press(kind: SubmitKind) {
     if ((await trigger()) && getValues("photos").length === 0) {
+      haptics.warning();
       const addPhotos = await confirm({
         title: text.noPhotosTitle,
         description: text.noPhotosMessage,

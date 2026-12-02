@@ -14,7 +14,7 @@ export default function MoreScreen() {
     <PlaceholderScreen title="More">
       <Link href="/settings/profile">Profile</Link>
       <Link href="/settings/change-pin">Change PIN</Link>
-      <Link href="/settings/language">Language</Link>
+      <Link href="/settings/preferences">{titles.preferences}</Link>
       <Link href="/cash/close">Close cash</Link>
       <Link href="/approvals">{titles.approvals}</Link>
       <Button title="Lock" onPress={lock} />

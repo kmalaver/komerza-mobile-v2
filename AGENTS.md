@@ -88,6 +88,12 @@ Source of truth: Figma file "Komerza New". **Load the `figma-screen` skill befor
 - Already there besides the basics: `MovementCard`, `Tabs`, `EmptyState` (lists and their empty/error states), `DataText` (detail views), `ActionBar` (bottom actions), `Shortcut`, `IconState`, `Radio`, `FormPhotoInput` / `PhotoStrip` (photos, picked through `@/shared/photos/pick-photos`), `showToast(message)` for a confirmation after a save, and `MainPageHeader` (module name + `HeaderActions`) for tab roots. The Figma → code map is in the `figma-screen` skill.
 - Icons: `<Icon name="home" size="md" color="active" />`. To add one, export the SVG to `assets/icons/<material_name>.svg` and run `pnpm icons` (never edit `icons.generated.ts`).
 - Confirmations: `await confirm({ title, description })`, not `Alert.alert`.
+- Haptics: always `haptics` from `@/shared/haptics`, never `expo-haptics` directly (ESLint enforces it). It respects the user's "Vibración" setting (Preferencias), which is on by default. They mark how an action ended:
+  - `haptics.selection()` when a choice changes (tabs, select, date).
+  - `haptics.success()` when an action worked (save, delete, open/close cash, pairing accepted).
+  - `haptics.warning()` when it stopped for a reason the user can act on (pending uploads, permission denied, not paired yet, saving without photos).
+  - `haptics.error()` when it failed.
+  - Forms already get these from `useFormSubmit`; add them to other actions in the handler, not in effects. Never haptics for live state while typing.
 - Splash: if you change the native splash image/size/color, update `NATIVE_TILE_SIZE` and the overlay color in `AnimatedSplash` to match.
 
 ## i18n

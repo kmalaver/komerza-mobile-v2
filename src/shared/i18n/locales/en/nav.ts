@@ -25,7 +25,7 @@ export default {
     closeCash: "Close cash box",
     profile: "My profile",
     changePin: "Change PIN",
-    language: "Language",
+    preferences: "Preferences",
     notifications: "Notifications",
   },
 } satisfies typeof es;

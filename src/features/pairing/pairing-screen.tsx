@@ -1,6 +1,7 @@
 import * as WebBrowser from "expo-web-browser";
 import { StyleSheet, View } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { AccessScreen } from "@/components/access-screen";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -39,8 +40,23 @@ export function PairingScreen() {
 
   const button = {
     wait: { label: t.pairing.registering, onPress: undefined },
-    retryRegister: { label: t.pairing.retryRegister, onPress: () => registration.refetch() },
-    validate: { label: t.pairing.validate, onPress: () => status.refetch() },
+    retryRegister: {
+      label: t.pairing.retryRegister,
+      onPress: async () => {
+        const result = await registration.refetch();
+        if (result.isError) haptics.error();
+      },
+    },
+    validate: {
+      label: t.pairing.validate,
+      onPress: async () => {
+        const result = await status.refetch();
+        if (result.isError) haptics.error();
+        else if (result.data?.isPaired) haptics.success();
+        // Not accepted in the web app yet: nothing wrong, try again later.
+        else haptics.warning();
+      },
+    },
   }[action];
 
   return (

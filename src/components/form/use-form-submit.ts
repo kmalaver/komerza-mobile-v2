@@ -1,4 +1,3 @@
-import * as Haptics from "expo-haptics";
 import { useRef } from "react";
 import type {
   FieldPath,
@@ -7,6 +6,7 @@ import type {
   UseFormSetError,
 } from "react-hook-form";
 
+import { haptics } from "@/shared/haptics";
 import { ApiError, isNetworkError } from "@/shared/api/api-error";
 import { LocalWriteError } from "@/shared/data/local-write-error";
 import { getT } from "@/shared/i18n";
@@ -39,14 +39,14 @@ export function useFormSubmit<TFieldValues extends FieldValues, TTransformed>({
     async (values) => {
       try {
         await onSubmit(values);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        haptics.success();
       } catch (error) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        haptics.error();
         applyServerError(error, setError, fields);
       }
     },
     () => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      haptics.error();
     },
   );
 

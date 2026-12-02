@@ -19,6 +19,13 @@ module.exports = defineConfig([
           message: 'Use <Link href asChild> or router.navigate: push opens the screen twice on a double tap (AGENTS.md, "Opening screens").',
         },
       ],
+      // Haptics go through @/shared/haptics, which respects the user's setting.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'expo-haptics', message: 'Use `haptics` from @/shared/haptics: it respects the user\'s setting.' }],
+        },
+      ],
     },
   },
   {

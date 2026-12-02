@@ -120,6 +120,13 @@ Figma: page "Operaciones" `698:8368` (dashboard `5185:5056`, with toast `5190:63
 | Status labels | "Pendiente" | Pendiente / Aprobado / Rechazado | Glossary: Pendiente / Aprobada / Rechazada. |
 | Empty / loading / error | Missing | Blank list | Same states as the Operations tab. |
 
+## Preferencias (`/settings/preferences`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Screen | Missing (the "Configuración" frames are Ayuda and Preguntas frecuentes) | Language screen (`profile-settings.md`) | The language screen is renamed Preferencias: language options, then a "Vibración" switch in the same card style. |
+| Vibration switch | Missing | Missing | Native `@expo/ui` `Switch`. The whole row is the accessible switch, because the native control has no accessibility label. On by default. |
+
 ## Tokens added
 
 - `colors.surface.page` (`#ffffff`): the login frames use plain white with no variable, and the unit card (`surface.white`, `#f9fafa`) has to stand out against it.

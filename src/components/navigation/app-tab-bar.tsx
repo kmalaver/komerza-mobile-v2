@@ -1,9 +1,9 @@
-import * as Haptics from "expo-haptics";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
+import { haptics } from "@/shared/haptics";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { theme, themed } from "@/shared/theme";
@@ -28,7 +28,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab, insets, 
         const onPress = () => {
           const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
           if (!isFocused && !event.defaultPrevented) {
-            Haptics.selectionAsync();
+            haptics.selection();
             navigateToTab(route.key);
           }
         };

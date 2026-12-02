@@ -1,6 +1,6 @@
-import * as Haptics from "expo-haptics";
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { themed } from "@/shared/theme";
 
 import { Text } from "./text";
@@ -39,7 +39,7 @@ export function Tabs<T extends string>({ items, value, onValueChange }: TabsProp
             accessibilityState={{ selected }}
             onPress={() => {
               if (selected) return;
-              Haptics.selectionAsync();
+              haptics.selection();
               onValueChange(item.id);
             }}
             style={({ pressed }) => [styles.tab, selected && styles.selected, pressed && styles.pressed]}

@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 
+import { haptics } from "@/shared/haptics";
 import { CashClosedDialog } from "@/features/cash/cash-closed-dialog";
 import { useCurrentCash, useOpenCash } from "@/features/cash/cash.queries";
 import { useLock } from "@/features/lock/lock-store";
@@ -35,7 +36,17 @@ export default function UnlockScreen() {
   return (
     <>
       <UnlockView onSuccess={onSuccess} />
-      <CashClosedDialog visible={isUnlocked} onOpen={() => openCash()} isOpening={isPending} openError={error} />
+      <CashClosedDialog
+        visible={isUnlocked}
+        onOpen={() =>
+          openCash(undefined, {
+            onSuccess: () => haptics.success(),
+            onError: () => haptics.error(),
+          })
+        }
+        isOpening={isPending}
+        openError={error}
+      />
     </>
   );
 }

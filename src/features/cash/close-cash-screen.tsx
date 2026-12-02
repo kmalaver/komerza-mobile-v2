@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { DownloadProgress } from "@/features/sync/download-progress";
@@ -43,7 +44,14 @@ export function CloseCashScreen() {
         icon="point_of_sale"
         loading={isPending}
         disabled={!isOnline}
-        onPress={() => closeCash()}
+        onPress={() =>
+          closeCash(undefined, {
+            onSuccess: () => haptics.success(),
+            // Pending uploads: the user can fix it by waiting, so a warning, not an error.
+            onError: (closeError) =>
+              closeError instanceof PendingChangesError ? haptics.warning() : haptics.error(),
+          })
+        }
         fullWidth
       />
       {!isOnline && (

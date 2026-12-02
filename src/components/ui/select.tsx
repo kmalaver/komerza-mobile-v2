@@ -1,5 +1,4 @@
 import { LegendList } from "@legendapp/list/react-native";
-import * as Haptics from "expo-haptics";
 import { useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { haptics } from "@/shared/haptics";
 import { useT } from "@/shared/i18n";
 import { theme, themed } from "@/shared/theme";
 
@@ -139,7 +139,7 @@ export function Select<T extends SelectItem>({
   }));
 
   const choose = (id: T["id"] | null) => {
-    Haptics.selectionAsync();
+    haptics.selection();
     onValueChange?.(id);
     close();
   };

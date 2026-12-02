@@ -1,6 +1,6 @@
-import * as Haptics from "expo-haptics";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { haptics } from "@/shared/haptics";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
@@ -25,7 +25,7 @@ export function LanguageOptions({ onSelect }: { onSelect?: () => void }) {
   const preference = useLanguagePreference();
 
   const choose = (option: LanguagePreference) => {
-    Haptics.selectionAsync();
+    haptics.selection();
     setLanguagePreference(option);
     onSelect?.();
   };

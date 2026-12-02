@@ -62,8 +62,8 @@ export default function AppLayout() {
           options={{ title: titles.changePin }}
         />
         <Stack.Screen
-          name="settings/language"
-          options={{ title: titles.language }}
+          name="settings/preferences"
+          options={{ title: titles.preferences }}
         />
       </Stack>
       <ToastHost />

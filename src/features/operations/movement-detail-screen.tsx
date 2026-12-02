@@ -15,6 +15,7 @@ import {
   showToast,
   Text,
 } from "@/components/ui";
+import { haptics } from "@/shared/haptics";
 import { LocalWriteError } from "@/shared/data/local-write-error";
 import { useT } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
@@ -69,10 +70,12 @@ export function MovementDetailScreen({ id }: { id: string }) {
     setDeleteError(null);
     try {
       await deleteMovement(id);
+      haptics.success();
       showToast(t.operations.toast.deleted);
       router.back();
     } catch (error) {
       console.error(error);
+      haptics.error();
       setDeleteError(error instanceof LocalWriteError ? error.message : text.deleteFailed);
     }
   }
