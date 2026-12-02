@@ -22,7 +22,8 @@ export function LockOverlay() {
   const onSuccess = () => {
     reauth();
     const href = takePendingHref();
-    if (href) router.push(href);
+    // navigate, not push: if that screen is already on top, it isn't opened twice.
+    if (href) router.navigate(href);
   };
 
   return (

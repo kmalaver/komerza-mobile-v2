@@ -48,7 +48,7 @@ describe("pickPhotos", () => {
 
     expect(await pickPhotos("library", 5)).toEqual({ status: "picked", uris: ["file:///a.jpg.webp"], failed: 0 });
     expect(manipulate).toHaveBeenCalledWith("file:///a.jpg", { maxWidth: 1200, maxHeight: 1200 });
-    expect(saves).toEqual([{ format: SaveFormat.WEBP, compress: 0.82, base64: false }]);
+    expect(saves).toEqual([{ format: SaveFormat.WEBP, compress: 0.5, base64: false }]);
   });
 
   it("skips a photo that fails, keeps the rest and releases every native object", async () => {

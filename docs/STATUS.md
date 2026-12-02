@@ -47,7 +47,7 @@ Built from Figma page "Operaciones" and spec `operations.md`. Design decisions a
 - **Edit movement:** same form, type read-only (the API can't change it), photos removable.
 - **Pending approvals** (`/approvals`, from Más): expense requests with status, search and a read-only detail sheet with the reject reason. Status arrives by sync.
 - **Data:** `operations` feature over the local DB (Drizzle/PowerSync), the first repository that writes. UUIDv7 ids. Movement, file rows and upload queue entries go in one transaction.
-- **Photos (general):** `FormPhotoInput` / `PhotoInput` (library or camera; `setFocus` opens it), `PhotoStrip` (tap a thumbnail for the full-screen `PhotoViewer`), `PhotoSchema` and `pickPhotos` in `src/shared/photos/`. Photos are compressed when picked: downsampled while decoding so the longest side is at most 1200 px, WebP at 0.82, one at a time; a photo that fails is skipped and reported.
+- **Photos (general):** `FormPhotoInput` / `PhotoInput` (library or camera; `setFocus` opens it), `PhotoStrip` (tap a thumbnail for the full-screen `PhotoViewer`), `PhotoSchema` and `pickPhotos` in `src/shared/photos/`. Photos are compressed when picked: downsampled while decoding so the longest side is at most 1200 px, WebP at 0.5, one at a time; a photo that fails is skipped and reported.
 - **Shared components:** `MainPageHeader` with `HeaderActions` (Home uses the same buttons next to its logo), `MovementCard`, `IconState`, `Shortcut`, `Tabs`, `DataText`, `ActionBar`, `Radio`, `EmptyState`, toasts (`showToast`).
 
 Supporting pieces:

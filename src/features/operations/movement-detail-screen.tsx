@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Link, router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 
@@ -116,13 +116,9 @@ export function MovementDetailScreen({ id }: { id: string }) {
         )}
         {movement.editable && (
           <>
-            <Button
-              label={text.edit}
-              icon="edit"
-              fullWidth
-              disabled={isDeleting}
-              onPress={() => router.push({ pathname: "/operations/[id]/edit", params: { id } })}
-            />
+            <Link href={{ pathname: "/operations/[id]/edit", params: { id } }} asChild>
+              <Button label={text.edit} icon="edit" fullWidth disabled={isDeleting} />
+            </Link>
             <Button label={text.delete} icon="delete" variant="secondary" fullWidth loading={isDeleting} onPress={remove} />
           </>
         )}

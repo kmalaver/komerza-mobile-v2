@@ -8,6 +8,20 @@ module.exports = defineConfig([
     ignores: ['dist/*'],
   },
   {
+    // push always stacks a new screen, so a double tap opens it twice. See
+    // "Opening screens" in AGENTS.md.
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'router',
+          property: 'push',
+          message: 'Use <Link href asChild> or router.navigate: push opens the screen twice on a double tap (AGENTS.md, "Opening screens").',
+        },
+      ],
+    },
+  },
+  {
     // Lazy translations: Expo's Metro doesn't inline requires, so an `import`
     // would build every language and namespace at startup. Only these files
     // may `require()` source modules.

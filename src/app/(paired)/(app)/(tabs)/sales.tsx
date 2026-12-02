@@ -1,5 +1,5 @@
 import { LegendList } from "@legendapp/list/react-native";
-import { router } from "expo-router";
+import { Link } from "expo-router";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -38,7 +38,9 @@ export default function SalesScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               <MainPageHeader title={t.nav.tabs.sales} />
-              <Button label={t.sales.list.newSale} icon="add" onPress={() => router.push("/sales/new")} />
+              <Link href="/sales/new" asChild>
+                <Button label={t.sales.list.newSale} icon="add" />
+              </Link>
             </View>
           }
           ListEmptyComponent={
@@ -57,19 +59,21 @@ function SaleRow({ sale, t }: { sale: SaleListItem; t: Messages }) {
   const each = formatMoney(Math.ceil(sale.amount / sale.installments));
 
   return (
-    <Card onPress={() => router.push({ pathname: "/sales/[id]", params: { id: sale.id } })} style={styles.row}>
-      <View style={styles.rowTop}>
-        <Text variant="bodyLarge" weight="bold" numberOfLines={1} style={styles.name}>
-          {sale.customerName}
+    <Link href={{ pathname: "/sales/[id]", params: { id: sale.id } }} asChild>
+      <Card style={styles.row}>
+        <View style={styles.rowTop}>
+          <Text variant="bodyLarge" weight="bold" numberOfLines={1} style={styles.name}>
+            {sale.customerName}
+          </Text>
+          <Text variant="bodyLarge" weight="bold" color="success">
+            {formatMoney(sale.amount)}
+          </Text>
+        </View>
+        <Text color="muted" numberOfLines={1}>
+          {t.sales.installmentSummary(sale.installments, each, sale.frequency)}
         </Text>
-        <Text variant="bodyLarge" weight="bold" color="success">
-          {formatMoney(sale.amount)}
-        </Text>
-      </View>
-      <Text color="muted" numberOfLines={1}>
-        {t.sales.installmentSummary(sale.installments, each, sale.frequency)}
-      </Text>
-    </Card>
+      </Card>
+    </Link>
   );
 }
 

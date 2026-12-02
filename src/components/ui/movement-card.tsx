@@ -18,7 +18,8 @@ export type MovementCardProps = {
   date: string;
   /** Status tag above the amount, e.g. a review status. */
   tag?: TagProps;
-  onPress: () => void;
+  /** Optional so it can sit in `<Link asChild>`, which supplies it. */
+  onPress?: () => void;
   accessibilityLabel: string;
 };
 

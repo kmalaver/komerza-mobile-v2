@@ -63,11 +63,23 @@ export function Sheet({
       >
         <View style={[styles.sheet, fill && styles.sheetFull]}>
           <View style={styles.header}>
-            <Text variant="label" weight="bold" role="heading" numberOfLines={1} style={styles.title}>
+            <Text
+              variant="label"
+              weight="bold"
+              role="heading"
+              numberOfLines={1}
+              style={styles.title}
+            >
               {title}
             </Text>
-            {headerActions ? <View style={styles.actions}>{headerActions}</View> : null}
-            <IconButton icon="close" accessibilityLabel={t.common.actions.close} onPress={onDismiss} />
+            {headerActions ? (
+              <View style={styles.actions}>{headerActions}</View>
+            ) : null}
+            <IconButton
+              icon="close"
+              accessibilityLabel={t.common.actions.close}
+              onPress={onDismiss}
+            />
           </View>
           {children}
         </View>
@@ -88,7 +100,11 @@ export function SheetHeaderButton({
 }) {
   return (
     <Pressable onPress={onPress} hitSlop={theme.sizes.hitSlop} role="button">
-      <Text variant="bodyLarge" weight={emphasized ? "bold" : "semibold"} color="info">
+      <Text
+        variant="bodyLarge"
+        weight={emphasized ? "bold" : "semibold"}
+        color="info"
+      >
         {label}
       </Text>
     </Pressable>
@@ -120,7 +136,7 @@ const styles = themed((theme) =>
       justifyContent: "space-between",
       gap: theme.spacing.md,
       paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.lg,
+      paddingTop: theme.spacing.xs,
       paddingBottom: theme.spacing.md,
     },
     title: {

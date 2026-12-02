@@ -29,6 +29,13 @@ Expo Router; routes live in `src/app/` (only routes there, tests and shared code
 
 Change state with store actions (`pair`/`unpair`, `unlock`/`lock`); guards navigate. New app screens go in `src/app/(paired)/(app)/`. To open a screen after unlock, set `pendingHref`.
 
+Opening screens:
+
+- A pressable whose only job is to open a screen (cards, shortcuts, "new" and "edit" buttons, menu rows) is a `<Link href={...} asChild>` around the component: `<Link href={{ pathname: "/operations/[id]", params: { id } }} asChild><MovementCard ... /></Link>`.
+- In code (after a save, an unlock, a notification), use `router.navigate`, `router.replace` or `router.back()`.
+- Never `router.push` (or `<Link push>`) for these. It always stacks a new screen, so a double tap opens the screen twice. `Link` and `navigate` reuse the screen when it's already on top. Use `push` only when a second copy of the same screen is the point. ESLint flags `router.push`; disable the rule on that line with a comment saying why.
+- Components meant to sit in `<Link asChild>` take an optional `onPress` (Link supplies it) and pass it to their `Pressable`, like `Card`, `Button`, `MovementCard` and `Shortcut`. Pass them a style object, not an array (`Slot` rejects arrays).
+
 - **Full lock** (`isUnlocked = false`): cold start or explicit "Lock"; resets navigation.
 - **Soft lock** (`needsReauth`): set after returning from `background` past `LOCK_GRACE_MS`; shows `LockOverlay`, keeps navigation and forms. Don't use `lock()` for it.
 - Wrap anything that leaves the app and returns (camera/pickers, ID-verification SDK, share sheets, browser/maps/dialer/WhatsApp, permission prompts) in `withLockSuspended(() => ...)`. Not for ordinary in-app work.

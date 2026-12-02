@@ -1,5 +1,5 @@
 import { LegendList } from "@legendapp/list/react-native";
-import { router } from "expo-router";
+import { Link } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -60,13 +60,13 @@ export function OperationsScreen() {
             <MainPageHeader title={t.nav.tabs.operations} />
             <View style={styles.shortcuts}>
               {MOVEMENT_CATEGORIES.map((category) => (
-                <Shortcut
-                  key={category}
-                  icon={CATEGORY_LOOK[category].icon}
-                  label={text.category[category]}
-                  accessibilityHint={t.nav.titles.newMovement[category]}
-                  onPress={() => router.push({ pathname: "/operations/new", params: { category } })}
-                />
+                <Link key={category} href={{ pathname: "/operations/new", params: { category } }} asChild>
+                  <Shortcut
+                    icon={CATEGORY_LOOK[category].icon}
+                    label={text.category[category]}
+                    accessibilityHint={t.nav.titles.newMovement[category]}
+                  />
+                </Link>
               ))}
             </View>
             <View style={styles.recentTop}>
@@ -117,15 +117,16 @@ function MovementRow({ movement, t }: { movement: MovementListItem; t: Messages 
   const category = t.operations.category[movement.category];
   const amount = formatMoney(movement.amount);
   return (
-    <MovementCard
-      {...CATEGORY_LOOK[movement.category]}
-      title={category}
-      subtitle={movement.movementTypeName ?? undefined}
-      amount={amount}
-      date={formatDate(new Date(movement.createdAt))}
-      accessibilityLabel={t.operations.view(`${category} ${movement.movementTypeName ?? ""} ${amount}`)}
-      onPress={() => router.push({ pathname: "/operations/[id]", params: { id: movement.id } })}
-    />
+    <Link href={{ pathname: "/operations/[id]", params: { id: movement.id } }} asChild>
+      <MovementCard
+        {...CATEGORY_LOOK[movement.category]}
+        title={category}
+        subtitle={movement.movementTypeName ?? undefined}
+        amount={amount}
+        date={formatDate(new Date(movement.createdAt))}
+        accessibilityLabel={t.operations.view(`${category} ${movement.movementTypeName ?? ""} ${amount}`)}
+      />
+    </Link>
   );
 }
 

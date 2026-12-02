@@ -82,7 +82,7 @@ Figma: page "Operaciones" `698:8368` (dashboard `5185:5056`, with toast `5190:63
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
 | Header | "Nuevo ingreso/retiro/gasto" | Back "Operaciones" + big category title | Figma. |
-| Photos | "Adjuntar foto" → float menu Fototeca / Cámara | Two buttons (gallery, camera) | One button. **The menu is a bottom sheet:** `@expo/ui` has no universal anchored menu yet. Up to 5 photos, compressed when picked to 1200 px WebP at 0.82 (legacy: 1024 px WebP at 0.5). |
+| Photos | "Adjuntar foto" → float menu Fototeca / Cámara | Two buttons (gallery, camera) | One button. **The menu is a bottom sheet:** `@expo/ui` has no universal anchored menu yet. Up to 5 photos, compressed when picked to 1200 px WebP at 0.5 (legacy: 1024 px WebP at 0.5). |
 | Save button state | Disabled (gray) until the form is filled | Disabled while invalid or over a limit (OPS-23) | Disabled only over a limit. While invalid it stays enabled and shows the errors on press (`forms` skill rule). |
 | Expense limits | Missing | Warning, save disabled (OPS-20/22) | Red warning box in the bottom bar; "Guardar movimiento" disabled; **"Enviar a estudio" stays enabled** (product decision). Pending requests don't count. Approved ones count once the server's movement syncs. |
 | No-photos dialog | Missing | "Movimiento sin imágenes" modal (OPS-24) | Same dialog style ("Agregar imágenes" opens the photo choice). Asked only once the rest of the form is valid. |

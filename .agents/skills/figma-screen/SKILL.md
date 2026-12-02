@@ -113,7 +113,7 @@ A component is **shared** (`src/components/ui/`) when Figma defines it as a comp
 1. Route file in `src/app/(paired)/(app)/…` stays thin: it composes feature components and calls the feature's hooks (see "Data layer" in `AGENTS.md`; screens never touch repositories or the DB).
 2. Start from `Screen` (tab roots, with `MainPageHeader` or the Home logo row) or a plain `ScrollView`/`LegendList` with `surface.default` background (pushed screens, which already get `AppHeader`). Lists use `LegendList`, never `.map()` in a `ScrollView`.
 3. Build every state Figma shows **and** the ones it doesn't: loading (`ActivityIndicator` with `theme.colors.icon.muted`), empty, error, offline.
-4. Interactions: `Card onPress` / `Pressable` with a pressed style, haptics (`expo-haptics`) only for selection changes, `confirm()` for destructive decisions, `Sheet` for pickers and option lists.
+4. Interactions: to open a screen, wrap the card or button in `<Link href asChild>` (never `router.push`; see "Opening screens" in `AGENTS.md`). Otherwise `Card onPress` / `Pressable` with a pressed style, haptics (`expo-haptics`) only for selection changes, `confirm()` for destructive decisions, `Sheet` for pickers and option lists.
 5. Accessibility: `role`, `accessibilityLabel` on icon-only controls (`IconButton` requires it), `accessibilityState` for selected/disabled.
 
 ## 6. Verify

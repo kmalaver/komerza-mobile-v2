@@ -8,7 +8,8 @@ import { Text } from "./text";
 export type ShortcutProps = {
   icon: IconName;
   label: string;
-  onPress: () => void;
+  /** Optional so it can sit in `<Link asChild>`, which supplies it. */
+  onPress?: () => void;
   accessibilityHint?: string;
 };
 
