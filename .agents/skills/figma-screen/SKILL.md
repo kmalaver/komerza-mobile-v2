@@ -77,18 +77,24 @@ A Figma value with **no variable** (raw hex or px): use the closest existing tok
 | `app/main-page-header` | `MainPageHeader title` inside `Screen`: module name + notifications/profile buttons (`HeaderActions`, also used by Home next to the logo) |
 | `app/secondary-page-header` | `AppHeader` (automatic for screens pushed on the `(app)` Stack; set `title` / `headerRight` in the Stack options) |
 | logos | `Logo` `variant="horizontal" \| "vertical" \| "isotype"` |
-| `movement-card` | `MovementCard` (direction tile, type, amount, date or status `tag`, view icon) |
+| `movement-card` | `MovementCard` (direction tile, type, amount, date or status `tag`, view icon; with `details` + `expanded` it's the expandable row of a loan's history) |
+| `sell-card` | `SellCard` (customer header + `DataRow`s + actions row; buttons there use `flex`); its header alone is `SellCardHeader` (loan detail's client card, forms) |
+| icon rows of cards and details (16px icon tile, label, value) | `DataRow` (`strong` for the total line; `leading` for an `IconState`) |
+| `progress-bar` | `ProgressBar` |
+| `app-add-input` (number with − / + buttons) | `StepperInput` / `FormStepperInput` |
+| semaphore `icon-state` (generic, ahead, aproaching, past due) | `IconState size="sm"` with `tone="neutral" \| "info" \| "success" \| "warning" \| "error"` (see `SEMAPHORE_LOOK` in `src/features/sales/sale-look.ts`) |
+| filter chips (no Figma component) | `Chip` |
 | `icon-state` | `IconState` `tone="success" \| "error" \| "neutral"` |
 | `app-shortcut` | `Shortcut` (icon over label; lay out in a row) |
 | `tabs` (underlined, scrollable) | `Tabs` |
 | `data-text` | `DataText` (label over value, or custom children) |
-| `app-stepper` (bottom action bar) | `ActionBar` `tone="inverse" \| "light"`, with `ActionBarSummary` and `ActionBarLink` |
+| `app-stepper` / `app-stepepr` (bottom action bar) | `ActionBar` `tone="inverse" \| "light"`, with `ActionBarSummary`, `ActionBarSteps` ("Paso 1 de 2" + step bars) and `ActionBarLink` |
 | `alert-toast` / `notificacion` | `showToast(message)` (host mounted in `(app)/_layout.tsx`) |
 | Radio / `radio text` | `Radio` |
 | empty states | `EmptyState` (icon, title, message, optional action) |
 | `photos` + "Adjuntar foto" (+ `float-menu` Fototeca/Cámara) | `PhotoInput` / `FormPhotoInput` (the menu is a `Sheet`); read-only thumbnails: `PhotoStrip` (tap → full-screen `PhotoViewer`) |
 
-**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `Grafica` (cash-close card with donut progress), `app-overview-data`, `sell-card`, `option-card` / `Card menu`, `selection-button` / `button-group` (segmented), `float-menu` (anchored menu; `@expo/ui` has no universal one yet, a `Sheet` stands in), `colors` (segmented bar), Accordion, Checkbox, Switch, Tooltip.
+**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `Grafica` (cash-close card with donut progress), `app-overview-data`, `option-card` / `Card menu`, `selection-button` / `button-group` (segmented), `float-menu` (anchored menu; `@expo/ui` has no universal one yet, a `Sheet` stands in), `colors` (segmented bar), Accordion, Checkbox, Switch, Tooltip.
 
 A component is **shared** (`src/components/ui/`) when Figma defines it as a component or it appears on more than one screen; otherwise it stays in the feature folder (`src/features/<feature>/`). Variants become props named after the Figma properties (`Style=` → `variant`, `Size=` → `size`, `State=` is internal state, not a prop).
 

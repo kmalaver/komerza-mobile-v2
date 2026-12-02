@@ -9,6 +9,11 @@ type DiscardGuardOptions = {
   /** Defaults to a generic "Discard changes?". */
   title?: string;
   message?: string;
+  /**
+   * Wizards: while set, back (header, gesture, hardware) calls it instead of
+   * leaving, e.g. to go to the previous step.
+   */
+  onBack?: () => void;
 };
 
 /**
@@ -22,16 +27,20 @@ type DiscardGuardOptions = {
  */
 export function useDiscardGuard<TFieldValues extends FieldValues>(
   control: Control<TFieldValues, any, any>,
-  { title, message }: DiscardGuardOptions = {},
+  { title, message, onBack }: DiscardGuardOptions = {},
 ) {
   const t = useT();
   const { isDirty, isSubmitting } = useFormState({ control });
   const [isLeaving, setIsLeaving] = useState(false);
 
   const disablePrevention = usePreventRemove(
-    (isDirty || isSubmitting) && !isLeaving,
+    (isDirty || isSubmitting || onBack !== undefined) && !isLeaving,
     async ({ repeat }) => {
       if (isSubmitting) return;
+      if (onBack) {
+        onBack();
+        return;
+      }
       const answer = await confirm({
         title: title ?? t.common.form.discardTitle,
         description: message ?? t.common.form.discardMessage,

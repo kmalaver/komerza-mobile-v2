@@ -60,3 +60,14 @@ export function formatDate(date: Date, style: DateStyle = "medium", locale = get
   }
   return formatter.format(date);
 }
+
+/** Date and time in the app language: "5 abr 2026, 10:45". */
+export function formatDateTime(date: Date, style: DateStyle = "medium", locale = getIntlLocale()): string {
+  const key = `${locale}|${style}|time`;
+  let formatter = dateFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, { dateStyle: style, timeStyle: "short" });
+    dateFormatters.set(key, formatter);
+  }
+  return formatter.format(date);
+}

@@ -25,6 +25,8 @@ export type ButtonProps = {
   disabled?: boolean;
   /** Stretches to the parent's width (dialogs, form footers). */
   fullWidth?: boolean;
+  /** Shares a row equally with the other buttons in it (card actions); drops the min width. */
+  flex?: boolean;
   accessibilityHint?: string;
 };
 
@@ -45,6 +47,7 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  flex = false,
   accessibilityHint,
 }: ButtonProps) {
   const isInactive = disabled || loading;
@@ -65,6 +68,7 @@ export function Button({
         variantStyles[variant],
         pressed && pressedStyles[variant],
         fullWidth && styles.fullWidth,
+        flex && styles.flex,
         isGrayedOut && styles.primaryDisabled,
         disabled && !isGrayedOut && styles.faded,
       ]}
@@ -102,6 +106,10 @@ const styles = themed((theme) =>
     },
     fullWidth: {
       alignSelf: "stretch",
+    },
+    flex: {
+      flex: 1,
+      minWidth: 0,
     },
     primaryDisabled: {
       backgroundColor: theme.colors.surface.disabled,

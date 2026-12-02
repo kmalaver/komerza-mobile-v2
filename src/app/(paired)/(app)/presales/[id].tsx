@@ -1,7 +1,8 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
 import { useLocalSearchParams } from "expo-router";
 
-export default function PresaleScreen() {
+import { PresaleDetailScreen } from "@/features/sales/presale-detail-screen";
+
+export default function PresaleRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <PlaceholderScreen title={`Presale ${id}`} />;
+  return <PresaleDetailScreen id={id} />;
 }

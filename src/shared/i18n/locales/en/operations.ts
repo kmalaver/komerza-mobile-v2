@@ -79,7 +79,6 @@ export default {
   approvals: {
     presales: "Loan applications",
     expenseRequests: "Expense requests",
-    presalesEmpty: "Loan applications waiting for approval will show up here.",
     empty: "No expense requests in this cash box.",
     emptyHint: "Transactions you send for review show up here with their status.",
     loadError: "Couldn't load the expense requests.",

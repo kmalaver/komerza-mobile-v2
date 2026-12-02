@@ -49,6 +49,13 @@
           "cameraPermission": "Komerza usa la cámara para fotografiar los soportes de los movimientos de caja.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Komerza registra dónde se hacen los créditos y los cobros, solo mientras usas la app.",
+          "locationAlwaysAndWhenInUsePermission": "Komerza registra dónde se hacen los créditos y los cobros, solo mientras usas la app."
+        }
       ]
     ],
     "experiments": {

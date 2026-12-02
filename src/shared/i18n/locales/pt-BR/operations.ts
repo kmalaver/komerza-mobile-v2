@@ -80,7 +80,6 @@ export default {
   approvals: {
     presales: "Solicitações de empréstimo",
     expenseRequests: "Solicitações de saída",
-    presalesEmpty: "Aqui você verá as solicitações de empréstimo aguardando aprovação.",
     empty: "Nenhuma solicitação de saída neste caixa.",
     emptyHint: "As movimentações que você envia para análise aparecem aqui com o status.",
     loadError: "Não foi possível carregar as solicitações de saída.",

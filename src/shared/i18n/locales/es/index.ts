@@ -1,6 +1,8 @@
 import type access from "./access";
 import type cash from "./cash";
 import type common from "./common";
+import type customers from "./customers";
+import type geolocation from "./geolocation";
 import type nav from "./nav";
 import type operations from "./operations";
 import type pairing from "./pairing";
@@ -24,6 +26,12 @@ const es = {
   },
   get common(): typeof common {
     return require("./common").default;
+  },
+  get customers(): typeof customers {
+    return require("./customers").default;
+  },
+  get geolocation(): typeof geolocation {
+    return require("./geolocation").default;
   },
   get nav(): typeof nav {
     return require("./nav").default;

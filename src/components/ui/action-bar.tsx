@@ -49,6 +49,32 @@ export function ActionBarSummary({ label, value, tone = "inverse" }: ActionBarSu
   );
 }
 
+/** Figma "small-progress-bar" height. */
+const STEP_BAR_HEIGHT = 4;
+
+export type ActionBarStepsProps = { label: string; step: number; total: number };
+
+/** "Paso 1 de 2" with one bar per step, the done ones in mint (wizards, Figma "app-stepepr"). */
+export function ActionBarSteps({ label, step, total }: ActionBarStepsProps) {
+  return (
+    <View
+      style={styles.steps}
+      role="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 1, max: total, now: step }}
+    >
+      <Text variant="bodySmall" weight="semibold" color="inverse">
+        {label}
+      </Text>
+      <View style={styles.stepBars}>
+        {Array.from({ length: total }, (_, index) => (
+          <View key={index} style={[styles.stepBar, index < step && styles.stepBarDone]} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export type ActionBarLinkProps = { label: string; onPress: () => void; tone?: ActionBarProps["tone"]; disabled?: boolean };
 
 /** Underlined text action at the bottom of the bar ("Cancelar", "Volver"). */
@@ -93,6 +119,25 @@ const styles = themed((theme) =>
     },
     summaryLabel: {
       flex: 1,
+    },
+    steps: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.md,
+    },
+    stepBars: {
+      flex: 1,
+      flexDirection: "row",
+      gap: theme.spacing.sm,
+    },
+    stepBar: {
+      flex: 1,
+      height: STEP_BAR_HEIGHT,
+      borderRadius: theme.radius.full,
+      backgroundColor: theme.colors.surface.subtle,
+    },
+    stepBarDone: {
+      backgroundColor: theme.colors.brand.lightGreen,
     },
     link: {
       alignSelf: "center",

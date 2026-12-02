@@ -1,3 +1,5 @@
+import { normalizeSearch as normalize } from "@/shared/normalize-search";
+
 import {
   MOVEMENT_CATEGORIES,
   type ExpenseUsage,
@@ -87,10 +89,4 @@ export function filterMovements<T extends Pick<Movement, "category" | "movementT
     return [movement.movementTypeName ?? "", movement.comments, String(movement.amount), categoryLabel(movement.category)]
       .some((field) => normalize(field).includes(query));
   });
-}
-
-/** Lowercase without accents, so "credito" finds "Crédito". */
-function normalize(text: string) {
-  // Combining marks, as in Select (Hermes-safe; no Unicode property escapes).
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }

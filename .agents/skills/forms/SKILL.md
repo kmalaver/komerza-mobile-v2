@@ -7,7 +7,7 @@ description: How forms are built in this app — React Hook Form + Valibot under
 
 Forms use `react-hook-form` with `valibotResolver` (`@hookform/resolvers/valibot`) and Valibot schemas. Load the `valibot` skill too when writing schemas.
 
-Reference screen: `src/app/(paired)/(app)/sales/new.tsx` (schema: `src/features/sales/new-sale-schema.ts`). Copy its structure.
+Reference screen: `src/features/sales/sale-form.tsx` (schema: `src/features/sales/sale-schema.ts`). Copy its structure: a cross-field rule (`v.forward` + `v.partialCheck`), side effects of a select in its `onValueChange` (never an effect), derived UI in `useWatch` children, two submit paths, and a confirmation + location step before saving.
 
 ## React Hook Form under the React Compiler
 
@@ -48,6 +48,7 @@ const { errors } = useFormState({ control }); errors.root?.server   // `errors` 
 | Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | leave out (`undefined`) | `FormNumberInput` (`decimals`, `allowNegative`) |
 | Select | `v.picklist([...])`, or `v.number()`/`v.string()` for API ids (`v.nullish(…)` if clearable) | `null` or a default id | `FormSelect` |
 | Date | `v.pipe(v.string(), v.nonEmpty("…"), v.isoDate("…"))` — a `"YYYY-MM-DD"` string, never a `Date` (`v.nullish(…)` if clearable) | `""` or `null` | `FormDatePicker` |
+| Number with − / + | Same as Number | leave out, or a default | `FormStepperInput` (`min`, `max`, button labels) |
 | Photos | `v.pipe(v.array(PhotoSchema), v.maxLength(max))` (`@/shared/photos/photo`): existing files keep their `id`, new ones are compressed local URIs | `[]` (edit: existing files as `{ id, uri }`) | `FormPhotoInput` (`max`); `setFocus("photos")` opens the library/camera choice. New photos come back as compressed WebP local URIs: queue them with `prepareUpload(uri, { type, ...PHOTO_UPLOAD })` |
 
 - **Numbers are numbers** in the schema — no `v.string()` + `v.toNumber()`. `NumberInput` does the parsing; an empty input is `undefined`, so the `v.number("…")` message is the "required" error.

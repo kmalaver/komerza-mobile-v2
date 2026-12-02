@@ -1,9 +1,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 
-import { appInfo } from "@/config/app-info";
 import { LocalWriteError } from "@/shared/data/local-write-error";
-import { db, type Tx } from "@/shared/db/database";
+import { db } from "@/shared/db/database";
 import {
   movementTypes,
   preMovementFiles,
@@ -14,8 +13,8 @@ import {
   units,
 } from "@/shared/db/schema";
 import { getT } from "@/shared/i18n";
-import { PHOTO_UPLOAD } from "@/shared/photos/pick-photos";
-import { getLocalFile, insertUpload, kickUploads, prepareUpload, type PreparedUpload } from "@/shared/uploads/upload-queue";
+import { fileRow, insertPhotoFiles, preparePhotos, resolveFiles } from "@/shared/uploads/photo-files";
+import { kickUploads } from "@/shared/uploads/upload-queue";
 
 import { directionFor, toReviewStatus, toShownCategory } from "./operations.logic";
 import type {
@@ -23,7 +22,6 @@ import type {
   ExpenseUsage,
   Movement,
   MovementCategory,
-  MovementFile,
   MovementInput,
   MovementType,
 } from "./operations.types";
@@ -85,9 +83,8 @@ export const operationsRepository: OperationsRepository = {
       .select({ id: unitCashMovementFiles.id, path: unitCashMovementFiles.file_path })
       .from(unitCashMovementFiles)
       .where(eq(unitCashMovementFiles.movement_id, id))
-      
-    console.log({files})
-    return { ...toMovementListItem(row), files: await toMovementFiles(files) };
+      .orderBy(asc(unitCashMovementFiles.created_at));
+    return { ...toMovementListItem(row), files: await resolveFiles(files) };
   },
 
   async listMovementTypes(category) {
@@ -147,13 +144,13 @@ export const operationsRepository: OperationsRepository = {
       .from(preMovementFiles)
       .where(eq(preMovementFiles.pre_movement_id, id))
       .orderBy(asc(preMovementFiles.created_at));
-    return { ...toExpenseRequestListItem(row), files: await toMovementFiles(files) };
+    return { ...toExpenseRequestListItem(row), files: await resolveFiles(files) };
   },
 
   async createMovement(input) {
     const cashId = await requireOpenCash();
     // File copies can't be part of the transaction; a leftover copy is harmless.
-    const uploads = await prepareAll(input.newPhotos, "movements");
+    const uploads = await preparePhotos(input.newPhotos, "movements");
     const id = uuidv7();
     const now = new Date().toISOString();
     await db.transaction(async (tx) => {
@@ -167,10 +164,9 @@ export const operationsRepository: OperationsRepository = {
         amount: input.amount,
         created_at: now,
       });
-      await insertFiles(tx, uploads, async (upload) => {
-        console.log(upload.id)
-        await tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id })
-      });
+      await insertPhotoFiles(tx, uploads, (upload) =>
+        tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id }),
+      );
     });
     kickUploads();
     return { id };
@@ -179,7 +175,7 @@ export const operationsRepository: OperationsRepository = {
   async updateMovement(id, input) {
     const cashId = await requireOpenCash();
     await requireMovementInCash(id, cashId);
-    const uploads = await prepareAll(input.newPhotos, "movements");
+    const uploads = await preparePhotos(input.newPhotos, "movements");
     const now = new Date().toISOString();
     await db.transaction(async (tx) => {
       await tx
@@ -191,7 +187,7 @@ export const operationsRepository: OperationsRepository = {
           .delete(unitCashMovementFiles)
           .where(and(eq(unitCashMovementFiles.movement_id, id), inArray(unitCashMovementFiles.id, input.removedFileIds)));
       }
-      await insertFiles(tx, uploads, (upload) =>
+      await insertPhotoFiles(tx, uploads, (upload) =>
         tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id }),
       );
     });
@@ -210,7 +206,7 @@ export const operationsRepository: OperationsRepository = {
 
   async createExpenseRequest(input) {
     const cashId = await requireOpenCash();
-    const uploads = await prepareAll(input.newPhotos, "pre_movements");
+    const uploads = await preparePhotos(input.newPhotos, "pre_movements");
     const id = uuidv7();
     const now = new Date().toISOString();
     await db.transaction(async (tx) => {
@@ -227,7 +223,7 @@ export const operationsRepository: OperationsRepository = {
         created_at: now,
         updated_at: now,
       });
-      await insertFiles(tx, uploads, (upload) =>
+      await insertPhotoFiles(tx, uploads, (upload) =>
         tx.insert(preMovementFiles).values({ ...fileRow(upload, now), pre_movement_id: id }),
       );
     });
@@ -258,34 +254,6 @@ async function requireMovementInCash(id: string, cashId: string) {
     .limit(1);
   if (!row) throw new LocalWriteError("movement.not_found", getT().operations.errors.notFound);
   if (row.cashId !== cashId) throw new LocalWriteError("movement.other_cash", getT().operations.errors.otherCash);
-}
-
-function prepareAll(uris: string[], type: "movements" | "pre_movements") {
-  // One at a time: copies of full photos in parallel can run out of memory.
-  return uris.reduce<Promise<PreparedUpload[]>>(
-    async (done, uri) => [...(await done), await prepareUpload(uri, { type, ...PHOTO_UPLOAD })],
-    Promise.resolve([]),
-  );
-}
-
-async function insertFiles(tx: Tx, uploads: PreparedUpload[], insertRow: (upload: PreparedUpload) => Promise<unknown>) {
-  for (const upload of uploads) {
-    await insertRow(upload);
-    await insertUpload(tx, upload);
-  }
-}
-
-function fileRow(upload: PreparedUpload, now: string) {
-  return {
-    id: uuidv7(),
-    file_path: upload.remotePath,
-    metadata: JSON.stringify({
-      size: upload.size,
-      content_type: upload.mime,
-      original_name: upload.remotePath.split("/").pop(),
-    }),
-    created_at: now,
-  };
 }
 
 type TypeColumns = { typeName: string | null; typeCategory: string | null };
@@ -322,13 +290,4 @@ function toExpenseRequestListItem({
     status: toReviewStatus(request.status),
     rejectReason: request.reject_reason,
   };
-}
-
-async function toMovementFiles(rows: { id: string; path: string | null }[]): Promise<MovementFile[]> {
-  const files: MovementFile[] = [];
-  for (const { id, path } of rows) {
-    if (!path) continue;
-    files.push({ id, uri: (await getLocalFile(path)) ?? `${appInfo.mediaUrl}/${path}` });
-  }
-  return files;
 }

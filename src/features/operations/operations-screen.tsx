@@ -12,7 +12,6 @@ import {
   MovementCard,
   Shortcut,
   Tabs,
-  Text,
 } from "@/components/ui";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
@@ -56,6 +55,40 @@ export function OperationsScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={SAFE_EDGES}>
+      <View style={styles.header}>
+        <View style={styles.inset}>
+          <MainPageHeader title={t.nav.tabs.operations} />
+        </View>
+        <View style={[styles.shortcuts, styles.inset]}>
+          {MOVEMENT_CATEGORIES.map((category) => (
+            <Link
+              key={category}
+              href={{ pathname: "/operations/new", params: { category } }}
+              asChild
+            >
+              <Shortcut
+                icon={CATEGORY_LOOK[category].icon}
+                label={text.category[category]}
+                accessibilityHint={t.nav.titles.newMovement[category]}
+              />
+            </Link>
+          ))}
+        </View>
+        <View style={styles.recentTop}>
+          {/* <Text variant="h3" color="default" role="heading">
+            {text.recentActivity}
+          </Text> */}
+          <Input
+            value={search}
+            onChangeText={setSearch}
+            placeholder={text.search}
+            accessibilityLabel={text.search}
+            returnKeyType="search"
+            trailing={<Icon name="search" size="xs" color="contrast" />}
+          />
+          <Tabs items={tabs} value={filter} onValueChange={setFilter} />
+        </View>
+      </View>
       <LegendList
         data={movements.isPending || movements.isError ? [] : visible}
         keyExtractor={(movement) => movement.id}
@@ -67,42 +100,6 @@ export function OperationsScreen() {
         keyboardDismissMode="on-drag"
         style={styles.list}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <View style={styles.inset}>
-              <MainPageHeader title={t.nav.tabs.operations} />
-            </View>
-            <View style={[styles.shortcuts, styles.inset]}>
-              {MOVEMENT_CATEGORIES.map((category) => (
-                <Link
-                  key={category}
-                  href={{ pathname: "/operations/new", params: { category } }}
-                  asChild
-                >
-                  <Shortcut
-                    icon={CATEGORY_LOOK[category].icon}
-                    label={text.category[category]}
-                    accessibilityHint={t.nav.titles.newMovement[category]}
-                  />
-                </Link>
-              ))}
-            </View>
-            <View style={styles.recentTop}>
-              <Text variant="h3" color="default" role="heading">
-                {text.recentActivity}
-              </Text>
-              <Input
-                value={search}
-                onChangeText={setSearch}
-                placeholder={text.search}
-                accessibilityLabel={text.search}
-                returnKeyType="search"
-                trailing={<Icon name="search" size="xs" color="contrast" />}
-              />
-              <Tabs items={tabs} value={filter} onValueChange={setFilter} />
-            </View>
-          </View>
-        }
         renderItem={({ item }) => (
           <View style={styles.recentRow}>
             <MovementRow movement={item} t={t} />
@@ -188,11 +185,12 @@ const styles = themed((theme) =>
       flexDirection: "row",
       gap: theme.spacing.md,
     },
-    // The "recent activity" card is split in three so its rows can be list items.
+    // The "recent activity" card is split in three: a fixed top (title, search,
+    // tabs) so only its rows scroll, the rows as list items, and a footer.
     recentTop: {
       gap: theme.spacing.md,
       marginTop: theme.spacing.md,
-      padding: theme.spacing.md,
+      padding: theme.spacing.xs,
       borderTopLeftRadius: theme.radius.md,
       borderTopRightRadius: theme.radius.md,
       backgroundColor: theme.colors.surface.glass,

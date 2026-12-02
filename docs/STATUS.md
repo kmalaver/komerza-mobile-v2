@@ -59,6 +59,30 @@ Supporting pieces:
 - `operations` translations.
 - Tests for each.
 
+### Sales (2026-12-02)
+
+Built from Figma page "Ventas" and specs `sales.md`, `pre-sales.md`, `geolocation.md`. Design decisions are in [DESIGN_GAPS.md](DESIGN_GAPS.md#sales).
+
+- **Loans tab:** "Nuevo crédito" shortcut, search, filter sheet (Creados hoy / Cancelados / Con pago / Sin pago, with counts), loan cards with status, terms, balance and semaphore; Editar and Pagar where allowed. Loans made or paid off in the open cash (SALE-01..14).
+- **Client picker** (`/sales/select-customer`): search the unit's clients, "Ver información" (placeholder), "Registrar nuevo cliente".
+- **New client** (`/customers/new`): two steps, personal info then an optional reference ("Paso 1 de 2"). Document types of the unit's country, translated by code. Refuses a document another client on the device has. Saved locally (client + reference in one transaction), then the new loan form opens for them (CUST-01..38, standard flow).
+- **New loan** (`/sales/new?customerId=`): frequency (with its default interest and installments), amount, installments stepper, interest, live installment value and total, payment day with the first installment's date, comments, up to 5 photos, location chip. Direct-sale rules as in legacy (SALE-32..36): out of policy → only "Enviar a estudio", with the reasons. Active loan → blocked. "Crédito sin imágenes" dialog. Renewal opens the same screen; `is_renewal` is worked out on save.
+- **Send to review:** writes a `presales` row (status `pending`); the office's verdict and the loan it becomes come back by sync.
+- **Loan detail** (`/sales/[id]`): client card, details (progress, terms, pending installments, semaphore, photos) and history (payments with what was left, missed payments with reason). Pagar / Editar / Renovar per SALE-81..83.
+- **Edit loan** (`/sales/[id]/edit`): terms, comments, new photos; refused once it has payments; the amount only for loans of the open cash; the cash movement follows the amount.
+- **Loan applications:** Pre ventas tab of Pendientes de aprobación and a read-only detail (`/presales/[id]`) with status, reject reason and "Ver crédito" once approved.
+- **Data:** `sales` repository over the local DB. A loan, its cash movement (`sale`, outcome), files, uploads and location go in one transaction with UUIDv7 ids. `payment_start_date` is always sent (tomorrow in the unit's time zone). Installment dates and the semaphore are computed on the device with the server's rules (v2 doesn't sync `sale_installments`).
+- **Geolocation** (`src/features/geolocation/`): org policy (`GET /geo/mobile/policy`, cached on the device per token, refreshed on start/foreground), explanation before the OS prompt, warm-up on focus, capture before the write, "required" blocking dialog, `geo_events` row in the operation's transaction, coordinates on the cash movement. Ready for payments and missed payments (`useOperationLocation("payment")`).
+- **Shared components:** `SellCard` / `SellCardHeader`, `DataRow`, `ProgressBar`, `Chip`, `StepperInput` / `FormStepperInput`; `IconState` semaphore tones; expandable `MovementCard`; `Button flex`; `formatDateTime`.
+
+Supporting pieces:
+- `expo-location` 58.0.23 (native: needs a new dev build), foreground only, permission texts in `app.json`. 58.0.24 was published today and is blocked by the release-age guard.
+- Photo file rows (`preparePhotos`, `insertPhotoFiles`, `fileRow`, `resolveFiles`) moved to `src/shared/uploads/photo-files.ts`; Operations uses them too.
+- `normalizeSearch` in `src/shared/` (Operations uses it too).
+- `sales`, `customers` and `geolocation` translations; new nav titles.
+- `ActionBarSteps` (wizard progress in the bottom bar); `useDiscardGuard` takes `onBack` for wizards (back goes to the previous step).
+- Tests: installment calendar (server cases), semaphore, eligibility, filters, history, schema, geolocation rules, query hooks, stepper and chip.
+
 ### Preferences and haptics (2026-12-01)
 
 - **Preferencias** (`/settings/preferences`, was `/settings/language`): app language, plus a "Vibración" switch. Both are saved on the device and apply right away.
@@ -69,6 +93,10 @@ Supporting pieces:
 
 ### Needs a decision
 
+- **Removing a loan's photos:** Figma has a delete icon and dialog on edit, but the v2 upload API only accepts inserts on `sale_files`. Saved photos are read-only for now. Needs a DELETE in `upload_v2_tables.go` if wanted.
+- **`seller_id`:** the device sends the first `sales_advisors` row of the unit, as legacy did with its stored advisor id. The server could set it from the token instead (`setAdvisor`, as for cash movements).
+- **Applications from older cashes:** `presales` only syncs for the last cash, so the "pending application" check can't see one sent in an earlier cash that's still pending.
+
 - **Cancelling an expense request:** Figma has "Cancelar solicitud", but the API only accepts inserts on `pre_movements`. Needs an endpoint (or an allowed DELETE while pending).
 
 - **Contact URL:** `CONTACT_URL` in `src/config/app-info.ts` is a placeholder (`https://komerza.co`).
@@ -78,11 +106,23 @@ Supporting pieces:
 
 ### To do
 
+- **Sales on a device.** Needs a new dev build (`expo-location` is native). Check: location permission (explanation, deny, settings), optional and required policies, airplane mode (loans and applications save offline and upload later), first-installment dates per frequency against the server's `sale_installments`, the semaphore against the web for a few loans.
+- **Collections (next):** what Sales left for it.
+  - The pay screen: `collections/pay?saleId=` is a placeholder, opened from the loan card ("Pagar", active loans only, SALE-19) and the detail ("Pagar crédito", always, SALE-83).
+  - Writing a payment updates the loan (SALE-97: `paid_amount`, `finished_at`, `is_active`, `status`); deleting one reverts it (SALE-98). The v2 API allows these as a `sales` PATCH.
+  - Max payment and installments allowed (SALE-75), payment lock reasons (SALE-99: renewed / pending application).
+  - Missed payments (`sale_unpayments` with `unpayment_reasons`): already shown in a loan's history.
+  - Location: `useOperationLocation("payment" | "unpayment")`, `insertGeoEvent`, `geoCoordinates` for the movement / unpayment row.
+  - Daily grace in the semaphore already counts today's payments and missed payments.
+  - "Con pago" status label: the glossary's English is "Paid today"; check it reads right once payments exist.
+- **Identity verification** before a loan or application (SALE-39, `identity-verification.md`): not built. `allow_as_presale` should force the application path.
+- **Customers, rest of the module:** client detail (`customers/[id]`, tabs Detalles / Referencias / Historial), edit client and the reference screens are placeholders. New client has no verify-first step (needs identity verification).
+- **Push notifications into a loan** (`payment_approval_review`, `presale_review` with `sale_id` → `/sales/[id]`; otherwise `/presales/[id]`): wait for notifications.
+
 - **Operations on a device.** Needs a new dev build: `expo-image-picker` and `expo-image-manipulator` are native. Check camera and library permissions, photos uploading (and showing from `mediaUrl` after the local copy is gone), the expense limits, and airplane mode.
 - **Deploy the PowerSync config** with `country_id` on `movement_types` (komerza-api `.server/powersync/config/sync-config.yaml`). Until then movement types aren't filtered by country.
 - **`pre_movement_review` notification:** route to `/approvals` once notifications exist (NOTIF-38).
 - **WebP on iOS:** check on a device that photos save as WebP (the Expo docs don't confirm WebP encoding on iOS).
-- **Pre ventas tab** of Pendientes de aprobación: waits for presales.
 - **More tab:** still a placeholder. "Pendientes de aprobación" is a plain link there for now.
 
 - **Check every entry screen on a device.** It needs a new dev build (`pnpm android`): the installed one lacks `react-native-svg` and `expo-navigation-bar`.

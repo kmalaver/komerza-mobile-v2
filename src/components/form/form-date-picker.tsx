@@ -17,6 +17,8 @@ export type FormDatePickerProps<
   /** Only fields holding a "YYYY-MM-DD" string (possibly empty) can be bound to a date picker. */
   name: TName;
   label: string;
+  /** Runs after the picker closes, to continue the keyboard flow (e.g. `setFocus` the next field). */
+  onClose?: () => void;
 } & Omit<FormItemProps, "label" | "error" | "children"> &
   Omit<
     DatePickerProps,
@@ -47,6 +49,7 @@ export function FormDatePicker<
   label,
   description,
   optional,
+  onClose,
   ...pickerProps
 }: FormDatePickerProps<TFieldValues, TName>) {
   // Destructured: the compiler treats an object holding `ref` as a ref.
@@ -69,7 +72,9 @@ export function FormDatePicker<
         value={value as string | null | undefined}
         onValueChange={onChange}
         onOpenChange={(isOpen) => {
-          if (!isOpen) onBlur();
+          if (isOpen) return;
+          onBlur();
+          onClose?.();
         }}
         invalid={error !== undefined}
         title={label}

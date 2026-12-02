@@ -82,7 +82,6 @@ export default {
   approvals: {
     presales: "Solicitudes de crédito",
     expenseRequests: "Pre-egresos",
-    presalesEmpty: "Aquí verás las solicitudes de crédito que esperan aprobación.",
     empty: "No hay pre-egresos en esta caja.",
     emptyHint: "Los movimientos que envías a estudio aparecen aquí con su estado.",
     loadError: "No se pudieron cargar los pre-egresos.",

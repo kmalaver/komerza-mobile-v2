@@ -114,11 +114,117 @@ Figma: page "Operaciones" `698:8368` (dashboard `5185:5056`, with toast `5190:63
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Screen | "Pendientes de aprobación" with tabs Pre ventas / Pre egresos | "Pre-egresos" list (OPS-38) | Figma's screen. The Pre ventas tab ("Solicitudes de crédito") is an empty state until presales are built. |
+| Screen | "Pendientes de aprobación" with tabs Pre ventas / Pre egresos | "Pre-egresos" list (OPS-38) | Figma's screen. The Pre ventas tab ("Solicitudes de crédito") lists loan applications (see [Sales](#sales)). |
 | Card | Red down arrow for Gasto | Same card as operations | Same icon per category as the Operations tab. Status tag replaces the date. |
 | Detail sheet | Status tag; "Cancelar solicitud" button | Read-only, reject reason when rejected (OPS-39) | Read-only, with the reject reason. **No "Cancelar solicitud":** the API accepts only inserts on `pre_movements`. **Needs decision:** an API endpoint if cancelling is wanted. |
 | Status labels | "Pendiente" | Pendiente / Aprobado / Rechazado | Glossary: Pendiente / Aprobada / Rechazada. |
 | Empty / loading / error | Missing | Blank list | Same states as the Operations tab. |
+
+## Sales
+
+Figma: page "Ventas" `449:25556` (tab `5810:85142`, preloader `4886:12182`; "Cliente registrado" `5075:75821`; new loan `5108:1862`, by frequency `5117:59288` / `5766:107570` / `5766:107772` / `5766:107864`, actions dialog `5154:79208`; toasts on the tab `5154:79494`, `5154:79894`; detail `5374:28030`, overdue `5374:32215`, history `5812:88422` / `5812:88751` / `5812:89068`; edit `5379:32348`, delete-photo dialog `5379:32702`; semaphore chips `5807:28017`). Specs: `sales.md` (SALE), `pre-sales.md`, `geolocation.md` (GEO); `cash.md` and `collections.md` for the parts loans touch. Figma says "venta"; the app says "crédito" (glossary).
+
+### Loans tab (`(tabs)/sales`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Entry points | One "Nueva venta" shortcut | Two cards: "Cliente nuevo" / "Cliente registrado" | Figma's single shortcut, to "Cliente registrado", which has "Registrar nuevo cliente" at the top (Figma's flow). |
+| Filters | Filter icon next to search, no frames for what it opens | Chip rail: "Creados hoy" / "Cancelados" + "Con pago" / "Sin pago", with counts (SALE-06..11) | The filter icon opens a sheet with the spec's chips and counts. A dot on the icon while any is on. Default "Creados hoy" (SALE-06). |
+| Card | "sell-card": status, ID venta, interés, valor de cuota, frecuencia, cuotas, pago, saldo, valor de venta; Editar + Pagar | Status, frequency, installment, count, paid ("-" when 0), semaphore, balance; Pay only when active | Figma's card plus a semaphore row (icon and installments ahead/behind, SALE-20). "Editar" only while it can be edited (SALE-81); "Pagar" only while active (SALE-19). The last line is the loan amount (principal). |
+| Status labels | "Activa" | active / with payment / paid off / void | Glossary: Activo / Con pago / Cancelado / Anulado. |
+| Loading / empty / error | Preloader frame (skeleton) | Spinner; "No hay créditos en esta caja."; error + Reintentar | Spinner (as Operations), empty state with a hint, "no results" for a search/filter, load error with "Reintentar". |
+| No open cash | — | "No hay caja abierta." + Reintentar (SALE-04) | Not reachable: the app's guard needs an open cash. The list would be empty. |
+| Created / sent toasts | Toast with title + body | Toasts | `showToast` with one sentence (the toast has no title yet). |
+
+### Client picker (`sales/select-customer`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Screen | "Cliente registrado": new-client shortcut, search, client cards with "Ver información" | customers.md | As in Figma. Search ignores accents and matches name, alias, document and ID. Tapping the card's top starts the loan; "Ver información" opens the client (placeholder until Customers). |
+| "Registrar nuevo cliente" | Multi-step "Nuevo cliente" frames | customers.md | Opens the new client form (below). |
+| Empty / error | Missing | — | Empty state with a hint, "no results", load error with retry. |
+
+### New loan (`sales/new?customerId=`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| "Inicio del pago" date | Date field on weekly/semi-monthly/monthly | Never set by the UI (open question) | **Product decision: not shown.** The device always sends `payment_start_date` = tomorrow in the unit's time zone (what the API asks of v2, `FECHAS-CUOTAS.md`). The payment-day field shows when the first installment falls. |
+| Payment day | "Día de pago" select | Hidden for daily; weekdays; weekdays + "Quincena fija (15 y 30)"; days 1–31. Optional (SALE-31) | Spec, in Figma's select. Clearable ("Sin día fijo"). |
+| Installments | − / + stepper ("app-add-input") | Number | Figma's stepper (`StepperInput`), typing still allowed. |
+| Interest | Plain field | Percentage, 2 decimals | "Interés (%)" with decimals. Changing the frequency brings its default interest and installments (SALE-24). |
+| Installment value | Read-only field | Live, 2 decimals (SALE-29) | Same. The bottom bar also shows the total with interest. |
+| Actions | Two buttons in the bar, then an "Acciones disponibles" dialog | Primary button → action dialog (SALE-37) | **Two buttons, no dialog:** "Registrar crédito" (disabled while out of policy) and "Enviar a estudio". The dialog repeated the same choice one tap later. Why a direct loan isn't possible is listed in the bar (SALE-32/36). |
+| Customer with an active loan | — | "No puedes crear un crédito", no actions (SALE-35) | Same box; both buttons disabled. |
+| Pending application | — | Legacy rejects a second application on save | Shown up front; "Enviar a estudio" disabled. A direct loan is still allowed (legacy rule, kept). |
+| No photos | — | "Crédito sin imágenes" dialog (SALE-38) | Same, once the rest is valid. |
+| Identity verification | — | Gate before saving (SALE-39) | **Out of scope this pass.** Not in v2 yet. |
+| Location | — | Chip + acquire before the write (SALE-40, GEO) | Built. The chip shows under the photos while the org's policy asks for it; "required" can block with the "Se necesita tu ubicación" dialog. Edits record no location. |
+| After saving | Toast on the tab | Replace to the loan (SALE-42); application → tab | Loan: back to the tab with the loan's detail on top (not the form or picker). Application: back to the tab. Both with a toast. |
+| No enabled frequencies | — | — | Hint under the frequency: ask the office to configure them. |
+
+### New client (`customers/new`), spec `customers.md`
+
+Figma: "Nuevo cliente/Formulario" `5042:5497`, "Formulario completado" `5066:73051`, document type sheet `5066:72837`, "Paso 2" `5066:73255`.
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Steps | "Paso 1 de 3" / "Paso 2 de 3" | 2 steps, 3 with verify-first (CUST-01) | "Paso 1 de 2": personal info, reference. Verify-first waits for identity verification. |
+| Fields | Two versions: the long one adds "País de nacimiento", "Departamento", "Ciudad" | Type, document, names, last names, alias, birth date, email, phone, neighborhood, address, comments (CUST-10..20) | The newer frame's order with the spec's fields. No country / department / city: the customer table has only `city_id`, which comes from the unit (CUST-33), and no city catalog syncs. |
+| Step 1 button | "Guardar cliente" | "Siguiente" | "Continuar": it doesn't save yet. |
+| Reference | "Referencia (opcional)": name, phone, "Teléfono (opcional)", address, comments | Name and phone required; "Continuar sin referencia" button (CUST-26..29) | Figma's optional reference: all empty means none, once anything is typed name and phone are needed. No second phone (the table has one); email instead, as in the spec. No "Continuar sin referencia" button: "Guardar cliente" with nothing typed does that. |
+| Phone placeholder | "+57" | Hard-coded "+57" (open question 5) | No placeholder: units are in several countries. |
+| Birth date | Optional | Any date (CUST-20) | Optional, no future dates. |
+| Document type names | Spanish | Translated by code, else the stored name | Same. |
+| Duplicate document | — | Any client of the organization (CUST-31) | Checked against the clients on the device (the unit's: the stream syncs only those). Shown in the error banner on the reference step. |
+| Back | Back arrow | Back on step 2 goes to step 1 (CUST-05) | Same for the header, gesture and hardware back; "Volver" too. The personal info is kept. Leaving with input asks first. |
+| After saving | — | Replace with the new loan form (CUST-09) | Same, with a toast. |
+| Identity gate after creating | — | Runs with `customer_created` (CUST-39) | Not built yet (identity verification). |
+
+### Loan detail (`sales/[id]`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Customer card | Avatar, name - alias, ID cliente, status, document, ID venta, "Editar" | Same; edit gated by `can_edit_customer` (SALE-84) | Same. "Editar" disabled unless the unit allows it; it opens the client's edit placeholder. |
+| Tabs | Detalles / Histórico | Same | Detalles / Historial. |
+| Progress box | Balance, bar, paid / total | Balance ≥ 0, percent 0–100 (SALE-68/69) | Same. |
+| "Días en mora" | `icon-state` + number | late = \|diff\| when behind (SALE-74) | **"Cuotas en mora"**: the number is installments, not days. The tile uses the semaphore colors (ahead blue, on time green, falling behind yellow, overdue red) and the label adds the status. |
+| Frequency | Missing | — | Added to the rows. |
+| History | Expandable "Pago cuota" / "No pago" rows | Payments + missed payments newest first; initial payment; balances after each (SALE-77..80) | Same. A missed payment without reason or comments doesn't expand. |
+| Remote history | — | Fetches the server when local installments are missing (SALE-76) | Not needed: v2 syncs every payment of the unit and computes the installments, so details are always local and work offline. |
+| Actions | "Pagar venta", "Editar venta" | Pagar always; Editar without payments and not from an application; Renovar when inactive (SALE-81..83) | Same rules. "Pagar crédito" opens a placeholder until Collections. "Renovar crédito" opens a new loan for the client. |
+| Missing loan | — | Blank fields | "Este crédito ya no existe" with a back button. |
+
+### Edit loan (`sales/[id]/edit`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Photos | Delete icon on each + "eliminar foto" dialog | Removable if added during the open cash (SALE-94) | **Saved photos are read-only.** The v2 upload API only accepts inserts on `sale_files` (no DELETE). New photos can be added. **Needs decision:** an API change if removal is wanted. |
+| With payments | — | Redirects to the detail (SALE-85) | Shows "Este crédito ya tiene pagos y no se puede editar" with a back button (no navigation from effects). The card and detail don't offer "Editar" then. |
+| Out-of-policy terms | — | Same validation as create (SALE-90) | "Guardar cambios" disabled with the reasons listed. |
+| Save | "Guardar cambios", disabled until changed | — | Figma. Back to where it was opened from, with a toast. |
+
+### Loan applications (Pendientes de aprobación → Pre ventas, `presales/[id]`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| List | Tab on the approvals screen, no card frame | Card with status, installment, count, total, amount (pre-sales.md 3.2) | `SellCard` with the review status. Search by client. |
+| Detail | Missing | Read-only, no status or amount (3.3) | Read-only with status, reject reason, amount, total, terms, comments and photos, plus "Ver crédito" once approved and synced. |
+| Which applications | — | Created since the cash opened | The ones on the device: the stream only syncs the last cash's applications. |
+
+### Semaphore and installments (how v2 computes them)
+
+- **Installment dates** follow the server's rule (`scheduleStart` + `CalculateInstallmentDates`, komerza-api `installments.go`), ported to `src/features/sales/installments.ts` with the server's own test cases. v2 doesn't sync `sale_installments`.
+- **Semaphore** follows the server's formula (`semaphore.go`): whole installments paid (floor), minus installments due by today (or by the day it was paid off), plus each period past the last date, plus a grace of 1 for daily loans with nothing recorded today. Legacy rounded paid installments to 2 decimals before flooring; the results only differ right at an installment boundary.
+- **"Today" and the grace day use the unit's time zone** (`units.timezone`, Bogotá when missing), like the server's installments. The server's semaphore still uses Bogotá for every unit (`FECHAS-CUOTAS.md`, pending there).
+- Paid-off loans with a stored diff use it (SALE-67).
+
+### Location (geolocation.md)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Chip, explanation and blocked dialogs | Missing | GEO-14..65 | Built in the app's style: `Tag` with a location icon; explanation via `confirm`; "Se necesita tu ubicación" dialog with Reintentar / Abrir ajustes (or Activar ubicación) / Cancelar. |
+| Policy cache | — | AsyncStorage, bound to the device token | MMKV (device storage), bound to a hash of the token. Refreshed on start and on return to the foreground, at most every 10 minutes. |
+| Mocked fixes on iOS | — | Never flagged | expo-location 58 reports `mocked` on iOS too; it's used. |
 
 ## Preferencias (`/settings/preferences`)
 
@@ -126,6 +232,10 @@ Figma: page "Operaciones" `698:8368` (dashboard `5185:5056`, with toast `5190:63
 | --- | --- | --- | --- |
 | Screen | Missing (the "Configuración" frames are Ayuda and Preguntas frecuentes) | Language screen (`profile-settings.md`) | The language screen is renamed Preferencias: language options, then a "Vibración" switch in the same card style. |
 | Vibration switch | Missing | Missing | Native `@expo/ui` `Switch`. The whole row is the accessible switch, because the native control has no accessibility label. On by default. |
+
+## Shared components added (Sales)
+
+`SellCard` / `SellCardHeader`, `DataRow`, `ProgressBar`, `Chip`, `StepperInput` / `FormStepperInput`, `ActionBarSteps`; `IconState` gained `info` / `warning` tones and `size="sm"` (Figma semaphore chips); `MovementCard` gained an expandable `details` slot (history rows); `Button` gained `flex` for two buttons sharing a card row. Icons added: `price_change`, `finance_mode`, `calendar_clock`, `event_note`, `event_upcoming`, `event_available`, `event_busy`, `article_person`, `remove`.
 
 ## Tokens added
 

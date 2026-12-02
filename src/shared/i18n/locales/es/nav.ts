@@ -8,7 +8,11 @@ export default {
   },
   titles: {
     newSale: "Nuevo crédito",
-    sale: "Crédito",
+    sale: "Detalle del crédito",
+    editSale: "Editar crédito",
+    selectCustomer: "Cliente registrado",
+    newCustomer: "Nuevo cliente",
+    payLoan: "Pagar crédito",
     presale: "Solicitud de crédito",
     customer: "Cliente",
     editCustomer: "Editar cliente",

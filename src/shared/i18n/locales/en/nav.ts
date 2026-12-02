@@ -10,7 +10,11 @@ export default {
   },
   titles: {
     newSale: "New loan",
-    sale: "Loan",
+    sale: "Loan details",
+    editSale: "Edit loan",
+    selectCustomer: "Registered client",
+    newCustomer: "New client",
+    payLoan: "Pay loan",
     presale: "Loan application",
     customer: "Client",
     editCustomer: "Edit client",

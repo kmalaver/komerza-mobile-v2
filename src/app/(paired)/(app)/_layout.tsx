@@ -2,6 +2,8 @@ import { Stack } from "expo-router";
 
 import { AppHeader } from "@/components/navigation";
 import { ToastHost } from "@/components/ui/toast";
+import { LocationBlockedDialog } from "@/features/geolocation/location-blocked-dialog";
+import { useGeoPolicyRefresh } from "@/features/geolocation/use-operation-location";
 import { LockOverlay } from "@/features/lock/lock-overlay";
 import { useT } from "@/shared/i18n";
 
@@ -10,18 +12,23 @@ const SCREEN_OPTIONS = {
 } as const;
 
 /**
- * Tabs plus every screen pushed on top of them, the toasts, and the lock
- * overlay (only here: /unlock is already a lock).
+ * Tabs plus every screen pushed on top of them, the toasts, the location
+ * dialog, and the lock overlay (only here: /unlock is already a lock).
  */
 export default function AppLayout() {
   const { titles } = useT().nav;
+  useGeoPolicyRefresh();
 
   return (
     <>
       <Stack screenOptions={SCREEN_OPTIONS}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="sales/select-customer" options={{ title: titles.selectCustomer }} />
         <Stack.Screen name="sales/new" options={{ title: titles.newSale }} />
-        <Stack.Screen name="sales/[id]" options={{ title: titles.sale }} />
+        <Stack.Screen name="sales/[id]/index" options={{ title: titles.sale }} />
+        <Stack.Screen name="sales/[id]/edit" options={{ title: titles.editSale }} />
+        <Stack.Screen name="collections/pay" options={{ title: titles.payLoan }} />
+        <Stack.Screen name="customers/new" options={{ title: titles.newCustomer }} />
         <Stack.Screen
           name="presales/[id]"
           options={{ title: titles.presale }}
@@ -67,6 +74,7 @@ export default function AppLayout() {
         />
       </Stack>
       <ToastHost />
+      <LocationBlockedDialog />
       <LockOverlay />
     </>
   );

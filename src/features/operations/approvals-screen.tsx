@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { DataText, EmptyState, Icon, Input, MovementCard, PhotoStrip, Tabs, Tag, Text } from "@/components/ui";
 import { Sheet } from "@/components/ui/sheet";
+import { PresaleList } from "@/features/sales/presale-list";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
@@ -18,9 +19,9 @@ type Section = "presales" | "expenseRequests";
 const ROW_HEIGHT = 80;
 
 /**
- * Requests waiting for the office (Figma "Pendientes de aprobación"). Only
- * expense requests for now; loan applications join when presales are built.
- * The office's verdict arrives by sync, so the status updates on its own.
+ * Requests waiting for the office (Figma "Pendientes de aprobación"): loan
+ * applications and expense requests. The office's verdict arrives by sync,
+ * so the status updates on its own.
  */
 export function ApprovalsScreen() {
   const t = useT();
@@ -36,11 +37,7 @@ export function ApprovalsScreen() {
       <View style={styles.tabs}>
         <Tabs items={tabs} value={section} onValueChange={setSection} />
       </View>
-      {section === "expenseRequests" ? (
-        <ExpenseRequestList />
-      ) : (
-        <EmptyState icon="history_toggle_off" title={text.presalesEmpty} />
-      )}
+      {section === "expenseRequests" ? <ExpenseRequestList /> : <PresaleList />}
     </View>
   );
 }
