@@ -17,6 +17,7 @@ import {
 import { useT, type Messages } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
+import { useRefresh } from "@/shared/use-refresh";
 
 import { CATEGORY_LOOK } from "./movement-look";
 import { filterMovements } from "./operations.logic";
@@ -40,6 +41,7 @@ export function OperationsScreen() {
   const movements = useMovements();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const { refreshing, onRefresh } = useRefresh(movements.refetch);
 
   const visible = filterMovements(movements.data ?? [], {
     search,
@@ -59,6 +61,8 @@ export function OperationsScreen() {
         keyExtractor={(movement) => movement.id}
         estimatedItemSize={ROW_HEIGHT}
         recycleItems
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={styles.list}

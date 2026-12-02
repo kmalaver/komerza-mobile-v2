@@ -53,6 +53,8 @@ export function Dialog({ visible, onDismiss, title, description, children, actio
   );
 }
 
+export type ConfirmResult = "confirm" | "cancel" | "dismiss";
+
 export type ConfirmOptions = {
   title: string;
   description?: string;
@@ -64,31 +66,31 @@ export type ConfirmOptions = {
 
 /**
  * Imperative confirm dialog: `if (await confirm({ title })) ...`.
- * Resolves `true` on confirm, `false` on cancel or dismiss.
+ * Resolves which way it closed: the confirm button, the cancel button, or
+ * dismissed (back button / tap outside).
  * Needs `<ConfirmDialog />` mounted once (root layout).
  */
-export const ConfirmDialog = createCallable<ConfirmOptions, boolean>(
+export const ConfirmDialog = createCallable<ConfirmOptions, ConfirmResult>(
   ({ call, title, description, confirmLabel, cancelLabel }) => {
     const t = useT();
-    const cancel = () => call.end(false);
 
     return (
       <Dialog
         visible={!call.ended}
-        onDismiss={cancel}
+        onDismiss={() => call.end("dismiss")}
         title={title}
         description={description}
         actions={
           <>
             <Button
               label={confirmLabel ?? t.common.actions.accept}
-              onPress={() => call.end(true)}
+              onPress={() => call.end("confirm")}
               fullWidth
             />
             <Button
               label={cancelLabel ?? t.common.actions.cancel}
               variant="secondary"
-              onPress={cancel}
+              onPress={() => call.end("cancel")}
               fullWidth
             />
           </>

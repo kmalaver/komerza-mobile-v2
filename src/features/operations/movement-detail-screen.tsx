@@ -1,6 +1,6 @@
 import { Link, router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import {
   ActionBar,
@@ -20,6 +20,7 @@ import { LocalWriteError } from "@/shared/data/local-write-error";
 import { useT } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
+import { useRefresh } from "@/shared/use-refresh";
 
 import { CATEGORY_LOOK } from "./movement-look";
 import { useDeleteMovement, useMovement } from "./operations.queries";
@@ -31,6 +32,7 @@ export function MovementDetailScreen({ id }: { id: string }) {
   const { data: movement, isPending, isError, refetch } = useMovement(id);
   const { mutateAsync: deleteMovement, isPending: isDeleting } = useDeleteMovement();
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { refreshing, onRefresh } = useRefresh(refetch);
 
   if (isPending) {
     return (
@@ -61,12 +63,12 @@ export function MovementDetailScreen({ id }: { id: string }) {
   const category = t.operations.category[movement.category];
 
   async function remove() {
-    const ok = await confirm({
+    const answer = await confirm({
       title: text.deleteTitle,
       description: text.deleteMessage,
       confirmLabel: text.delete,
     });
-    if (!ok) return;
+    if (answer !== "confirm") return;
     setDeleteError(null);
     try {
       await deleteMovement(id);
@@ -82,7 +84,10 @@ export function MovementDetailScreen({ id }: { id: string }) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.icon.muted} />}
+      >
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text variant="h3" color="default" role="heading">

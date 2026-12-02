@@ -12,6 +12,7 @@ import type { SaleListItem } from "@/features/sales/sales.types";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
+import { useRefresh } from "@/shared/use-refresh";
 
 const ROW_HEIGHT = 80;
 const SAFE_EDGES = ["top", "left", "right"] as const;
@@ -19,7 +20,8 @@ const SAFE_EDGES = ["top", "left", "right"] as const;
 /** Loans of the unit, newest first. Reads local data: works offline. */
 export default function SalesScreen() {
   const t = useT();
-  const { data: sales, isPending } = useSales();
+  const { data: sales, isPending, refetch } = useSales();
+  const { refreshing, onRefresh } = useRefresh(refetch);
 
   return (
     <SafeAreaView style={styles.screen} edges={SAFE_EDGES}>
@@ -33,6 +35,8 @@ export default function SalesScreen() {
           keyExtractor={(sale) => sale.id}
           estimatedItemSize={ROW_HEIGHT}
           recycleItems
+          refreshing={refreshing}
+          onRefresh={onRefresh}
           style={styles.list}
           contentContainerStyle={styles.content}
           ListHeaderComponent={

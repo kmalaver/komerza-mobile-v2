@@ -1,11 +1,14 @@
+import { isNull } from "drizzle-orm";
+
 import { db } from "@/shared/db/database";
 import { units, unitCash } from "@/shared/db/schema";
 
 import type { Cash } from "./cash.types";
 
 /**
- * Local reads of the cash box. Only the open cash syncs (v2_device), so
- * "current" is simply the row that's there. It's never written locally:
+ * Local reads of the cash box. Only the unit's last cash syncs (v2_device),
+ * open or closed, so "current" is that row while it has no closed_at. It's
+ * kept while closed so a reopen needs no download. It's never written locally:
  * opening and closing go through the API (cash.service.ts) and the result
  * comes back through sync.
  */
@@ -18,7 +21,7 @@ export interface CashRepository {
 
 export const cashRepository: CashRepository = {
   async getCurrent() {
-    const [row] = await db.select().from(unitCash).limit(1);
+    const [row] = await db.select().from(unitCash).where(isNull(unitCash.closed_at)).limit(1);
     if (!row) return null;
     return {
       id: row.id,

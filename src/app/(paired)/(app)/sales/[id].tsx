@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { Card } from "@/components/ui/card";
 import { Divider } from "@/components/ui/divider";
@@ -8,12 +8,14 @@ import { useSale } from "@/features/sales/sales.queries";
 import { useT } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
+import { useRefresh } from "@/shared/use-refresh";
 
 /** One loan. TODO: real detail (payments, installments, actions). */
 export default function SaleScreen() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: sale, isPending } = useSale(id);
+  const { data: sale, isPending, refetch } = useSale(id);
+  const { refreshing, onRefresh } = useRefresh(refetch);
 
   if (isPending) {
     return (
@@ -43,7 +45,11 @@ export default function SaleScreen() {
   ];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.icon.muted} />}
+    >
       <Card>
         {rows.map(([label, value], index) => (
           <View key={label}>

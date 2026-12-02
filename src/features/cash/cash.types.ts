@@ -1,4 +1,4 @@
-/** The unit's open cash box, as the app uses it. Only the open one is on the device. */
+/** The unit's open cash box, as the app uses it. */
 export type Cash = {
   id: string;
   cashNumber: number | null;

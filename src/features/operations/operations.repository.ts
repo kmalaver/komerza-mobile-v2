@@ -85,7 +85,8 @@ export const operationsRepository: OperationsRepository = {
       .select({ id: unitCashMovementFiles.id, path: unitCashMovementFiles.file_path })
       .from(unitCashMovementFiles)
       .where(eq(unitCashMovementFiles.movement_id, id))
-      .orderBy(asc(unitCashMovementFiles.created_at));
+      
+    console.log({files})
     return { ...toMovementListItem(row), files: await toMovementFiles(files) };
   },
 
@@ -166,9 +167,10 @@ export const operationsRepository: OperationsRepository = {
         amount: input.amount,
         created_at: now,
       });
-      await insertFiles(tx, uploads, (upload) =>
-        tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id }),
-      );
+      await insertFiles(tx, uploads, async (upload) => {
+        console.log(upload.id)
+        await tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id })
+      });
     });
     kickUploads();
     return { id };
@@ -236,7 +238,8 @@ export const operationsRepository: OperationsRepository = {
 
 // TODO: this is used in many places, add some cache
 async function currentCashId(): Promise<string | null> {
-  const [cash] = await db.select({ id: unitCash.id }).from(unitCash).limit(1);
+  // the last cash syncs even when closed
+  const [cash] = await db.select({ id: unitCash.id }).from(unitCash).where(isNull(unitCash.closed_at)).limit(1);
   return cash?.id ?? null;
 }
 

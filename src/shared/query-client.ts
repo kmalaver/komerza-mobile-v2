@@ -26,8 +26,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       networkMode: "always",
-      staleTime: Infinity,
-      gcTime: 30 * 60_000,
+      gcTime: 10 * 60_000,
       retry: 0,
       refetchOnWindowFocus: false,
     },

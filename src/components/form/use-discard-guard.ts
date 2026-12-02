@@ -1,8 +1,8 @@
 import { usePreventRemove } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { useFormState, type Control, type FieldValues } from "react-hook-form";
 
+import { confirm } from "@/components/ui";
 import { useT } from "@/shared/i18n";
 
 type DiscardGuardOptions = {
@@ -30,19 +30,17 @@ export function useDiscardGuard<TFieldValues extends FieldValues>(
 
   const disablePrevention = usePreventRemove(
     (isDirty || isSubmitting) && !isLeaving,
-    ({ repeat }) => {
+    async ({ repeat }) => {
       if (isSubmitting) return;
-      Alert.alert(title ?? t.common.form.discardTitle, message ?? t.common.form.discardMessage, [
-        { text: t.common.form.keepEditing, style: "cancel" },
-        {
-          text: t.common.form.discard,
-          style: "destructive",
-          onPress: () => {
-            setIsLeaving(true);
-            repeat();
-          },
-        },
-      ]);
+      const answer = await confirm({
+        title: title ?? t.common.form.discardTitle,
+        description: message ?? t.common.form.discardMessage,
+        confirmLabel: t.common.form.discard,
+        cancelLabel: t.common.form.keepEditing,
+      });
+      if (answer !== "confirm") return;
+      setIsLeaving(true);
+      repeat();
     },
   );
 

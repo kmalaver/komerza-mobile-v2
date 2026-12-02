@@ -142,17 +142,18 @@ export function MovementForm(props: MovementFormProps) {
   }
 
   // OPS-24: ask before saving without photos, but only once the rest is valid.
-  // Dismissing the question saves anyway: the user already pressed save.
+  // Dismissing the question (back / tap outside) cancels the save.
   async function press(kind: SubmitKind) {
     if ((await trigger()) && getValues("photos").length === 0) {
       haptics.warning();
-      const addPhotos = await confirm({
+      const answer = await confirm({
         title: text.noPhotosTitle,
         description: text.noPhotosMessage,
         confirmLabel: text.addPhotos,
         cancelLabel: text.continueWithout,
       });
-      if (addPhotos) {
+      if (answer === "dismiss") return;
+      if (answer === "confirm") {
         setFocus("photos");
         return;
       }

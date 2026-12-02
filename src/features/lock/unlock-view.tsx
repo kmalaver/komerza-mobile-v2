@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Pressable, RefreshControl } from "react-native";
 
 import { AccessScreen } from "@/components/access-screen";
@@ -11,6 +10,7 @@ import { UnitDetailsCard } from "@/features/unit/unit-details-card";
 import { useUnit } from "@/features/unit/unit.queries";
 import { useT } from "@/shared/i18n";
 import { theme } from "@/shared/theme";
+import { useRefresh } from "@/shared/use-refresh";
 
 import { UnlockForm } from "./unlock-form";
 
@@ -24,19 +24,12 @@ export function UnlockView({ onSuccess }: { onSuccess: () => void }) {
   const unpair = usePairing((s) => s.unpair);
   const { refetch: refetchUnit } = useUnit();
   const { refetch: refetchCash } = useCurrentCash();
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  // Local data is already live; this is for the user who wants to see it re-read.
-  const refresh = async () => {
-    setIsRefreshing(true);
-    await Promise.all([refetchUnit(), refetchCash()]);
-    setIsRefreshing(false);
-  };
+  const { refreshing, onRefresh } = useRefresh(() => Promise.all([refetchUnit(), refetchCash()]));
 
   return (
     <AccessScreen
       refreshControl={
-        <RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={theme.colors.icon.muted} />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.icon.muted} />
       }
       footer={
         <>

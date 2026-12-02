@@ -23,7 +23,8 @@ export const units = sqliteTable("units", {
   city_id: integer("city_id"),
   timezone: text("timezone"),
   is_active: integer("is_active"),
-  sales_limit: integer("sales_limit"),
+  /** Money (loan limit), not a count. */
+  sales_limit: real("sales_limit"),
   daily_spending_amount_limit: real("daily_spending_amount_limit"),
   daily_spending_quantity_limit: integer("daily_spending_quantity_limit"),
   payment_frequencies_config: text("payment_frequencies_config"),
@@ -56,12 +57,16 @@ export const salesAdvisors = sqliteTable("sales_advisors", {
   email: text("email"),
 });
 
-/** Only the open cash syncs. */
+/**
+ * Only the unit's last cash syncs, open or closed: it stays (with its v2_cash
+ * data) while closed, so a reopen downloads nothing again. Open = no closed_at.
+ */
 export const unitCash = sqliteTable("unit_cash", {
   id: text("id").primaryKey(),
   cash_number: integer("cash_number"),
   business_date: text("business_date"),
   opened_at: text("opened_at"),
+  closed_at: text("closed_at"),
   initial_amount: real("initial_amount"),
 });
 
@@ -216,12 +221,15 @@ export const customerReferences = sqliteTable(
   (t) => [index("customer_references_customer_id_idx").on(t.customer_id)],
 );
 
-// --- v2_cash (open cash only; leaves the device on close) -------------------
+// --- v2_cash (last cash only; leaves the device when the next one opens) ----
+// The *_files tables are scoped by a cash_id the server copies from the
+// parent; it isn't synced (the parent row has it).
 
 export const cashSnapshots = sqliteTable("cash_snapshots", {
   id: text("id").primaryKey(),
   cash_id: text("cash_id"),
-  expected_sales_to_collect: integer("expected_sales_to_collect"),
+  /** JSON array of sale ids. */
+  expected_sales_to_collect: text("expected_sales_to_collect"),
   expected_collection_amount: real("expected_collection_amount"),
 });
 
