@@ -40,6 +40,7 @@ export function parseFrequencies(json: string | null): SalesUnit["frequencies"] 
         allowModifyInterest: config.allow_modify_interest === true,
         installmentsCount: Number(config.installments_count) || 0,
         allowModifyInstallments: config.allow_modify_installments === true,
+        maxPaymentLimit: Number(config.max_payment_limit) || 0,
       };
     }
     return out;

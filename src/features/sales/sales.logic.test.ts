@@ -23,7 +23,7 @@ describe("parseFrequencies", () => {
     const frequencies = parseFrequencies(
       JSON.stringify({
         monthly: { enabled: true, interest_rate: 10, allow_modify_interest: false, installments_count: 3 },
-        daily: { enabled: true, interest_rate: 20, allow_modify_interest: true, installments_count: 24, allow_modify_installments: true },
+        daily: { enabled: true, interest_rate: 20, allow_modify_interest: true, installments_count: 24, allow_modify_installments: true, max_payment_limit: 3 },
         weekly: { enabled: false },
       }),
     );
@@ -33,6 +33,7 @@ describe("parseFrequencies", () => {
       allowModifyInterest: true,
       installmentsCount: 24,
       allowModifyInstallments: true,
+      maxPaymentLimit: 3,
     });
     expect(enabledFrequencies({ frequencies })).toEqual(["daily", "monthly"]);
   });
@@ -148,8 +149,8 @@ describe("directSaleReasons", () => {
   const unit: Pick<SalesUnit, "loanLimit" | "frequencies"> = {
     loanLimit: 500_000,
     frequencies: {
-      daily: { enabled: true, interestRate: 20, allowModifyInterest: false, installmentsCount: 24, allowModifyInstallments: false },
-      weekly: { enabled: true, interestRate: 15, allowModifyInterest: true, installmentsCount: 0, allowModifyInstallments: true },
+      daily: { enabled: true, interestRate: 20, allowModifyInterest: false, installmentsCount: 24, allowModifyInstallments: false, maxPaymentLimit: 0 },
+      weekly: { enabled: true, interestRate: 15, allowModifyInterest: true, installmentsCount: 0, allowModifyInstallments: true, maxPaymentLimit: 0 },
     },
   };
 

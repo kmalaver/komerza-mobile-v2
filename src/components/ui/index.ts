@@ -3,6 +3,7 @@ export { ActionBar, ActionBarLink, ActionBarSteps, ActionBarSummary, type Action
 export { Avatar, type AvatarProps } from "./avatar";
 export { Button, type ButtonProps, type ButtonVariant } from "./button";
 export { Card, type CardProps } from "./card";
+export { Checkbox, type CheckboxProps } from "./checkbox";
 export { Chip, type ChipProps } from "./chip";
 export { confirm, ConfirmDialog, Dialog, type ConfirmOptions, type DialogProps } from "./dialog";
 export { DataRow, type DataRowProps } from "./data-row";

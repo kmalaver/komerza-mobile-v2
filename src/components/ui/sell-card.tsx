@@ -14,14 +14,19 @@ export type SellCardHeaderProps = {
   /** e.g. "ID cliente 23456789". */
   subtitle?: string;
   tag?: TagProps;
+  /** A second tag stacked under `tag` (Recaudos: the frequency). */
+  secondaryTag?: TagProps;
   /** Initials before the name. */
   avatar?: boolean;
+  /** Anything else before the name, e.g. an `IconState`. */
+  leading?: ReactNode;
 };
 
 /** Name, alias, id and status of a loan's customer (the header of Figma "sell-card" and the loan detail's client card). */
-export function SellCardHeader({ name, alias, subtitle, tag, avatar = false }: SellCardHeaderProps) {
+export function SellCardHeader({ name, alias, subtitle, tag, secondaryTag, avatar = false, leading }: SellCardHeaderProps) {
   return (
     <View style={styles.header}>
+      {leading}
       {avatar && <Avatar name={name} />}
       <View style={styles.headerText}>
         <Text variant="bodyMedium" weight="semibold">
@@ -34,7 +39,12 @@ export function SellCardHeader({ name, alias, subtitle, tag, avatar = false }: S
           </Text>
         )}
       </View>
-      {tag !== undefined && <Tag {...tag} />}
+      {(tag !== undefined || secondaryTag !== undefined) && (
+        <View style={styles.tags}>
+          {tag !== undefined && <Tag {...tag} />}
+          {secondaryTag !== undefined && <Tag {...secondaryTag} />}
+        </View>
+      )}
     </View>
   );
 }
@@ -44,19 +54,21 @@ export type SellCardProps = SellCardHeaderProps & {
   children: ReactNode;
   /** Buttons under the rows, laid out in a row (e.g. "Editar", "Pagar"). */
   actions?: ReactNode;
+  /** Figma's tighter variant (Recaudos): 12px padding instead of 16. */
+  compact?: boolean;
   /** Optional so it can sit in `<Link asChild>`, which supplies it. */
   onPress?: () => void;
   accessibilityLabel: string;
 };
 
 /** A loan in a list (Figma "sell-card"): customer header, data rows and actions. */
-export function SellCard({ children, actions, onPress, accessibilityLabel, ...header }: SellCardProps) {
+export function SellCard({ children, actions, compact = false, onPress, accessibilityLabel, ...header }: SellCardProps) {
   return (
     <Pressable
       onPress={onPress}
       role="button"
       accessibilityLabel={accessibilityLabel}
-      style={styles.card}
+      style={[styles.card, compact && styles.compact]}
     >
       <SellCardHeader {...header} />
       <View style={styles.rows}>{children}</View>
@@ -83,6 +95,13 @@ const styles = themed((theme) =>
     headerText: {
       flex: 1,
       gap: theme.spacing.xs,
+    },
+    tags: {
+      alignItems: "flex-end",
+      gap: theme.spacing.sm,
+    },
+    compact: {
+      padding: theme.spacing.sm2,
     },
     rows: {
       gap: theme.spacing.sm,

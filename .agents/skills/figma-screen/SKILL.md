@@ -84,6 +84,7 @@ A Figma value with **no variable** (raw hex or px): use the closest existing tok
 | `app-add-input` (number with − / + buttons) | `StepperInput` / `FormStepperInput` |
 | semaphore `icon-state` (generic, ahead, aproaching, past due) | `IconState size="sm"` with `tone="neutral" \| "info" \| "success" \| "warning" \| "error"` (see `SEMAPHORE_LOOK` in `src/features/sales/sale-look.ts`) |
 | filter chips (no Figma component) | `Chip` |
+| `item-checkbox` (checkbox with label) | `Checkbox` |
 | `icon-state` | `IconState` `tone="success" \| "error" \| "neutral"` |
 | `app-shortcut` | `Shortcut` (icon over label; lay out in a row) |
 | `tabs` (underlined, scrollable) | `Tabs` |
@@ -94,7 +95,7 @@ A Figma value with **no variable** (raw hex or px): use the closest existing tok
 | empty states | `EmptyState` (icon, title, message, optional action) |
 | `photos` + "Adjuntar foto" (+ `float-menu` Fototeca/Cámara) | `PhotoInput` / `FormPhotoInput` (the menu is a `Sheet`); read-only thumbnails: `PhotoStrip` (tap → full-screen `PhotoViewer`) |
 
-**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `Grafica` (cash-close card with donut progress), `app-overview-data`, `option-card` / `Card menu`, `selection-button` / `button-group` (segmented), `float-menu` (anchored menu; `@expo/ui` has no universal one yet, a `Sheet` stands in), `colors` (segmented bar), Accordion, Checkbox, Switch, Tooltip.
+**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `Grafica` (cash-close card with donut progress), `app-overview-data`, `option-card` / `Card menu`, `selection-button` / `button-group` (segmented), `float-menu` (anchored menu; `@expo/ui` has no universal one yet, a `Sheet` stands in), `colors` (segmented bar), Accordion, Switch, Tooltip.
 
 A component is **shared** (`src/components/ui/`) when Figma defines it as a component or it appears on more than one screen; otherwise it stays in the feature folder (`src/features/<feature>/`). Variants become props named after the Figma properties (`Style=` → `variant`, `Size=` → `size`, `State=` is internal state, not a prop).
 

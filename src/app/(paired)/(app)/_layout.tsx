@@ -28,6 +28,7 @@ export default function AppLayout() {
         <Stack.Screen name="sales/[id]/index" options={{ title: titles.sale }} />
         <Stack.Screen name="sales/[id]/edit" options={{ title: titles.editSale }} />
         <Stack.Screen name="collections/pay" options={{ title: titles.payLoan }} />
+        <Stack.Screen name="collections/unpay" options={{ title: titles.unpayLoan }} />
         <Stack.Screen name="customers/new" options={{ title: titles.newCustomer }} />
         <Stack.Screen
           name="presales/[id]"

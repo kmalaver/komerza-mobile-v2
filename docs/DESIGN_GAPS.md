@@ -245,6 +245,42 @@ Policy limits (SALE-32/46): an amount over the maximum, negative interest and a 
 | Policy cache | — | AsyncStorage, bound to the device token | MMKV (device storage), bound to a hash of the token. Refreshed on start and on return to the foreground, at most every 10 minutes. |
 | Mocked fixes on iOS | — | Never flagged | expo-location 58 reports `mocked` on iOS too; it's used. |
 
+## Collections
+
+Figma: page "Recaudos" `576:54370` (tab `5266:39016`, filters `5266:39102`); section "Pagar venta" `5381:33872` (Cuota `5381:34585`, Otro valor `5808:69983`, Total `5808:69880`, loading key `5809:70110`, key requested `5809:70206`, wrong key `5809:70312`, full form `5809:70422`, loading `5810:70530`, confirmations `5382:36927` / `5382:37139`); section "No pago" `5812:87157`. Spec: `collections.md` (COLL). Figma says "venta"; the app says "crédito".
+
+### Collections tab (`(tabs)/collections`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Filters | Filter button opens a sheet with checkboxes: status, frequency | Chip rail with "No programados" (COLL-11..19) | Figma's sheet, with a **"No programados" checkbox added** (product decision: not in Figma). Counts next to each option, following the search. Default "Pendientes" (COLL-11). Each tap applies at once; "Filtrar" closes. The filter button turns green when the filters aren't the default. |
+| Card | Semaphore `icon-state` tile before the name; two stacked tags (status or semaphore, "En mora (2)" only when late, and the frequency); five rows: installment value, pending installments ("10 /20"), interest, paid, balance; "Pago" / "No pago", or "Renovar" alone when paid off; 12px padding | Same, with the status chip (COLL-21..24) | As Figma (`SellCard` gained `compact`, `leading` and `secondaryTag`). The tile and tag are the **semaphore** for a pending loan and the collection status for one paid today, missed today or paid off. **Interest is shown as money** (total − amount), as Figma does; the loans card shows the rate. "Pago" is what this cash took ("-" if nothing). No semaphore or frequency rows (they're in the header). |
+| "Missed payment today" | — | `created_at ≥ opened_at` (COLL-07) | By `cash_id`, as the writes are (closes open question 8). |
+| Loading / empty / error / no cash | Missing | Spinner; "No hay recaudos pendientes."; no error state | Spinner, empty state with a hint, "no results" for a search/filter, load error with "Reintentar". Without an open cash or a route snapshot the list is empty (COLL-01/02). |
+| Search | Field with a search icon | Instant (COLL-12) | Local text, applied 300 ms after typing stops. |
+
+### Pay (`collections/pay?saleId=`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Summary | Name, ID, date, document, late days, total balance | COLL-27 | Name, ID, document, **"Cuotas en mora"** (the number is installments, like the loan detail), total balance. No date. |
+| Payment type | Segmented Cuota / Otro valor / Total | COLL-28..32 | The same three, as `Chip`s (no segmented component yet). Switching mode clears the "other" amount. |
+| Method | "Efectivo" / "Transferencia" | cash / electronic | Same labels; stored as `cash` / `electronic`. |
+| Approval code | Blue "Solicitar llave de aprobación" in the card; after asking, a toast and the field; wrong code: red text + "Solicitar nueva llave"; "Registrar pago" disabled | Local 4-digit code, key optional on save (COLL-40..43) | **Product decision: no code without a valid key.** The request is a `payment_approvals` insert (the server forces `pending`); the office approves on the web and sets the code, which arrives by sync and fills the field. Saving past the unit's limit (`max_payment_limit`) needs an approved, unused code of the loan with an amount within ±1; the repository checks it again and marks it used. |
+| Replacing a payment | — | One payment per loan per cash; a new one replaces it silently (COLL-45) | **Product decision: silent, as legacy.** Risk: a second partial collection the same day replaces the first without a warning. Allowed amount = balance + what this cash already took. A payment also removes the loan's missed payment of the cash. |
+| Confirmation | Full screens "Pago exitoso" / error with a balance bar, "Re-intentar", "Consultar ventas", "Ir al inicio" | Toast and back (COLL-51) | Toast and back (Créditos' pattern). **Needs decision:** build Figma's confirmation screens? |
+| Locked loan (renewed / pending application) | Missing | COLL-36/37 | Error alert and the button disabled; the repository refuses too. |
+| Errors | Missing | Toast | Banner on the form (`FormScreen`); amount over the allowed: error on the field. |
+| Photos | "Adjuntar imagen" | Up to 5 (COLL-50) | `FormPhotoInput`, up to 5, saved as the payment movement's files (`unit_cash_movement_files`). |
+
+### Missed payment (`collections/unpay?saleId=`)
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Form | Reason select + comments | COLL-53..57 | Same. Active reasons only; the button is disabled if there are none. |
+| Confirmation | "Confirmación/No pago exitoso" screen | Toast | Toast and back. |
+| Replacing | — | A missed payment deletes the cash's payment of the loan with no warning (COLL-55) | **Product decision: silent, as legacy** (same risk as above). |
+
 ## Preferencias (`/settings/preferences`)
 
 | Item | Figma | Spec | v2 |
@@ -252,9 +288,9 @@ Policy limits (SALE-32/46): an amount over the maximum, negative interest and a 
 | Screen | Missing (the "Configuración" frames are Ayuda and Preguntas frecuentes) | Language screen (`profile-settings.md`) | The language screen is renamed Preferencias: language options, then a "Vibración" switch in the same card style. |
 | Vibration switch | Missing | Missing | Native `@expo/ui` `Switch`. The whole row is the accessible switch, because the native control has no accessibility label. On by default. |
 
-## Shared components added (Sales)
+## Shared components added (Sales, Collections)
 
-`SellCard` / `SellCardHeader`, `DataRow`, `ProgressBar`, `Chip`, `StepperInput` / `FormStepperInput`, `ActionBarSteps`; `IconState` gained `info` / `warning` tones and `size="sm"` (Figma semaphore chips); `MovementCard` gained an expandable `details` slot (history rows); `Button` gained `flex` for two buttons sharing a card row. Icons added: `price_change`, `finance_mode`, `calendar_clock`, `event_note`, `event_upcoming`, `event_available`, `event_busy`, `article_person`, `remove`.
+`SellCard` / `SellCardHeader`, `DataRow`, `ProgressBar`, `Chip`, `Checkbox` (Figma `item-checkbox`, the Collections filters), `StepperInput` / `FormStepperInput`, `ActionBarSteps`; `IconState` gained `info` / `warning` tones and `size="sm"` (Figma semaphore chips); `MovementCard` gained an expandable `details` slot (history rows); `Button` gained `flex` for two buttons sharing a card row. Icons added: `price_change`, `finance_mode`, `calendar_clock`, `event_note`, `event_upcoming`, `event_available`, `event_busy`, `article_person`, `remove`.
 
 ## Tokens added
 

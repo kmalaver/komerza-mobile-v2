@@ -15,6 +15,7 @@ export default {
     selectCustomer: "Cliente cadastrado",
     newCustomer: "Novo cliente",
     payLoan: "Pagar empréstimo",
+    unpayLoan: "Não pagamento",
     presale: "Solicitação de empréstimo",
     customer: "Informações do cliente",
     editCustomer: "Editar cliente",

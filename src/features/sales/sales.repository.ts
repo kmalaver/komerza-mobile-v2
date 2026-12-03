@@ -98,7 +98,7 @@ function cashPredicates(cashId: string) {
 }
 
 /** SALE-12: the matching customers are found in JS (accents, aliases), then the loans by id. Null: no search. */
-async function customerIdsMatching(search: string): Promise<string[] | null> {
+export async function customerIdsMatching(search: string): Promise<string[] | null> {
   if (normalizeSearch(search.trim()) === "") return null;
   const rows = await db.select().from(customers);
   return rows.map(toCustomer).filter((customer) => matchesCustomer(customer, search)).map((customer) => customer.id);
@@ -472,10 +472,10 @@ function terms(input: SaleInput) {
   };
 }
 
-type Activity = { hasPayment: boolean; days: Set<string> };
+export type Activity = { hasPayment: boolean; days: Set<string> };
 
 /** Payment and missed-payment instants per loan, for the grace day and "has payments". */
-async function activityOf(saleIds: string[]): Promise<Map<string, Activity>> {
+export async function activityOf(saleIds: string[]): Promise<Map<string, Activity>> {
   const out = new Map<string, Activity>();
   if (saleIds.length === 0) return out;
   const [payments, missed] = await Promise.all([
@@ -501,7 +501,7 @@ async function activityOf(saleIds: string[]): Promise<Map<string, Activity>> {
   return out;
 }
 
-function toListItem(
+export function toListItem(
   sale: SaleRow,
   customer: CustomerRow | null,
   unit: SalesUnit,

@@ -13,6 +13,7 @@ export default {
     selectCustomer: "Cliente registrado",
     newCustomer: "Nuevo cliente",
     payLoan: "Pagar crédito",
+    unpayLoan: "No pago",
     presale: "Solicitud de crédito",
     customer: "Información del cliente",
     editCustomer: "Editar cliente",

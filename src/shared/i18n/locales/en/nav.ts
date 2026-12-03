@@ -15,6 +15,7 @@ export default {
     selectCustomer: "Registered client",
     newCustomer: "New client",
     payLoan: "Pay loan",
+    unpayLoan: "Missed payment",
     presale: "Loan application",
     customer: "Client information",
     editCustomer: "Edit client",

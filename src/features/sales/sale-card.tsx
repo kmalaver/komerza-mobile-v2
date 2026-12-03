@@ -35,7 +35,7 @@ export function SaleCard({ sale, t, showActions = true }: { sale: SaleListItem; 
                   <Button label={text.edit} icon="edit" variant="secondary" flex />
                 </Link>
               )}
-              {/* SALE-19: only while active. TODO(collections): the pay screen. */}
+              {/* SALE-19: only while active. */}
               {sale.status === "active" && (
                 <Link href={{ pathname: "/collections/pay", params: { saleId: sale.id } }} asChild>
                   <Button label={text.pay} icon="local_atm" flex />

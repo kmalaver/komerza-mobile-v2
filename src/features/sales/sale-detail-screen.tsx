@@ -107,7 +107,7 @@ export function SaleDetailScreen({ id }: { id: string }) {
         ListEmptyComponent={section === "history" ? <EmptyState icon="history_toggle_off" title={t.sales.history.empty} /> : null}
       />
       <ActionBar tone="light">
-        {/* SALE-83. TODO(collections): the pay screen. */}
+        {/* SALE-83. */}
         <Link href={{ pathname: "/collections/pay", params: { saleId: loan.id } }} asChild>
           <Button label={text.pay} icon="attach_money" fullWidth />
         </Link>

@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { CollectionsScreen } from "@/features/collections/collections-screen";
 
-export default function CollectionsScreen() {
-  return <PlaceholderScreen title="Collections" />;
-}
+export default CollectionsScreen;

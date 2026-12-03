@@ -43,6 +43,8 @@ export type FrequencyConfig = {
   /** 0 = no default. */
   installmentsCount: number;
   allowModifyInstallments: boolean;
+  /** Most installments one payment can cover without an approval code (COLL-38); 0 = no limit. */
+  maxPaymentLimit: number;
 };
 
 /** The unit settings loans depend on. */

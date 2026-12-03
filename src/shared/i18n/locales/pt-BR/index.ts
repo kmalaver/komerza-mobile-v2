@@ -1,6 +1,7 @@
 import type { Messages } from "../es";
 import type access from "./access";
 import type cash from "./cash";
+import type collections from "./collections";
 import type common from "./common";
 import type customers from "./customers";
 import type geolocation from "./geolocation";
@@ -18,6 +19,9 @@ const ptBR = {
   },
   get cash(): typeof cash {
     return require("./cash").default;
+  },
+  get collections(): typeof collections {
+    return require("./collections").default;
   },
   get common(): typeof common {
     return require("./common").default;

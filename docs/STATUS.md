@@ -109,14 +109,9 @@ Supporting pieces:
 ### To do
 
 - **Sales on a device.** Needs a new dev build (`expo-location` is native). Check: location permission (explanation, deny, settings), optional and required policies, airplane mode (loans and applications save offline and upload later), first-installment dates per frequency against the server's `sale_installments`, the semaphore against the web for a few loans.
-- **Collections (next):** what Sales left for it.
-  - The pay screen: `collections/pay?saleId=` is a placeholder, opened from the loan card ("Pagar", active loans only, SALE-19) and the detail ("Pagar crédito", always, SALE-83).
-  - Writing a payment updates the loan (SALE-97: `paid_amount`, `finished_at`, `is_active`, `status`); deleting one reverts it (SALE-98). The v2 API allows these as a `sales` PATCH.
-  - Max payment and installments allowed (SALE-75), payment lock reasons (SALE-99: renewed / pending application).
-  - Missed payments (`sale_unpayments` with `unpayment_reasons`): already shown in a loan's history.
-  - Location: `useOperationLocation("payment" | "unpayment")`, `insertGeoEvent`, `geoCoordinates` for the movement / unpayment row.
-  - Daily grace in the semaphore already counts today's payments and missed payments.
-  - "Con pago" status label: the glossary's English is "Paid today"; check it reads right once payments exist.
+- **Collections on a device.** Needs a new dev build. The tab, the pay screen and the missed-payment screen compile and pass lint and unit tests (logic only), the repository's SQL and writes are covered by `collections.repository.test.ts` (real SQLite in memory, `src/shared/testing/test-db.ts`), but **PowerSync itself, the server's rules and every screen are unverified on a device.** Check: the route against the cash's snapshot and `route_order`; the filters sheet and its counts; "No programados"; paging; pay by installments / other amount / total; replacing a payment and a missed payment; a paid-off loan reopening on replace; the location policies (permission denied, required mode, airplane mode); photos uploading under the payment movement; a locked loan; the approval code end to end (ask → approve on the web → the field fills → save marks it used).
+- **Collections, open:** Figma's confirmation screens ("Pago exitoso" / error); a segmented control to replace the chips for type and method; "Pagar" on the loans card for "Con pago" loans that still owe (LI-065, kept as legacy); the "Con pago" status label (the glossary's English is "Paid today": check it reads right now that payments exist); push `payment_approval_review` into a loan.
+- **Approval codes depend on the office:** the web must approve the request and set `code`; the device never makes one. If the web doesn't set `code` on approve, the field never fills.
 - **Identity verification** before a loan or application (SALE-39, `identity-verification.md`): not built. `allow_as_presale` should force the application path.
 - **Customers, verify-first:** the new client has no verify-first step (needs identity verification), and `identity_locked_fields` isn't honored when editing a client (nothing locks fields yet).
 - **Push notifications into a loan** (`payment_approval_review`, `presale_review` with `sale_id` → `/sales/[id]`; otherwise `/presales/[id]`): wait for notifications.

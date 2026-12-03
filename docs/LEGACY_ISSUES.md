@@ -2073,3 +2073,29 @@ READ/WRITE_EXTERNAL_STORAGE, RECORD_AUDIO and SYSTEM_ALERT_WINDOW are declared b
 - **Status:** Unclear
 
 Leftover `expo.modules.updates.*` meta-data does nothing but suggests OTA updates exist when they do not.
+
+## collections
+
+### LI-252 — Payment approval lookup ignores `is_used` and the unit
+- **Feature:** collections
+- **Type:** Bug
+- **Legacy:** `src/lib/queries/sales.ts:919-958`
+- **Status:** Fixed in v2
+
+`createPayment` matches an `approved` approval by sale and amount (±1) without checking `is_used`, so a used code can approve another payment of the same loan. v2 requires an unused one and marks it used.
+
+### LI-253 — A payment or missed payment silently replaces the cash's other one
+- **Feature:** collections
+- **Type:** UX
+- **Legacy:** `src/lib/queries/sales.ts:960-1007, 1448-1493`
+- **Status:** Unclear
+
+Saving a payment deletes the loan's payments and missed payment of the cash (reverting amounts and movements), and a missed payment deletes its payments, with no confirmation. A second partial collection the same day is lost without notice. v2 keeps it as a product decision (see `DESIGN_GAPS.md`).
+
+### LI-254 — Approval code made on the device and not required to save
+- **Feature:** collections
+- **Type:** Security
+- **Legacy:** `src/lib/queries/paymentApprovals.ts:194-236`, `src/lib/queries/sales.ts:919-958`
+- **Status:** Fixed in v2
+
+The 4-digit code was random on the device, and a payment past the limit could be saved with no code. v2 lets only the office set the code (server rule) and refuses the save without a valid one.
