@@ -256,12 +256,13 @@ describe("countCollections (COLL-18)", () => {
     await snapshot(["a", "b", "c"]);
 
     const all = await repo.countCollections("", false);
-    expect(all.statuses).toEqual({ pending: 3, paid: 1, unpaid: 0, cancelled: 0 });
-    expect(all.frequencies).toMatchObject({ daily: 3, weekly: 1 });
+    // With the chip off, only the route is counted: "outside" isn't in the list.
+    expect(all.statuses).toEqual({ pending: 2, paid: 1, unpaid: 0, cancelled: 0 });
+    expect(all.frequencies).toMatchObject({ daily: 2, weekly: 1 });
     expect(all.unscheduled).toBe(1);
 
     const searched = await repo.countCollections("ana", false);
-    expect(searched.statuses.pending).toBe(2);
+    expect(searched.statuses.pending).toBe(1);
 
     // With "No programados" on, only the loans outside the route are counted.
     const outside = await repo.countCollections("", true);

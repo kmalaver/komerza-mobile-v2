@@ -174,7 +174,7 @@ function Details({ sale, t }: { sale: Sale; t: Messages }) {
   return (
     <Card style={styles.card}>
       <View style={styles.pair}>
-        <DataText label={text.createdAt} value={formatDateTime(new Date(sale.createdAt))} style={styles.half} />
+        <DataText label={text.createdAt} value={sale.createdAt ? formatDateTime(new Date(sale.createdAt)) : "-"} style={styles.half} />
         <DataText
           label={text.lastPayment}
           value={sale.lastPaymentDate ? formatDateTime(new Date(sale.lastPaymentDate)) : "--"}

@@ -180,16 +180,18 @@ export const collectionsRepository: CollectionsRepository = {
     // COLL-18: chips count the searched set; with "No programados" on, only those loans.
     const searched = customerIds ? inArray(sales.customer_id, customerIds) : undefined;
     const outside = scopeCondition(cash.id, ids, true);
+    // Status and frequency count what the list can show; "No programados" always counts the loans outside the route.
+    const visible = unscheduled ? outside : scopeCondition(cash.id, ids, false);
     const [row] = await db
       .select({
-        ...Object.fromEntries(COLLECTION_STATUSES.map((s) => [s, count(sql`${status} = ${s}`)])),
-        ...Object.fromEntries(PAYMENT_FREQUENCIES.map((f) => [f, count(eq(sales.payment_frequency, f))])),
+        ...Object.fromEntries(COLLECTION_STATUSES.map((s) => [s, count(and(sql`${status} = ${s}`, visible))])),
+        ...Object.fromEntries(PAYMENT_FREQUENCIES.map((f) => [f, count(and(eq(sales.payment_frequency, f), visible))])),
         // The rows planned by the cash don't count as outside it.
         outside: count(ids.length > 0 ? notInArray(sales.id, ids) : undefined),
       })
       .from(sales)
       .innerJoin(customers, eq(customers.id, sales.customer_id))
-      .where(and(unscheduled ? outside : or(scopeCondition(cash.id, ids, false), outside), searched));
+      .where(and(or(scopeCondition(cash.id, ids, false), outside), searched));
     if (!row) return none;
     const total = row as Record<string, number>;
     return {
@@ -343,9 +345,8 @@ export const collectionsRepository: CollectionsRepository = {
         // guards the payment is the office's approval (the server forces `pending` and only the web approves), not the code.
         .values({ id: uuidv7(), cash_id: cashId, sale_id: saleId, status: "pending", code: newApprovalCode(), count, amount, created_at: now, updated_at: now });
     });
-
-    console.log("create request approval")
   },
+
   async listUnpaymentReasons() {
     const rows = await db
       .select({ id: unpaymentReasons.id, name: unpaymentReasons.name })
@@ -393,11 +394,11 @@ async function requireOpenCash() {
 
 /** COLL-36: a finished loan is locked once the customer has a newer loan or a pending application. */
 async function lockOf(tx: Pick<Tx, "select">, sale: typeof sales.$inferSelect): Promise<PaymentLock | null> {
-  if (!sale.finished_at || !sale.customer_id) return null;
+  if (!sale.finished_at || !sale.customer_id || !sale.created_at) return null;
   const [newer] = await tx
     .select({ id: sales.id })
     .from(sales)
-    .where(and(eq(sales.customer_id, sale.customer_id), ne(sales.id, sale.id), gt(sales.created_at, sale.created_at ?? "")))
+    .where(and(eq(sales.customer_id, sale.customer_id), ne(sales.id, sale.id), gt(sales.created_at, sale.created_at)))
     .limit(1);
   if (newer) return "renewed";
   const [pending] = await tx

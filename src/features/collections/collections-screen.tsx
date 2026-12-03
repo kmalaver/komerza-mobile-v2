@@ -37,6 +37,17 @@ export function CollectionsScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={SAFE_EDGES}>
+      <View style={styles.header}>
+        <MainPageHeader title={t.nav.tabs.collections} />
+        <SearchInput
+          onSearch={setSearch}
+          placeholder={text.search}
+          accessibilityLabel={text.search}
+          returnKeyType="search"
+          trailing={<Icon name="search" size="xs" color="contrast" />}
+        />
+        <FilterChips filters={filters} counts={counts.data} onChange={setFilters} />
+      </View>
       <LegendList
         data={collections.isPending || collections.isError ? [] : visible}
         keyExtractor={(item) => item.id}
@@ -52,19 +63,6 @@ export function CollectionsScreen() {
         keyboardDismissMode="on-drag"
         style={styles.list}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <MainPageHeader title={t.nav.tabs.collections} />
-            <SearchInput
-              onSearch={setSearch}
-              placeholder={text.search}
-              accessibilityLabel={text.search}
-              returnKeyType="search"
-              trailing={<Icon name="search" size="xs" color="contrast" />}
-            />
-            <FilterChips filters={filters} counts={counts.data} onChange={setFilters} />
-          </View>
-        }
         renderItem={({ item }) => <CollectionCard item={item} t={t} />}
         ListEmptyComponent={
           collections.isPending ? (
@@ -152,6 +150,7 @@ const styles = themed((theme) =>
     },
     header: {
       gap: theme.spacing.md,
+      paddingHorizontal: theme.spacing.md,
       paddingBottom: theme.spacing.sm,
     },
     chips: {

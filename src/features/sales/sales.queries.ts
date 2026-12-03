@@ -48,7 +48,7 @@ export const salesQueries = {
     queryOptions({
       queryKey: salesKeys.counts(),
       queryFn: () => salesRepository.countSales(),
-      meta: { tables: [...SALE_TABLES, "unit_cash_movements"] },
+      meta: { tables: ["unit_cash", "sales", "sale_payments", "unit_cash_movements"] },
     }),
   detail: (id: string) =>
     queryOptions({

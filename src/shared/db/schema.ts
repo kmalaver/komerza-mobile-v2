@@ -165,7 +165,12 @@ export const salePayments = sqliteTable(
     payment_method: text("payment_method"),
     consecutive: integer("consecutive"),
   },
-  (t) => [index("sale_payments_sale_id_idx").on(t.sale_id), index("sale_payments_cash_id_idx").on(t.cash_id)],
+  (t) => [
+    index("sale_payments_sale_id_idx").on(t.sale_id),
+    index("sale_payments_cash_id_idx").on(t.cash_id),
+    // "Paid in this cash" joins payments to the cash's movements.
+    index("sale_payments_movement_id_idx").on(t.movement_id),
+  ],
 );
 
 export const saleUnpayments = sqliteTable(

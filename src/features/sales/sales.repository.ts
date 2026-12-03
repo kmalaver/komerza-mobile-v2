@@ -100,7 +100,16 @@ function cashPredicates(cashId: string) {
 /** SALE-12: the matching customers are found in JS (accents, aliases), then the loans by id. Null: no search. */
 export async function customerIdsMatching(search: string): Promise<string[] | null> {
   if (normalizeSearch(search.trim()) === "") return null;
-  const rows = await db.select().from(customers);
+  const rows = await db
+    .select({
+      id: customers.id,
+      first_name: customers.first_name,
+      last_name: customers.last_name,
+      alias: customers.alias,
+      document_number: customers.document_number,
+      consecutive: customers.consecutive,
+    })
+    .from(customers);
   return rows.map(toCustomer).filter((customer) => matchesCustomer(customer, search)).map((customer) => customer.id);
 }
 
@@ -574,7 +583,7 @@ function toSalesUnit(row: typeof units.$inferSelect): SalesUnit {
   };
 }
 
-function toCustomer(row: CustomerRow): SaleCustomer {
+function toCustomer(row: Pick<CustomerRow, "id" | "first_name" | "last_name" | "alias" | "document_number" | "consecutive">): SaleCustomer {
   return {
     id: row.id,
     firstName: row.first_name ?? "",

@@ -94,17 +94,18 @@ function UnpayForm({ data, reasons }: { data: PaymentSale; reasons: { id: string
       return;
     }
     setSubmitting(true);
-    try {
-      const located = await location.acquire();
-      if (!located.proceed) {
-        haptics.warning();
-        return;
-      }
-      geo.current = located.geo;
-      await save();
-    } finally {
-      setSubmitting(false);
+    // .finally, not try/finally: the React Compiler can't compile a try without catch.
+    await submit().finally(() => setSubmitting(false));
+  }
+
+  async function submit() {
+    const located = await location.acquire();
+    if (!located.proceed) {
+      haptics.warning();
+      return;
     }
+    geo.current = located.geo;
+    await save();
   }
 
   return (

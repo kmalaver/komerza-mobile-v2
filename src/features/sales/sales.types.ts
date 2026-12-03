@@ -95,7 +95,7 @@ export type SaleQuery = { search: string; filters: SaleFilters };
 
 export type SalesPage = { items: SaleListItem[]; /** Where the next page starts; null at the end. */ nextOffset: number | null };
 
-/** SALE-10: over the searched set, ignoring the chips. They may overlap. */
+/** SALE-10: the open cash's loans, ignoring the search and the chips. They may overlap. */
 export type SaleCounts = { today: number; finished: number; withPayment: number; withoutPayment: number };
 
 export type SaleFile = { id: string; uri: string };
@@ -148,7 +148,6 @@ export type SaleInput = {
   /** Where it was made, when the policy asks (null: mode off). */
   geo: GeoRecord | null;
 };
-
 
 /** Why a customer can't get a loan or an application right now (SALE-34, presale checks). */
 export type CustomerLoanState = {

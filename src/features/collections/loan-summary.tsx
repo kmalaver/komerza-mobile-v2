@@ -35,7 +35,8 @@ export function LoanSummary({ sale }: { sale: SaleListItem }) {
         label={sale.semaphore ? `${text.lateInstallments} · ${t.sales.semaphore[sale.semaphore.status]}` : text.lateInstallments}
         value={String(lateInstallments(sale.semaphore))}
       />
-      <DataRow strong label={text.totalBalance} value={formatMoney(sale.total - sale.paid)} />
+      {/* COLL-27: never below zero. */}
+      <DataRow strong label={text.totalBalance} value={formatMoney(Math.max(sale.total - sale.paid, 0))} />
     </Card>
   );
 }

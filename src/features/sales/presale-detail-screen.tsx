@@ -62,7 +62,7 @@ export function PresaleDetailScreen({ id }: { id: string }) {
             <DataText label={text.status} style={styles.half}>
               <Tag {...reviewStatusTag(application.status, t)} />
             </DataText>
-            <DataText label={t.sales.detail.createdAt} value={formatDateTime(new Date(application.createdAt))} style={styles.half} />
+            <DataText label={t.sales.detail.createdAt} value={application.createdAt ? formatDateTime(new Date(application.createdAt)) : "-"} style={styles.half} />
           </View>
           {application.status === "rejected" && <DataText label={text.rejectReason} value={application.rejectReason || "-"} />}
         </Card>

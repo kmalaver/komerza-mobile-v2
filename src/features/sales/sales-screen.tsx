@@ -37,6 +37,22 @@ export function SalesScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={SAFE_EDGES}>
+      <View style={styles.header}>
+        <MainPageHeader title={t.nav.tabs.sales} />
+        <View style={styles.shortcuts}>
+          <Link href="/sales/select-customer" asChild>
+            <Shortcut icon="local_atm" label={text.newSale} />
+          </Link>
+        </View>
+        <SearchInput
+          onSearch={setSearch}
+          placeholder={text.search}
+          accessibilityLabel={text.search}
+          returnKeyType="search"
+          trailing={<Icon name="search" size="xs" color="contrast" />}
+        />
+        <FilterChips filters={filters} counts={counts.data} onChange={setFilters} />
+      </View>
       <LegendList
         data={sales.isPending || sales.isError ? [] : visible}
         keyExtractor={(sale) => sale.id}
@@ -52,24 +68,6 @@ export function SalesScreen() {
         keyboardDismissMode="on-drag"
         style={styles.list}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <MainPageHeader title={t.nav.tabs.sales} />
-            <View style={styles.shortcuts}>
-              <Link href="/sales/select-customer" asChild>
-                <Shortcut icon="local_atm" label={text.newSale} />
-              </Link>
-            </View>
-            <SearchInput
-              onSearch={setSearch}
-              placeholder={text.search}
-              accessibilityLabel={text.search}
-              returnKeyType="search"
-              trailing={<Icon name="search" size="xs" color="contrast" />}
-            />
-            <FilterChips filters={filters} counts={counts.data} onChange={setFilters} />
-          </View>
-        }
         renderItem={({ item }) => <SaleCard sale={item} t={t} />}
         ListEmptyComponent={
           sales.isPending ? (
@@ -150,6 +148,7 @@ const styles = themed((theme) =>
     },
     header: {
       gap: theme.spacing.md,
+      paddingHorizontal: theme.spacing.md,
       paddingBottom: theme.spacing.sm,
     },
     shortcuts: {

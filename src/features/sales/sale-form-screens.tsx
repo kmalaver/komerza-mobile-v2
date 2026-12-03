@@ -52,7 +52,13 @@ export function EditSaleScreen({ id }: { id: string }) {
       <Message
         icon="warning"
         title={t.sales.list.loadError}
-        action={{ label: t.sales.list.retry, onPress: () => void sale.refetch() }}
+        action={{
+          label: t.sales.list.retry,
+          onPress: () => {
+            void unit.refetch();
+            void sale.refetch();
+          },
+        }}
       />
     );
   }

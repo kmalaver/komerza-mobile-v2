@@ -139,17 +139,18 @@ function PayForm({ data }: { data: PaymentSale }) {
       return;
     }
     setSubmitting(true);
-    try {
-      const located = await location.acquire();
-      if (!located.proceed) {
-        haptics.warning();
-        return;
-      }
-      geo.current = located.geo;
-      await save();
-    } finally {
-      setSubmitting(false);
+    // .finally, not try/finally: the React Compiler can't compile a try without catch.
+    await submit().finally(() => setSubmitting(false));
+  }
+
+  async function submit() {
+    const located = await location.acquire();
+    if (!located.proceed) {
+      haptics.warning();
+      return;
     }
+    geo.current = located.geo;
+    await save();
   }
 
   return (
@@ -269,21 +270,22 @@ function ApprovalSection({
   saleId: string;
 }) {
   const text = useT().collections.pay;
-  const [mode, installments, otherAmount, key] = useWatch({ control, name: ["mode", "installments", "otherAmount", "approvalKey"] });
+  const [mode, installments, otherAmount] = useWatch({ control, name: ["mode", "installments", "otherAmount"] });
   const { errors } = useFormState({ control });
   const { mutateAsync: requestApproval, isPending } = useRequestApproval();
   const { amount, count } = paymentFigures({ mode, installments, otherAmount }, loan);
   const required = needsApproval(count, loan.limit);
   const requested = loan.approvals.some((a) => a.status === "pending" && Math.abs(a.amount - amount) <= APPROVAL_LOOKUP_TOLERANCE);
   const approved = loan.approvals.find(
-    (a) => a.status === "approved" && a.code !== null && Math.abs(a.amount - amount) <= APPROVAL_USE_TOLERANCE,
+    (a) => a.status === "approved" && a.code !== null && Math.abs(a.amount - amount) <= APPROVAL_LOOKUP_TOLERANCE,
   );
   const approvedCode = approved?.code ?? null;
 
-  // The office's answer arrives from the database; fill the field once, when it's empty.
+  // COLL-41: the office's answer arrives from the database. Whenever the amount or the answer changes, the field
+  // takes the approved code for this amount, or is cleared when there's none (a code for another amount won't do).
   useEffect(() => {
-    if (required && approvedCode !== null && key === "") setValue("approvalKey", approvedCode);
-  }, [required, approvedCode, key, setValue]);
+    if (required) setValue("approvalKey", approvedCode ?? "");
+  }, [required, amount, approvedCode, setValue]);
 
   if (!required) return null;
   const wrong = errors.approvalKey !== undefined;
