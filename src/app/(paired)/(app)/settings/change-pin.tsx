@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { ChangePasswordScreen } from "@/features/settings/change-password-screen";
 
-export default function ChangePinScreen() {
-  return <PlaceholderScreen title="Change PIN" />;
-}
+export default ChangePasswordScreen;

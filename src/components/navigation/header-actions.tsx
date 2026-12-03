@@ -1,3 +1,4 @@
+import { Link } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { IconButton } from "@/components/ui/icon-button";
@@ -10,9 +11,11 @@ export function HeaderActions() {
 
   return (
     <View style={styles.actions}>
-      {/* TODO: notifications and profile screens. */}
+      {/* TODO: notifications screen. */}
       <IconButton icon="notifications" accessibilityLabel={titles.notifications} />
-      <IconButton icon="account_circle" accessibilityLabel={titles.profile} />
+      <Link href="/settings/profile" asChild>
+        <IconButton icon="account_circle" accessibilityLabel={titles.profile} />
+      </Link>
     </View>
   );
 }

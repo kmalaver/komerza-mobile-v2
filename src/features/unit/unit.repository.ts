@@ -14,6 +14,7 @@ export const unitRepository: UnitRepository = {
     const [row] = await db
       .select({
         unitNumber: units.unit_number,
+        name: units.name,
         loanLimit: units.sales_limit,
         dailyExpenseLimit: units.daily_spending_amount_limit,
         dailyExpenseCountLimit: units.daily_spending_quantity_limit,

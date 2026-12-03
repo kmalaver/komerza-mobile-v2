@@ -29,8 +29,10 @@ export default {
     approvals: "Pendientes de aprobación",
     closeCash: "Cerrar caja",
     profile: "Mi perfil",
-    changePin: "Cambiar PIN",
+    changePin: "Cambiar contraseña",
     preferences: "Preferencias",
+    help: "Ayuda",
+    about: "Acerca de",
     notifications: "Notificaciones",
   },
 };

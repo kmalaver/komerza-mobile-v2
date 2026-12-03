@@ -10,6 +10,7 @@ import { UnitDetailsCard } from "./unit-details-card";
 let mockUnit: Unit | null = null;
 let mockCashNumber: number | null = null;
 
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 // The card only reads; keep the API client and the native DB out of the test.
 jest.mock("@/features/cash/cash.service", () => ({ cashService: {} }));
 jest.mock("@/features/cash/pending-changes", () => ({}));
@@ -35,7 +36,7 @@ const t = getT().access.unit;
 
 describe("UnitDetailsCard", () => {
   it("starts open and folds on press", async () => {
-    mockUnit = { unitNumber: "u-5002", loanLimit: 1_000_000, dailyExpenseLimit: null, dailyExpenseCountLimit: null };
+    mockUnit = { unitNumber: "u-5002", name: null, loanLimit: 1_000_000, dailyExpenseLimit: null, dailyExpenseCountLimit: null };
     mockCashNumber = 15141234;
     const user = userEvent.setup();
     await render(<UnitDetailsCard />, { wrapper: QueryWrapper });

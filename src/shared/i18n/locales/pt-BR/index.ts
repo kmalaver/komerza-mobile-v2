@@ -5,6 +5,7 @@ import type collections from "./collections";
 import type common from "./common";
 import type customers from "./customers";
 import type geolocation from "./geolocation";
+import type home from "./home";
 import type nav from "./nav";
 import type operations from "./operations";
 import type pairing from "./pairing";
@@ -31,6 +32,9 @@ const ptBR = {
   },
   get geolocation(): typeof geolocation {
     return require("./geolocation").default;
+  },
+  get home(): typeof home {
+    return require("./home").default;
   },
   get nav(): typeof nav {
     return require("./nav").default;

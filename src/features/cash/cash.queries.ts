@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
 
 import { queryClient } from "@/shared/query-client";
 
@@ -10,6 +11,9 @@ export const cashKeys = {
   all: ["cash"] as const,
   current: () => [...cashKeys.all, "current"] as const,
   canAutoOpen: () => [...cashKeys.all, "can-auto-open"] as const,
+  summary: () => [...cashKeys.all, "summary"] as const,
+  closeCheck: () => [...cashKeys.all, "close-check"] as const,
+  closeSummary: () => [...cashKeys.all, "close-summary"] as const,
 };
 
 export const cashQueries = {
@@ -24,6 +28,36 @@ export const cashQueries = {
       queryKey: cashKeys.canAutoOpen(),
       queryFn: () => cashRepository.canAutoOpen(),
       meta: { tables: ["units"] },
+    }),
+  summary: () =>
+    queryOptions({
+      queryKey: cashKeys.summary(),
+      queryFn: () => cashRepository.getSummary(),
+      meta: { tables: ["unit_cash", "unit_cash_movements", "sale_payments", "cash_snapshots"] },
+    }),
+  closeCheck: () =>
+    queryOptions({
+      queryKey: cashKeys.closeCheck(),
+      queryFn: () => cashRepository.getCloseCheck(),
+      meta: { tables: ["unit_cash", "cash_snapshots", "sale_payments", "unit_cash_movements", "sale_unpayments", "pre_movements", "presales"] },
+    }),
+  closeSummary: () =>
+    queryOptions({
+      queryKey: cashKeys.closeSummary(),
+      queryFn: () => cashRepository.getCloseSummary(),
+      meta: {
+        tables: [
+          "unit_cash",
+          "cash_snapshots",
+          "sales",
+          "sale_payments",
+          "sale_unpayments",
+          "unit_cash_movements",
+          "movement_types",
+          "pre_movements",
+          "presales",
+        ],
+      },
     }),
 };
 
@@ -41,6 +75,24 @@ export function useCurrentCash() {
  */
 export function fetchCurrentCash() {
   return queryClient.fetchQuery({ ...cashQueries.current(), staleTime: 0 });
+}
+
+/** Amounts of the open cash (Home's cash card). */
+export function useCashSummary() {
+  const isFocused = useIsFocused();
+  return useQuery({ ...cashQueries.summary(), subscribed: isFocused });
+}
+
+/** Visits and pending reviews: blockers for closing, and Home's pending-approvals badge. */
+export function useCashCloseCheck() {
+  const isFocused = useIsFocused();
+  return useQuery({ ...cashQueries.closeCheck(), subscribed: isFocused });
+}
+
+/** The close-cash screen's figures. */
+export function useCashCloseSummary() {
+  const isFocused = useIsFocused();
+  return useQuery({ ...cashQueries.closeSummary(), subscribed: isFocused });
 }
 
 export function useCanAutoOpenCash() {

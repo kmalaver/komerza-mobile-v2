@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { themed } from "@/shared/theme";
 
 import { Icon, type IconName } from "./icon";
+import { CountBadge } from "./tag";
 import { Text } from "./text";
 
 export type ShortcutProps = {
@@ -11,10 +12,12 @@ export type ShortcutProps = {
   /** Optional so it can sit in `<Link asChild>`, which supplies it. */
   onPress?: () => void;
   accessibilityHint?: string;
+  /** Count in the top corner (e.g. pending approvals); hidden at 0. */
+  badge?: number;
 };
 
 /** Square action tile with an icon over a label (Figma "app-shortcut"). Lay them out in a row with `flex: 1`. */
-export function Shortcut({ icon, label, onPress, accessibilityHint }: ShortcutProps) {
+export function Shortcut({ icon, label, onPress, accessibilityHint, badge = 0 }: ShortcutProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -24,9 +27,14 @@ export function Shortcut({ icon, label, onPress, accessibilityHint }: ShortcutPr
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       <Icon name={icon} size="md" color="contrast" />
-      <Text variant="bodyMedium" weight="semibold" color="headings" numberOfLines={1}>
+      <Text variant="bodyMedium" weight="semibold" color="headings" align="center" numberOfLines={2}>
         {label}
       </Text>
+      {badge > 0 && (
+        <View style={styles.badge}>
+          <CountBadge count={badge} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -46,6 +54,11 @@ const styles = themed((theme) =>
     },
     pressed: {
       backgroundColor: theme.colors.state.hover,
+    },
+    badge: {
+      position: "absolute",
+      top: theme.spacing.sm,
+      right: theme.spacing.sm,
     },
   }),
 );

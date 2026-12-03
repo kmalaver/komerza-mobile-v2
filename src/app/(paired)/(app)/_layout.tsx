@@ -55,14 +55,7 @@ export default function AppLayout() {
           options={{ title: titles.editMovement }}
         />
         <Stack.Screen name="approvals" options={{ title: titles.approvals }} />
-        <Stack.Screen
-          name="cash/close"
-          options={{
-            title: titles.closeCash,
-            presentation: "formSheet",
-            sheetGrabberVisible: true,
-          }}
-        />
+        <Stack.Screen name="cash/close" options={{ title: titles.closeCash }} />
         <Stack.Screen
           name="settings/profile"
           options={{ title: titles.profile }}
@@ -75,6 +68,8 @@ export default function AppLayout() {
           name="settings/preferences"
           options={{ title: titles.preferences }}
         />
+        <Stack.Screen name="settings/help" options={{ title: titles.help }} />
+        <Stack.Screen name="settings/about" options={{ title: titles.about }} />
       </Stack>
       <ToastHost />
       <LocationBlockedDialog />

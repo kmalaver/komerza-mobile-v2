@@ -31,8 +31,10 @@ export default {
     approvals: "Aguardando aprovação",
     closeCash: "Fechar caixa",
     profile: "Meu perfil",
-    changePin: "Alterar PIN",
+    changePin: "Alterar senha",
     preferences: "Preferências",
+    help: "Ajuda",
+    about: "Sobre",
     notifications: "Notificações",
   },
 } satisfies typeof es;

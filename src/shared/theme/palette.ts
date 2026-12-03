@@ -49,6 +49,10 @@ export const palette = {
     600: "#f8a108",
     700: "#dc7903",
   },
+  /** Only the cash chart legend (Figma raw #6C3FAC, no variable). */
+  purple: {
+    700: "#6c3fac",
+  },
   red: {
     50: "#fee5e6",
     100: "#fdced4",

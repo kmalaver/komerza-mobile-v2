@@ -7,14 +7,16 @@ import { Text } from "./text";
 export type AvatarProps = {
   /** Full name; the avatar shows its initials and announces it. */
   name: string;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 };
 
 /** Initials in a mint circle (Figma "avatar"). */
 export function Avatar({ name, size = "sm" }: AvatarProps) {
   return (
     <View style={[styles.avatar, sizeStyles[size]]} accessible role="img" accessibilityLabel={name}>
-      <Text variant="bodySmall">{initials(name)}</Text>
+      <Text variant={size === "lg" ? "h3" : "bodySmall"} color="default">
+        {initials(name)}
+      </Text>
     </View>
   );
 }
@@ -42,5 +44,6 @@ const sizeStyles = themed((theme) =>
   StyleSheet.create({
     sm: { width: theme.sizes.avatar.sm, height: theme.sizes.avatar.sm },
     md: { width: theme.sizes.avatar.md, height: theme.sizes.avatar.md },
+    lg: { width: theme.sizes.avatar.lg, height: theme.sizes.avatar.lg },
   }),
 );

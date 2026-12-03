@@ -36,6 +36,8 @@ export const colors = {
     inverse: palette.darkGreen[900],
     blue: palette.blue[100],
     success: palette.lightGreen[100],
+    /** Gray pill with white text (Home's unit tag, Figma Primitive/gray/400). */
+    muted: palette.gray[400],
     /** Toasts and tooltips. */
     darkGray: `${palette.gray[800]}f5`,
     /** Translucent fill over content (Figma "glass thin"). */
@@ -88,6 +90,14 @@ export const colors = {
     errorSubtle: palette.red[50],
     info: palette.blue[200],
     infoSubtle: palette.blue[100],
+  },
+  /** Series of the cash card's legend and donut (Figma "Grafica"). */
+  chart: {
+    currentCash: palette.yellow[400],
+    initialCash: palette.purple[700],
+    collected: palette.blue[400],
+    expected: palette.blue[600],
+    track: palette.gray[100],
   },
   transparent: palette.transparent,
 } as const;

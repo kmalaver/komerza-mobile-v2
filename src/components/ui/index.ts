@@ -3,6 +3,7 @@ export { ActionBar, ActionBarLink, ActionBarSteps, ActionBarSummary, type Action
 export { Avatar, type AvatarProps } from "./avatar";
 export { Button, type ButtonProps, type ButtonVariant } from "./button";
 export { Card, type CardProps } from "./card";
+export { CardMenu, type CardMenuProps } from "./card-menu";
 export { Chip, type ChipProps } from "./chip";
 export { confirm, ConfirmDialog, Dialog, type ConfirmOptions, type DialogProps } from "./dialog";
 export { DataRow, type DataRowProps } from "./data-row";
@@ -15,6 +16,7 @@ export { IconState, type IconStateProps, type IconStateTone } from "./icon-state
 export { Input, type InputProps } from "./input";
 export { Logo, type LogoProps } from "./logo";
 export { MovementCard, type MovementCardProps } from "./movement-card";
+export { MovementRow, type MovementRowProps, type MovementRowTone } from "./movement-row";
 export { PasswordInput, type PasswordInputProps } from "./password-input";
 export { PhotoInput, type PhotoInputProps } from "./photo-input";
 export { PhotoStrip, type PhotoStripProps } from "./photo-strip";

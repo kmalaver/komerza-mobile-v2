@@ -32,6 +32,8 @@ export const sizes = {
   avatar: {
     sm: 32,
     md: 40,
+    /** Profile header. */
+    lg: 80,
   },
   /** Rows of pickers and option lists. */
   listRow: 48,

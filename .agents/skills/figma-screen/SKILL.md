@@ -86,7 +86,10 @@ A Figma value with **no variable** (raw hex or px): use the closest existing tok
 | filter chips (no Figma component) | `Chip` |
 | `selection-button` / `button-group` (exclusive choices in a row) | `SelectionButtons` |
 | `icon-state` | `IconState` `tone="success" \| "error" \| "neutral"` |
-| `app-shortcut` | `Shortcut` (icon over label; lay out in a row) |
+| `app-shortcut` | `Shortcut` (icon over label; lay out in a row; `badge` for the count bubble) |
+| `movement` (compact activity line, Home) | `MovementRow` (icon, title, subtitle, amount tinted by `tone`, date) |
+| `Card menu` | `CardMenu` (outlined row: icon, label, chevron; sits in `<Link asChild>`) |
+| `Grafica` (cash-close card with donut) | `CashSummaryCard` in `src/features/cash/` (bound to the cash summary) |
 | `tabs` (underlined, scrollable) | `Tabs` |
 | `data-text` | `DataText` (label over value, or custom children) |
 | `app-stepper` / `app-stepepr` (bottom action bar) | `ActionBar` `tone="inverse" \| "light"`, with `ActionBarSummary`, `ActionBarSteps` ("Paso 1 de 2" + step bars) and `ActionBarLink` |
@@ -95,7 +98,7 @@ A Figma value with **no variable** (raw hex or px): use the closest existing tok
 | empty states | `EmptyState` (icon, title, message, optional action) |
 | `photos` + "Adjuntar foto" (+ `float-menu` Fototeca/Cámara) | `PhotoInput` / `FormPhotoInput` (the menu is a `Sheet`); read-only thumbnails: `PhotoStrip` (tap → full-screen `PhotoViewer`) |
 
-**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `Grafica` (cash-close card with donut progress), `app-overview-data`, `option-card` / `Card menu`, `float-menu` (anchored menu; `@expo/ui` has no universal one yet, a `Sheet` stands in), `colors` (segmented bar), Accordion, Checkbox, Switch, Tooltip.
+**Not implemented yet** (build them when a screen first needs one, as a shared component in `src/components/ui/` following the Figma component of the same name, then add it to this table and to the barrel `src/components/ui/index.ts`): `app-overview-data`, `option-card`, `float-menu` (anchored menu; `@expo/ui` has no universal one yet, a `Sheet` stands in), `colors` (segmented bar), Accordion, Checkbox, Switch, Tooltip.
 
 A component is **shared** (`src/components/ui/`) when Figma defines it as a component or it appears on more than one screen; otherwise it stays in the feature folder (`src/features/<feature>/`). Variants become props named after the Figma properties (`Style=` → `variant`, `Size=` → `size`, `State=` is internal state, not a prop).
 
