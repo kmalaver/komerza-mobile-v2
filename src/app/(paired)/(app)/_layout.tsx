@@ -5,11 +5,21 @@ import { ToastHost } from "@/components/ui/toast";
 import { LocationBlockedDialog } from "@/features/geolocation/location-blocked-dialog";
 import { useGeoPolicyRefresh } from "@/features/geolocation/use-operation-location";
 import { LockOverlay } from "@/features/lock/lock-overlay";
+import { PushPermissionRequest } from "@/features/notifications/push-starter";
 import { useT } from "@/shared/i18n";
 
 const SCREEN_OPTIONS = {
   header: AppHeader,
 } as const;
+
+/**
+ * The tabs sit below any screen opened straight from outside (a deep link,
+ * or `withAnchor` navigation like a tapped notification after unlock), so
+ * back returns to them instead of leaving the app.
+ */
+export const unstable_settings = {
+  anchor: "(tabs)",
+};
 
 /**
  * Tabs plus every screen pushed on top of them, the toasts, the location
@@ -70,10 +80,12 @@ export default function AppLayout() {
         />
         <Stack.Screen name="settings/help" options={{ title: titles.help }} />
         <Stack.Screen name="settings/about" options={{ title: titles.about }} />
+        <Stack.Screen name="notifications" options={{ title: titles.notifications }} />
       </Stack>
       <ToastHost />
       <LocationBlockedDialog />
       <LockOverlay />
+      <PushPermissionRequest />
     </>
   );
 }

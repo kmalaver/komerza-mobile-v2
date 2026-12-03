@@ -6,6 +6,7 @@ import type customers from "./customers";
 import type geolocation from "./geolocation";
 import type home from "./home";
 import type nav from "./nav";
+import type notifications from "./notifications";
 import type operations from "./operations";
 import type pairing from "./pairing";
 import type sales from "./sales";
@@ -43,6 +44,9 @@ const es = {
   },
   get nav(): typeof nav {
     return require("./nav").default;
+  },
+  get notifications(): typeof notifications {
+    return require("./notifications").default;
   },
   get operations(): typeof operations {
     return require("./operations").default;

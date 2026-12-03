@@ -25,7 +25,8 @@ export default function UnlockScreen() {
     const cash = await fetchCurrentCash();
     unlock();
     // Without an open cash the guard keeps this screen and the dialog shows.
-    if (cash) router.replace(takePendingHref() ?? "/");
+    // withAnchor: a pending screen (e.g. a tapped notification) opens over the tabs.
+    if (cash) router.replace(takePendingHref() ?? "/", { withAnchor: true });
   };
 
   // Opened on the server: the cash row arrives with its data in one sync

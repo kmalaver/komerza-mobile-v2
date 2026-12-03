@@ -298,9 +298,20 @@ Figma: page "Login - Home - alertas - Perfil", section `login-home-alertas`: hom
 | Activity lines | Icon, title, customer, amount, date | Last 5 of loans, payments, missed payments and cash movements (HOME-31..36) | Legacy content in Figma's "movement" row (`MovementRow`). Expense and withdrawal use the info tint, as in legacy (Figma draws an expense in red). No tap action, as in legacy. |
 | Pull-to-refresh | — | 2 s refresh (HOME-29) | Not needed: the queries refresh when their tables change. |
 
-### Notifications
+### Notifications (`notifications`), spec `notifications.md`
 
-Not built yet (product decision): needs OneSignal and the inbox API (`notifications.md`). The bell stays inert.
+Figma: `4860:20854`.
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Layout | "Sin leer (N)" cards, then "Anteriores" rows | One list, unread highlighted with a dot (NOTIF-32) | Figma's two sections. |
+| Icon | Per kind: rejected (red x), approved (green), device (blue phone), cash (register) | Bell for all | The office's verdict from `data.approved` (check / x); a bell for kinds without one (cash opened, device paired: the server sends no type for them). |
+| Push tap | — | Opens the inbox, marks it read (NOTIF-24/25) | Same (product decision); after the password when locked (`pendingHref`). |
+| Item tap | — | Loan / application / expense requests (NOTIF-35..38) | Same routes (`/sales/[id]`, `/presales/[id]`, `/approvals`). |
+| Loading / error | — | None; cached list shown, errors silent | Same; empty state "No tienes notificaciones" with a hint. |
+| OneSignal start | — | At app start, permission on every launch (NOTIF-01/02) | Deferred: the SDK is loaded with a dynamic import and initialized in the first idle moment after the pairing token is read (paired or not); permission asked when entering the app. Android only for now (no iOS NSE / app group). |
+| Approval code from the push | — | Autofilled on the payment screen (NOTIF-41) | Not needed: the code arrives by sync (`payment_approvals.code`). |
+| Bell on Más | — | Hidden; version shown instead (NOTIF-31) | Shown, like every tab (version is in Acerca de). |
 
 ### Profile (`settings/profile`), spec `profile-settings.md`
 

@@ -39,6 +39,7 @@ Opening screens:
 - **Full lock** (`isUnlocked = false`): cold start or explicit "Lock"; resets navigation.
 - **Soft lock** (`needsReauth`): set after returning from `background` past `LOCK_GRACE_MS`; shows `LockOverlay`, keeps navigation and forms. Don't use `lock()` for it.
 - Operations that record where they happen (loans, applications, payments, missed payments) call `useOperationLocation(kind).acquire()` right before the local write and pass the result to the repository, which writes `geo_events` in the same transaction (`insertGeoEvent`). Show `<LocationChip mode={location.mode} />` on the form.
+- Push notifications: OneSignal (Android only for now), started by `PushStarter` (`src/features/notifications/push-starter.tsx`) in the first idle moment after startup, with the SDK loaded by dynamic import. Keep it off the startup path; anything that needs it awaits `startPush()`. The inbox lives in `src/features/notifications/` (server list over an MMKV copy, device-only read status).
 - Wrap anything that leaves the app and returns (camera/pickers, ID-verification SDK, share sheets, browser/maps/dialer/WhatsApp, permission prompts) in `withLockSuspended(() => ...)`. Not for ordinary in-app work.
 
 ## Data layer

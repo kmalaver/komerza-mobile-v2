@@ -1,5 +1,6 @@
 import { SplashScreenController } from "@/components/splash/splash-screen-controller";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { PushStarter } from "@/features/notifications/push-starter";
 import { selectIsPaired, usePairing } from "@/features/pairing/pairing-store";
 import { queryClient } from "@/shared/query-client";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <RootNavigator />
         <ConfirmDialog />
+        <PushStarter />
         {/* Last, so the splash overlay covers the navigator until it fades out. */}
         <SplashScreenController />
       </KeyboardProvider>

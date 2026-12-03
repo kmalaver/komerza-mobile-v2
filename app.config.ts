@@ -36,6 +36,9 @@ if (!(variant in variants)) {
 }
 const v = variants[variant];
 
+// Same OneSignal app for every variant, as in v1 (staging and production shared it).
+const oneSignalAppId = "4ab4b776-88f8-478b-a6a9-4c097f32ca89";
+
 // Local backend: put API_URL=http://localhost:8080 in .env.local (gitignored)
 // and run `adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8085 tcp:8085`.
 // Development only, so a stray env var can't leak into a release build.
@@ -65,12 +68,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: v.id,
     versionCode: toVersionCode(pkg.version),
   },
-  plugins: [...(config.plugins ?? []), "./plugins/with-android-release-signing.js"],
+  plugins: [
+    // OneSignal's plugin must come first. Android only for now (iOS has no NSE/app group set up).
+    ["onesignal-expo-plugin", { mode: variant === "development" ? "development" : "production" }],
+    ...(config.plugins ?? []),
+    "./plugins/with-android-release-signing.js",
+  ],
   extra: {
     ...config.extra,
     variant,
     apiUrl,
     // Public base URL of uploaded files: `${mediaUrl}/${file_path}`.
     mediaUrl: v.mediaUrl,
+    oneSignalAppId,
   },
 });
