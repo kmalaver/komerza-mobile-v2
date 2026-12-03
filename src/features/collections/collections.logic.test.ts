@@ -1,4 +1,4 @@
-import { activeFilterCount, DEFAULT_COLLECTION_FILTERS, isDefaultCollectionFilters, toggle } from "./collections.logic";
+import { DEFAULT_COLLECTION_FILTERS, isDefaultCollectionFilters, toggle } from "./collections.logic";
 
 describe("collection filters", () => {
   it("opens on pending only (COLL-11)", () => {
@@ -11,11 +11,6 @@ describe("collection filters", () => {
     expect(isDefaultCollectionFilters({ ...DEFAULT_COLLECTION_FILTERS, unscheduled: true })).toBe(false);
     expect(isDefaultCollectionFilters({ ...DEFAULT_COLLECTION_FILTERS, statuses: ["paid"] })).toBe(false);
     expect(isDefaultCollectionFilters({ ...DEFAULT_COLLECTION_FILTERS, statuses: [] })).toBe(false);
-  });
-
-  it("counts every picked option", () => {
-    expect(activeFilterCount({ statuses: ["pending", "paid"], frequencies: ["weekly"], unscheduled: true })).toBe(4);
-    expect(activeFilterCount({ statuses: [], frequencies: [], unscheduled: false })).toBe(0);
   });
 
   it("toggles membership (COLL-15)", () => {

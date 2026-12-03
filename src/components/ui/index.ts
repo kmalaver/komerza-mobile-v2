@@ -3,7 +3,6 @@ export { ActionBar, ActionBarLink, ActionBarSteps, ActionBarSummary, type Action
 export { Avatar, type AvatarProps } from "./avatar";
 export { Button, type ButtonProps, type ButtonVariant } from "./button";
 export { Card, type CardProps } from "./card";
-export { Checkbox, type CheckboxProps } from "./checkbox";
 export { Chip, type ChipProps } from "./chip";
 export { confirm, ConfirmDialog, Dialog, type ConfirmOptions, type DialogProps } from "./dialog";
 export { DataRow, type DataRowProps } from "./data-row";
@@ -24,6 +23,7 @@ export { ProgressBar, type ProgressBarProps } from "./progress-bar";
 export { Radio, type RadioProps } from "./radio";
 export { Screen, type ScreenProps } from "./screen";
 export { SellCard, SellCardHeader, type SellCardHeaderProps, type SellCardProps } from "./sell-card";
+export { SelectionButtons, type SelectionButtonsProps } from "./selection-buttons";
 export { Shortcut, type ShortcutProps } from "./shortcut";
 export { SearchInput, type SearchInputProps } from "./search-input";
 export { StepperInput, type StepperInputProps } from "./stepper-input";

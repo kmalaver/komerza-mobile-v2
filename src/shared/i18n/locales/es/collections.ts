@@ -6,15 +6,16 @@ export default {
     noResults: "Ningún crédito coincide con la búsqueda o los filtros.",
     loadError: "No se pudieron cargar los recaudos.",
     retry: "Reintentar",
-    filters: "Filtros",
-    filtersActive: (count: number) => `Filtros, ${count} activos`,
   },
   filters: {
-    title: "Filtros",
-    status: "Estado de pago",
-    frequency: "Frecuencia de pago",
     unscheduled: "No programados",
-    apply: "Filtrar",
+  },
+  /** The filter chips, by code: CollectionStatus. */
+  statusFilters: {
+    pending: "Pendientes",
+    paid: "Pagos",
+    unpaid: "No pagos",
+    cancelled: "Canceladas",
   },
   /** By code: CollectionStatus. */
   status: {
@@ -24,6 +25,7 @@ export default {
     cancelled: "Cancelado",
   },
   card: {
+    loanId: (id: string) => `ID crédito ${id}`,
     customerId: (code: string) => `ID cliente ${code}`,
     installmentValue: "Valor de cuota",
     pendingInstallments: "Cuotas pendientes",
@@ -39,16 +41,19 @@ export default {
   pay: {
     discardTitle: "¿Descartar el pago?",
     document: "Número de documento",
+    created: "Fecha del crédito",
+    settled: "Este crédito ya está saldado.",
     lateInstallments: "Cuotas en mora",
     totalBalance: "Saldo total",
     type: "Tipo de pago",
     modes: { quote: "Cuota", other: "Otro valor", total: "Total" },
+    details: "Detalles del pago",
     amountToPay: "Valor a pagar",
     installments: "Número de cuotas",
     fewerInstallments: "Menos cuotas",
     moreInstallments: "Más cuotas",
     method: "Método de pago",
-    methods: { cash: "Efectivo", electronic: "Transferencia" },
+    methods: { cash: "Efectivo", electronic: "Electrónico" },
     photos: "Adjuntar imagen",
     key: "Llave de aprobación",
     keyPlaceholder: "Ingresa la llave",

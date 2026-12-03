@@ -493,11 +493,19 @@ describe("requestApproval (COLL-40)", () => {
   });
   const requests = () => testDb.select().from(paymentApprovals);
 
-  it("asks the office with no code of its own", async () => {
+  it("asks the office, with a 4-digit code (the server's column is NOT NULL)", async () => {
     await repo.requestApproval({ saleId: "s1", count: 4, amount: 400 });
     const [request] = await requests();
     expect(request).toMatchObject({ sale_id: "s1", cash_id: CASH, status: "pending", count: 4, amount: 400 });
-    expect(request.code).toBeNull();
+    expect(request.code).toMatch(/^\d{4}$/);
+  });
+
+  it("sends only the columns the server takes on that insert, and every NOT NULL one", async () => {
+    await repo.requestApproval({ saleId: "s1", count: 4, amount: 400 });
+    const [request] = await requests();
+    const sent = Object.entries(request).filter(([, value]) => value !== null && value !== undefined).map(([key]) => key).sort();
+    // komerza-api upload_v2_tables.go writePaymentApprovals PUT (+ `id`); `code` is NOT NULL in the table.
+    expect(sent).toEqual(["amount", "cash_id", "code", "count", "created_at", "id", "sale_id", "status", "updated_at"]);
   });
 
   it("doesn't ask twice for about the same amount, but does for another", async () => {

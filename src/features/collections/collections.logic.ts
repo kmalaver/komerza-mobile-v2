@@ -7,17 +7,12 @@ export function isDefaultCollectionFilters({ statuses, frequencies, unscheduled 
   return statuses.length === 1 && statuses[0] === "pending" && frequencies.length === 0 && !unscheduled;
 }
 
-/** How many groups of the sheet are filtering, for the filter button's badge. */
-export function activeFilterCount({ statuses, frequencies, unscheduled }: CollectionFilters): number {
-  return statuses.length + frequencies.length + (unscheduled ? 1 : 0);
-}
-
 /** COLL-15: toggles `value`'s membership, keeping the list's order stable. */
 export function toggle<T>(values: readonly T[], value: T): T[] {
   return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 }
 
-export const PAYMENT_MODES = ["quote", "other", "total"] as const;
+export const PAYMENT_MODES = ["quote", "total", "other"] as const;
 /** COLL-28..31: one or more installments, a free amount, or everything allowed. */
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 export const PAYMENT_METHODS = ["cash", "electronic"] as const;

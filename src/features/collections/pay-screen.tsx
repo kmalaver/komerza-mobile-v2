@@ -11,7 +11,7 @@ import { FormScreen } from "@/components/form/form-screen";
 import { FormStepperInput } from "@/components/form/form-stepper-input";
 import { useDiscardGuard } from "@/components/form/use-discard-guard";
 import { useFormSubmit } from "@/components/form/use-form-submit";
-import { ActionBar, ActionBarLink, Alert, Button, Card, Chip, EmptyState, showToast, Text } from "@/components/ui";
+import { ActionBar, ActionBarLink, Alert, Button, Card, EmptyState, SelectionButtons, showToast, Text } from "@/components/ui";
 import type { GeoRecord } from "@/features/geolocation/geo.rules";
 import { LocationChip } from "@/features/geolocation/location-chip";
 import { useOperationLocation } from "@/features/geolocation/use-operation-location";
@@ -159,21 +159,25 @@ function PayForm({ data }: { data: PaymentSale }) {
     <View style={styles.screen}>
       <FormScreen control={control} errorTitle={text.saveFailed}>
         <LoanSummary sale={sale} />
+        {loan.allowed <= 0 && lock === null && <Alert lines={[text.settled]} />}
         {lock && <Alert tone="error" title={text.lockedTitle} lines={[lock === "renewed" ? t.collections.errors.renewed : t.collections.errors.pendingApplication]} />}
         <Text variant="h3" weight="bold">
           {text.type}
         </Text>
-        <ChoiceChips
+        <ChoiceButtons
           control={control}
           name="mode"
           options={PAYMENT_MODES.map((id) => ({ id, label: text.modes[id] }))}
           onChange={() => setValue("otherAmount", undefined)}
         />
+        <Text variant="h3" weight="bold">
+          {text.details}
+        </Text>
         <Card style={styles.fields}>
           <AmountFields control={control} loan={loan} />
           <View style={styles.field}>
             <Text variant="bodyMedium">{text.method}</Text>
-            <ChoiceChips control={control} name="method" options={PAYMENT_METHODS.map((id) => ({ id, label: text.methods[id] }))} />
+            <ChoiceButtons control={control} name="method" options={PAYMENT_METHODS.map((id) => ({ id, label: text.methods[id] }))} />
           </View>
           <FormPhotoInput control={control} name="photos" label={text.photos} max={MAX_PHOTOS} />
           <ApprovalSection control={control} setValue={setValue} loan={loan} saleId={sale.id} />
@@ -185,8 +189,8 @@ function PayForm({ data }: { data: PaymentSale }) {
   );
 }
 
-/** COLL-33/35: one of several fixed choices, as chips (Figma's segmented buttons). */
-function ChoiceChips<TName extends "mode" | "method">({
+/** COLL-33/35: one of several fixed choices (Figma's selection buttons). */
+function ChoiceButtons<TName extends "mode" | "method">({
   control,
   name,
   options,
@@ -201,20 +205,14 @@ function ChoiceChips<TName extends "mode" | "method">({
     field: { value, onChange: setValue },
   } = useController({ control, name });
   return (
-    <View style={styles.chips}>
-      {options.map((option) => (
-        <Chip
-          key={option.id}
-          label={option.label}
-          selected={value === option.id}
-          onSelectedChange={(on) => {
-            if (!on || value === option.id) return;
-            setValue(option.id);
-            onChange?.();
-          }}
-        />
-      ))}
-    </View>
+    <SelectionButtons
+      options={options}
+      value={value}
+      onValueChange={(next) => {
+        setValue(next);
+        onChange?.();
+      }}
+    />
   );
 }
 
@@ -258,9 +256,9 @@ function approvedFor(approvals: PaymentApproval[], amount: number, key: string) 
 }
 
 /**
- * COLL-38..42, as Figma shows it: past the unit's limit, a button asks the
- * office for a code; once asked the field appears and fills itself when the
- * office approves (the code arrives by sync).
+ * COLL-38..42: past the unit's limit the code field shows, with a button that
+ * asks the office for one; the field fills itself when the office approves
+ * (the code arrives by sync).
  */
 function ApprovalSection({
   control,
@@ -292,7 +290,6 @@ function ApprovalSection({
 
   if (!required) return null;
   const wrong = errors.approvalKey !== undefined;
-  const showField = requested || approvedCode !== null || key !== "";
 
   async function request() {
     try {
@@ -307,17 +304,16 @@ function ApprovalSection({
 
   return (
     <View style={styles.field}>
-      {showField && (
-        <FormInput
-          control={control}
-          name="approvalKey"
-          label={text.key}
-          placeholder={text.keyPlaceholder}
-          description={requested && approvedCode === null ? text.keyWaiting : undefined}
-          autoCapitalize="none"
-        />
-      )}
-      {(!showField || wrong) && (
+      {/* Legacy shows the field as soon as a code is needed. */}
+      <FormInput
+        control={control}
+        name="approvalKey"
+        label={text.key}
+        placeholder={text.keyPlaceholder}
+        description={requested && approvedCode === null ? text.keyWaiting : undefined}
+        autoCapitalize="none"
+      />
+      {((!requested && approvedCode === null) || wrong) && (
         <Button
           label={wrong ? text.requestNewKey : text.requestKey}
           variant="tertiary"
@@ -383,11 +379,6 @@ const styles = themed((theme) =>
       padding: theme.spacing.lg,
     },
     field: {
-      gap: theme.spacing.sm,
-    },
-    chips: {
-      flexDirection: "row",
-      flexWrap: "wrap",
       gap: theme.spacing.sm,
     },
   }),

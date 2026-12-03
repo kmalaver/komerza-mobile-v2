@@ -1,26 +1,26 @@
 import { LegendList } from "@legendapp/list/react-native";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MainPageHeader } from "@/components/navigation";
-import { EmptyState, Icon, IconButton, SearchInput } from "@/components/ui";
+import { Chip, EmptyState, Icon, SearchInput } from "@/components/ui";
+import { PAYMENT_FREQUENCIES } from "@/features/sales/sales.types";
 import { useT } from "@/shared/i18n";
 import { theme, themed } from "@/shared/theme";
 import { useRefresh } from "@/shared/use-refresh";
 
 import { CollectionCard } from "./collection-card";
-import { CollectionFiltersSheet } from "./collection-filters-sheet";
-import { activeFilterCount, DEFAULT_COLLECTION_FILTERS, isDefaultCollectionFilters } from "./collections.logic";
+import { DEFAULT_COLLECTION_FILTERS, isDefaultCollectionFilters, toggle } from "./collections.logic";
 import { useCollectionCounts, useCollections } from "./collections.queries";
-import type { CollectionFilters } from "./collections.types";
+import { COLLECTION_STATUSES, type CollectionCounts, type CollectionFilters } from "./collections.types";
 
 const CARD_HEIGHT = 420;
 const SAFE_EDGES = ["top", "left", "right"] as const;
 
 /**
  * Collections tab (Figma "Recaudos", COLL-01..24): the loans to visit in the
- * open cash, with search and a filters sheet. All local: works offline. The
+ * open cash, with search and filter chips. All local: works offline. The
  * list loads in pages; search and filters are DB conditions.
  */
 export function CollectionsScreen() {
@@ -29,13 +29,11 @@ export function CollectionsScreen() {
   // Only the debounced search lives here; what's typed stays in `SearchInput`, so typing doesn't re-render the list.
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<CollectionFilters>(DEFAULT_COLLECTION_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const collections = useCollections({ search, filters });
   const counts = useCollectionCounts(search, filters.unscheduled);
   const { refreshing, onRefresh } = useRefresh(collections.refetch);
 
   const visible = collections.data?.pages.flatMap((page) => page.items) ?? [];
-  const active = activeFilterCount(filters);
 
   return (
     <SafeAreaView style={styles.screen} edges={SAFE_EDGES}>
@@ -57,23 +55,14 @@ export function CollectionsScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <MainPageHeader title={t.nav.tabs.collections} />
-            <View style={styles.searchRow}>
-              <View style={styles.search}>
-                <SearchInput
-                  onSearch={setSearch}
-                  placeholder={text.search}
-                  accessibilityLabel={text.search}
-                  returnKeyType="search"
-                  trailing={<Icon name="search" size="xs" color="contrast" />}
-                />
-              </View>
-              <IconButton
-                icon="filter_alt"
-                variant={active > 0 && !isDefaultCollectionFilters(filters) ? "primary" : "outline"}
-                accessibilityLabel={active > 0 ? text.filtersActive(active) : text.filters}
-                onPress={() => setFiltersOpen(true)}
-              />
-            </View>
+            <SearchInput
+              onSearch={setSearch}
+              placeholder={text.search}
+              accessibilityLabel={text.search}
+              returnKeyType="search"
+              trailing={<Icon name="search" size="xs" color="contrast" />}
+            />
+            <FilterChips filters={filters} counts={counts.data} onChange={setFilters} />
           </View>
         }
         renderItem={({ item }) => <CollectionCard item={item} t={t} />}
@@ -92,14 +81,58 @@ export function CollectionsScreen() {
           collections.isFetchingNextPage ? <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} /> : null
         }
       />
-      <CollectionFiltersSheet
-        visible={filtersOpen}
-        filters={filters}
-        counts={counts.data}
-        onChange={setFilters}
-        onClose={() => setFiltersOpen(false)}
-      />
     </SafeAreaView>
+  );
+}
+
+/**
+ * COLL-13..19: status, frequency and "No programados" in one rail, a divider between groups. Within a
+ * group the picks add up (COLL-13), and each tap applies at once. Counts follow the search.
+ */
+function FilterChips({
+  filters,
+  counts,
+  onChange,
+}: {
+  filters: CollectionFilters;
+  counts: CollectionCounts | undefined;
+  onChange: (filters: CollectionFilters) => void;
+}) {
+  const t = useT();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.chips}
+    >
+      {COLLECTION_STATUSES.map((status) => (
+        <Chip
+          key={status}
+          label={t.collections.statusFilters[status]}
+          count={counts?.statuses[status]}
+          selected={filters.statuses.includes(status)}
+          onSelectedChange={() => onChange({ ...filters, statuses: toggle(filters.statuses, status) })}
+        />
+      ))}
+      <View style={styles.separator} />
+      {PAYMENT_FREQUENCIES.map((frequency) => (
+        <Chip
+          key={frequency}
+          label={t.common.frequency[frequency]}
+          count={counts?.frequencies[frequency]}
+          selected={filters.frequencies.includes(frequency)}
+          onSelectedChange={() => onChange({ ...filters, frequencies: toggle(filters.frequencies, frequency) })}
+        />
+      ))}
+      <View style={styles.separator} />
+      <Chip
+        label={t.collections.filters.unscheduled}
+        count={counts?.unscheduled}
+        selected={filters.unscheduled}
+        onSelectedChange={(unscheduled) => onChange({ ...filters, unscheduled })}
+      />
+    </ScrollView>
   );
 }
 
@@ -121,13 +154,14 @@ const styles = themed((theme) =>
       gap: theme.spacing.md,
       paddingBottom: theme.spacing.sm,
     },
-    searchRow: {
-      flexDirection: "row",
+    chips: {
       alignItems: "center",
       gap: theme.spacing.sm,
     },
-    search: {
-      flex: 1,
+    separator: {
+      alignSelf: "stretch",
+      width: theme.sizes.border.thin,
+      backgroundColor: theme.colors.border.default,
     },
     loading: {
       paddingVertical: theme.spacing.xl,

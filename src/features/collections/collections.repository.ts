@@ -3,10 +3,10 @@ import { uuidv7 } from "uuidv7";
 
 import { cashRepository } from "@/features/cash/cash.repository";
 import { geoCoordinates, insertGeoEvent } from "@/features/geolocation/geo-events";
-import { activityOf, customerIdsMatching, salesRepository, toListItem } from "@/features/sales/sales.repository";
-import { installmentValue, pendingInstallments, toFrequency } from "@/features/sales/sales.logic";
-import { PAYMENT_FREQUENCIES } from "@/features/sales/sales.types";
 import { dateInZone } from "@/features/sales/installments";
+import { installmentValue, pendingInstallments, toFrequency } from "@/features/sales/sales.logic";
+import { activityOf, customerIdsMatching, salesRepository, toListItem } from "@/features/sales/sales.repository";
+import { PAYMENT_FREQUENCIES } from "@/features/sales/sales.types";
 import { LocalWriteError } from "@/shared/data/local-write-error";
 import { db, type Tx } from "@/shared/db/database";
 import {
@@ -32,8 +32,8 @@ import {
   type CollectionCounts,
   type CollectionItem,
   type CollectionQuery,
-  type CollectionStatus,
   type CollectionsPage,
+  type CollectionStatus,
   type PaymentInput,
   type PaymentLock,
   type PaymentSale,
@@ -339,9 +339,12 @@ export const collectionsRepository: CollectionsRepository = {
       if (pending.some((request) => Math.abs((request.amount ?? 0) - amount) <= APPROVAL_LOOKUP_TOLERANCE)) return;
       await tx
         .insert(paymentApprovals)
-        // The office approves and sets the code; the server forces `pending` and takes no other columns (`is_used` is only ever patched).
-        .values({ id: uuidv7(), cash_id: cashId, sale_id: saleId, status: "pending", count, amount, created_at: now, updated_at: now });
+        // `code` is NOT NULL on the server, which makes it the same way at its own request endpoint: 4 digits. What
+        // guards the payment is the office's approval (the server forces `pending` and only the web approves), not the code.
+        .values({ id: uuidv7(), cash_id: cashId, sale_id: saleId, status: "pending", code: newApprovalCode(), count, amount, created_at: now, updated_at: now });
     });
+
+    console.log("create request approval")
   },
   async listUnpaymentReasons() {
     const rows = await db
@@ -451,4 +454,9 @@ async function paidInCashByLoan(cashId: string, saleIds: string[]): Promise<Map<
     .groupBy(salePayments.sale_id);
   for (const row of rows) if (row.saleId) out.set(row.saleId, Number(row.amount));
   return out;
+}
+
+/** 4 digits, leading zeros allowed, like the server's `FastRandString(CharsetNum, 4)`. */
+function newApprovalCode() {
+  return String(Math.floor(Math.random() * 10_000)).padStart(4, "0");
 }

@@ -14,8 +14,8 @@ export type SellCardHeaderProps = {
   /** e.g. "ID cliente 23456789". */
   subtitle?: string;
   tag?: TagProps;
-  /** A second tag stacked under `tag` (Recaudos: the frequency). */
-  secondaryTag?: TagProps;
+  /** More tags stacked under `tag` (Recaudos: the visit's status and the frequency). */
+  moreTags?: TagProps[];
   /** Initials before the name. */
   avatar?: boolean;
   /** Anything else before the name, e.g. an `IconState`. */
@@ -23,7 +23,7 @@ export type SellCardHeaderProps = {
 };
 
 /** Name, alias, id and status of a loan's customer (the header of Figma "sell-card" and the loan detail's client card). */
-export function SellCardHeader({ name, alias, subtitle, tag, secondaryTag, avatar = false, leading }: SellCardHeaderProps) {
+export function SellCardHeader({ name, alias, subtitle, tag, moreTags, avatar = false, leading }: SellCardHeaderProps) {
   return (
     <View style={styles.header}>
       {leading}
@@ -39,10 +39,14 @@ export function SellCardHeader({ name, alias, subtitle, tag, secondaryTag, avata
           </Text>
         )}
       </View>
-      {(tag !== undefined || secondaryTag !== undefined) && (
+      {(tag !== undefined || moreTags !== undefined) && (
         <View style={styles.tags}>
-          {tag !== undefined && <Tag {...tag} />}
-          {secondaryTag !== undefined && <Tag {...secondaryTag} />}
+          {[...(tag ? [tag] : []), ...(moreTags ?? [])].map((each) => (
+            // Each tag sits in a slot that pushes it to the end (see `tagSlot`).
+            <View key={each.label} style={styles.tagSlot}>
+              <Tag {...each} />
+            </View>
+          ))}
         </View>
       )}
     </View>
@@ -97,8 +101,12 @@ const styles = themed((theme) =>
       gap: theme.spacing.xs,
     },
     tags: {
-      alignItems: "flex-end",
       gap: theme.spacing.sm,
+    },
+    tagSlot: {
+      // A row: the Tag's own `alignSelf: flex-start` only acts on the cross axis, so `justifyContent` pushes it to the end.
+      flexDirection: "row",
+      justifyContent: "flex-end",
     },
     compact: {
       padding: theme.spacing.sm2,

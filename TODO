@@ -17,3 +17,6 @@ mejoras visuales (si da el tiempo y los tokens, se puede hacer despues al final)
 en la vista de mas, agregar opciones para activar permisos, osea que redirige, validar si es posible
 
 cache en llamados a sqlite en procesos donde casi nunca cambia (get unit, cash, ids sales to collect)
+
+
+revisar performance proceso de recaudo > pagar / no pagar
