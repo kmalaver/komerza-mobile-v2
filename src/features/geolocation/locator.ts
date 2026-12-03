@@ -1,13 +1,16 @@
 import * as Location from "expo-location";
-import { Linking, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import { create } from "zustand";
 
+import { withLockSuspended } from "@/features/lock/lock-store";
 import { deviceStorage } from "@/shared/device-storage";
 
 import { isFresh, type Capture, type Fix, type GeoPolicy } from "./geo.rules";
 
 /** GEO-29 */
 const FIX_TIMEOUT_MS = 8000;
+/** How long to wait for the app to leave after opening the settings, before assuming it won't. */
+const SETTINGS_LEAVE_MS = 1500;
 const EXPLAINED_KEY = "geolocation.explained";
 
 export type LocatorState =
@@ -52,7 +55,7 @@ async function runPrepare(explain: Explain) {
         setState({ kind: "failed", reason: "denied" });
         return;
       }
-      permission = await Location.requestForegroundPermissionsAsync();
+      permission = await withLockSuspended(() => Location.requestForegroundPermissionsAsync());
     }
     if (!permission.granted) return setState({ kind: "failed", reason: "denied" });
     if (!(await Location.hasServicesEnabledAsync())) return setState({ kind: "failed", reason: "services_off" });
@@ -116,20 +119,49 @@ export async function captureLocation(policy: GeoPolicy): Promise<Capture> {
 /** GEO-54: asks the OS again after a denial, when it still can. */
 export async function requestPermissionAgain(): Promise<void> {
   const permission = await Location.getForegroundPermissionsAsync();
-  if (!permission.granted && permission.canAskAgain) await Location.requestForegroundPermissionsAsync();
+  if (!permission.granted && permission.canAskAgain) {
+    await withLockSuspended(() => Location.requestForegroundPermissionsAsync());
+  }
 }
 
-/** GEO-56: location settings for "services off" on Android, otherwise the app's settings. */
+/**
+ * GEO-56: location settings for "services off" on Android, otherwise the app's
+ * settings. Suspends the lock until the user is back: opening the settings
+ * returns at once, and the app goes to the background a moment later.
+ */
 export async function openLocationSettings(servicesOff: boolean): Promise<void> {
-  try {
-    if (servicesOff && Platform.OS === "android") {
-      await Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS");
-      return;
+  await withLockSuspended(async () => {
+    const back = backFromSettings();
+    try {
+      if (servicesOff && Platform.OS === "android") {
+        await Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS");
+      } else {
+        await Linking.openSettings();
+      }
+    } catch {
+      await Linking.openSettings().catch(() => undefined);
     }
-    await Linking.openSettings();
-  } catch {
-    await Linking.openSettings().catch(() => undefined);
-  }
+    await back;
+  });
+}
+
+/** Resolves when the app returns from the background, or after a moment if it never left (the settings didn't open). */
+function backFromSettings(): Promise<void> {
+  return new Promise((resolve) => {
+    let left = false;
+    const done = () => {
+      clearTimeout(timer);
+      subscription.remove();
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      if (!left) done();
+    }, SETTINGS_LEAVE_MS);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "background") left = true;
+      else if (state === "active" && left) done();
+    });
+  });
 }
 
 function toFix(position: Location.LocationObject): Fix {
