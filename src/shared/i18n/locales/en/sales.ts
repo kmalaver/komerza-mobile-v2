@@ -74,7 +74,7 @@ export default {
     firstInstallment: (date: string) => `First installment: ${date}`,
     comments: "Comments",
     photos: "Photos",
-    keptPhotos: "Photos already saved can't be removed.",
+    keptPhotos: "Photos from earlier cashes can't be removed.",
     register: "Register loan",
     submitForReview: "Submit for review",
     saveChanges: "Save changes",

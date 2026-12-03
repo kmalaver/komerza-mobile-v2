@@ -198,6 +198,7 @@ export const salesRepository: SalesRepository = {
     ]);
     if (!row || !unit) return null;
     const { sale, customer } = row;
+    const openedAt = cash?.openedAt ?? null;
 
     const [payments, missed, files, activity] = await Promise.all([
       db
@@ -210,7 +211,7 @@ export const salesRepository: SalesRepository = {
         .leftJoin(unpaymentReasons, eq(unpaymentReasons.id, saleUnpayments.reason_id))
         .where(eq(saleUnpayments.sale_id, id)),
       db
-        .select({ id: saleFiles.id, path: saleFiles.file_path })
+        .select({ id: saleFiles.id, path: saleFiles.file_path, createdAt: saleFiles.created_at })
         .from(saleFiles)
         .where(eq(saleFiles.sale_id, id))
         .orderBy(asc(saleFiles.created_at)),
@@ -219,6 +220,7 @@ export const salesRepository: SalesRepository = {
 
     const today = dateInZone(new Date(), unit.timeZone);
     const item = toListItem(sale, customer, unit, today, activity.get(id));
+    const createdAtOf = new Map(files.map((file) => [file.id, file.createdAt ?? ""]));
     const paymentDates = payments.flatMap((payment) => (payment.date ? [payment.date] : [])).sort();
     return {
       ...item,
@@ -241,7 +243,10 @@ export const salesRepository: SalesRepository = {
         payments: payments.map((payment) => ({ id: payment.id, amount: payment.amount ?? 0, date: payment.date ?? "" })),
         missed: missed.map((entry) => ({ id: entry.id, date: entry.date ?? "", reason: entry.reason, comments: entry.comments })),
       }),
-      files: await resolveFiles(files),
+      files: (await resolveFiles(files)).map((file) => ({
+        ...file,
+        removable: openedAt !== null && (createdAtOf.get(file.id) ?? "") >= openedAt,
+      })),
     };
   },
 
@@ -350,6 +355,9 @@ export const salesRepository: SalesRepository = {
       // SALE-92: the cash movement follows the amount.
       if (amountChanged && sale.movement_id) {
         await tx.update(unitCashMovements).set({ amount: input.amount }).where(eq(unitCashMovements.id, sale.movement_id));
+      }
+      if (input.removedFileIds.length > 0) {
+        await tx.delete(saleFiles).where(and(eq(saleFiles.sale_id, id), inArray(saleFiles.id, input.removedFileIds)));
       }
       await insertPhotoFiles(tx, uploads, (upload) =>
         tx.insert(saleFiles).values({ ...fileRow(upload, now, sellerId), sale_id: id }),

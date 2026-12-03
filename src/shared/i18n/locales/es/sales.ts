@@ -76,7 +76,7 @@ export default {
     firstInstallment: (date: string) => `Primera cuota: ${date}`,
     comments: "Comentarios",
     photos: "Fotos",
-    keptPhotos: "Las fotos ya guardadas no se pueden quitar.",
+    keptPhotos: "Las fotos de cajas anteriores no se pueden quitar.",
     register: "Registrar crédito",
     submitForReview: "Enviar a estudio",
     saveChanges: "Guardar cambios",

@@ -128,7 +128,8 @@ export type Sale = SaleListItem & {
   /** Installment dates, computed like the server does. */
   schedule: string[];
   history: HistoryEntry[];
-  files: SaleFile[];
+  /** `removable`: added in the open cash, so the edit form may take it out (as in legacy). */
+  files: (SaleFile & { removable: boolean })[];
 };
 
 /** What the loan form saves (create and edit). */
@@ -142,6 +143,8 @@ export type SaleInput = {
   comments: string;
   /** Compressed local photos to upload. */
   newPhotos: string[];
+  /** Saved photos taken out while editing (edit only). */
+  removedFileIds: string[];
   /** Where it was made, when the policy asks (null: mode off). */
   geo: GeoRecord | null;
 };

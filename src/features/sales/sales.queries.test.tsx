@@ -85,6 +85,7 @@ const input = (customerId: string, amount = 300_000): SaleInput => ({
   paymentDay: null,
   comments: "",
   newPhotos: [],
+  removedFileIds: [],
   geo: null,
 });
 

@@ -217,7 +217,7 @@ Policy limits (SALE-32/46): an amount over the maximum, negative interest and a 
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Photos | Delete icon on each + "eliminar foto" dialog | Removable if added during the open cash (SALE-94) | **Saved photos are read-only.** The v2 upload API only accepts inserts on `sale_files` (no DELETE). New photos can be added. **Needs decision:** an API change if removal is wanted. |
+| Photos | Delete icon on each + "eliminar foto" dialog | Removable if added during the open cash (SALE-94) | Spec: the photos saved since the cash opened show in the form with a delete button (no confirmation dialog: nothing is lost until "Guardar cambios"); older ones stay read-only. Needs the API's `DELETE` on `sale_files`. |
 | With payments | — | Redirects to the detail (SALE-85) | Shows "Este crédito ya tiene pagos y no se puede editar" with a back button (no navigation from effects). The card and detail don't offer "Editar" then. |
 | Out-of-policy terms | — | Same validation as create (SALE-90) | "Guardar cambios" disabled with the reasons listed. |
 | Save | "Guardar cambios", disabled until changed | — | Figma. Back to where it was opened from, with a toast. |

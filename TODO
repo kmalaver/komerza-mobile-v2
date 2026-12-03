@@ -20,3 +20,5 @@ cache en llamados a sqlite en procesos donde casi nunca cambia (get unit, cash, 
 
 
 revisar performance proceso de recaudo > pagar / no pagar
+
+revisar el manejor de las imagenes, debería mirar si existe el archivo local y retornar ese, sino la url

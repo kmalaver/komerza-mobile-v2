@@ -88,6 +88,11 @@ export function SaleForm(props: SaleFormProps) {
   // Set right before the save runs; read by onSubmit.
   const geo = useRef<GeoRecord | null>(null);
 
+  // Saved photos taken in this cash can be removed here; older ones stay (legacy SALE-94).
+  const savedFiles = mode === "edit" ? props.sale.files : [];
+  const removableFiles = savedFiles.filter((file) => file.removable);
+  const lockedFiles = savedFiles.filter((file) => !file.removable);
+
   const toInput = (values: SaleFormValues): SaleInput => ({
     customerId: customer.id,
     amount: values.amount,
@@ -97,6 +102,7 @@ export function SaleForm(props: SaleFormProps) {
     paymentDay: values.frequency === "daily" ? null : values.paymentDay,
     comments: values.comments,
     newPhotos: values.photos.filter((photo) => !photo.id).map((photo) => photo.uri),
+    removedFileIds: removableFiles.filter((file) => !values.photos.some((photo) => photo.id === file.id)).map((file) => file.id),
     geo: geo.current,
   });
 
@@ -233,9 +239,9 @@ export function SaleForm(props: SaleFormProps) {
           <TermsNotice control={control} unit={unit} mode={mode} t={t} />
           <PaymentDayField control={control} unit={unit} sale={mode === "edit" ? props.sale : null} t={t} />
           <FormInput control={control} name="comments" label={text.comments} multiline maxLength={MAX_COMMENTS} optional />
-          {mode === "edit" && props.sale.files.length > 0 && (
+          {lockedFiles.length > 0 && (
             <DataText label={text.photos}>
-              <PhotoStrip uris={props.sale.files.map((file) => file.uri)} />
+              <PhotoStrip uris={lockedFiles.map((file) => file.uri)} />
               <Text variant="bodySmall" color="muted">
                 {text.keptPhotos}
               </Text>
@@ -245,7 +251,7 @@ export function SaleForm(props: SaleFormProps) {
             control={control}
             name="photos"
             label={text.photos}
-            max={MAX_PHOTOS - (mode === "edit" ? props.sale.files.length : 0)}
+            max={MAX_PHOTOS - lockedFiles.length}
           />
           <LocationChip mode={location.mode} />
         </Card>
@@ -435,7 +441,7 @@ function createValues(unit: SalesUnit): DefaultValues<SaleFormInput> {
   };
 }
 
-/** SALE-86. Saved photos aren't form values: the server doesn't let them be removed. */
+/** SALE-86. The photos taken in this cash are form values, so they can be removed; the rest are read-only. */
 function editValues(sale: Sale): DefaultValues<SaleFormInput> {
   return {
     amount: sale.amount,
@@ -444,7 +450,7 @@ function editValues(sale: Sale): DefaultValues<SaleFormInput> {
     interestRate: sale.interestRate,
     paymentDay: sale.paymentDay,
     comments: sale.comments,
-    photos: [],
+    photos: sale.files.filter((file) => file.removable).map((file) => ({ id: file.id, uri: file.uri })),
   };
 }
 
