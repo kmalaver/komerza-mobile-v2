@@ -15,3 +15,8 @@ jest.mock("expo-network", () => ({
   addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
 }));
+
+// identity verification: the Didit native SDK.
+jest.mock("@didit-protocol/sdk-react-native", () => ({
+  startVerification: jest.fn(async () => ({ type: "cancelled" })),
+}));

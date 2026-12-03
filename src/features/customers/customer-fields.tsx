@@ -15,7 +15,7 @@ import {
   type ReferenceFormValues,
 } from "./customer-schema";
 import { useDocumentTypes } from "./customers.queries";
-import type { DocumentType } from "./customers.types";
+import type { DocumentType, IdentityField } from "./customers.types";
 
 /** CUST-10: translated by code when known; otherwise the catalog's name. */
 export function documentTypeName(type: Pick<DocumentType, "code" | "name">, t: Messages): string {
@@ -23,61 +23,74 @@ export function documentTypeName(type: Pick<DocumentType, "code" | "name">, t: M
   return (type.code && names[type.code]) || type.name;
 }
 
-/** The personal info fields, shared by "new client" and "edit client" (CUST-10..20). */
+/**
+ * The personal info fields, shared by "new client" and "edit client"
+ * (CUST-10..20). `hidden`: fields a verified document gives (CUST-22/72).
+ */
 export function CustomerFields({
   control,
   setFocus,
+  hidden,
 }: {
   control: Control<CustomerFormInput, unknown, CustomerFormValues>;
   setFocus: UseFormSetFocus<CustomerFormInput>;
+  hidden?: ReadonlySet<IdentityField>;
 }) {
   const t = useT();
   const text = t.customers.form;
   const documentTypes = useDocumentTypes();
   return (
     <>
-      <FormSelect
-        control={control}
-        name="documentTypeId"
-        label={text.documentType}
-        placeholder={text.select}
-        items={(documentTypes.data ?? []).map((type) => ({ id: type.id, name: documentTypeName(type, t) }))}
-        loading={documentTypes.isPending}
-      />
-      <FormInput
-        control={control}
-        name="documentNumber"
-        label={text.documentNumber}
-        placeholder={text.documentNumberPlaceholder}
-        maxLength={MAX_TEXT}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => setFocus("firstName")}
-      />
-      <FormInput
-        control={control}
-        name="firstName"
-        label={text.firstName}
-        maxLength={MAX_TEXT}
-        autoCapitalize="words"
-        autoComplete="name-given"
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => setFocus("lastName")}
-      />
-      <FormInput
-        control={control}
-        name="lastName"
-        label={text.lastName}
-        maxLength={MAX_TEXT}
-        autoCapitalize="words"
-        autoComplete="name-family"
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => setFocus("alias")}
-      />
+      {!hidden?.has("documentTypeId") && (
+        <FormSelect
+          control={control}
+          name="documentTypeId"
+          label={text.documentType}
+          placeholder={text.select}
+          items={(documentTypes.data ?? []).map((type) => ({ id: type.id, name: documentTypeName(type, t) }))}
+          loading={documentTypes.isPending}
+        />
+      )}
+      {!hidden?.has("documentNumber") && (
+        <FormInput
+          control={control}
+          name="documentNumber"
+          label={text.documentNumber}
+          placeholder={text.documentNumberPlaceholder}
+          maxLength={MAX_TEXT}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => setFocus("firstName")}
+        />
+      )}
+      {!hidden?.has("firstName") && (
+        <FormInput
+          control={control}
+          name="firstName"
+          label={text.firstName}
+          maxLength={MAX_TEXT}
+          autoCapitalize="words"
+          autoComplete="name-given"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => setFocus("lastName")}
+        />
+      )}
+      {!hidden?.has("lastName") && (
+        <FormInput
+          control={control}
+          name="lastName"
+          label={text.lastName}
+          maxLength={MAX_TEXT}
+          autoCapitalize="words"
+          autoComplete="name-family"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => setFocus("alias")}
+        />
+      )}
       <FormInput
         control={control}
         name="alias"
@@ -86,17 +99,19 @@ export function CustomerFields({
         autoCapitalize="words"
         returnKeyType="next"
         submitBehavior="submit"
-        onSubmitEditing={() => setFocus("birthDate")}
+        onSubmitEditing={() => setFocus(hidden?.has("birthDate") ? "email" : "birthDate")}
       />
-      <FormDatePicker
-        control={control}
-        name="birthDate"
-        label={text.birthDate}
-        maxDate={latestBirthDate()}
-        clearable
-        optional
-        onClose={() => setFocus("email")}
-      />
+      {!hidden?.has("birthDate") && (
+        <FormDatePicker
+          control={control}
+          name="birthDate"
+          label={text.birthDate}
+          maxDate={latestBirthDate()}
+          clearable
+          optional
+          onClose={() => setFocus("email")}
+        />
+      )}
       <FormInput
         control={control}
         name="email"

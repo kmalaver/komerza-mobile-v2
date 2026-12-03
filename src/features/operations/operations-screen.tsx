@@ -21,8 +21,7 @@ import { useRefresh } from "@/shared/use-refresh";
 import { CATEGORY_LOOK } from "./movement-look";
 import { filterMovements } from "./operations.logic";
 import { useMovements } from "./operations.queries";
-import type { MovementListItem } from "./operations.repository";
-import { MOVEMENT_CATEGORIES, type MovementCategory } from "./operations.types";
+import { MOVEMENT_CATEGORIES, type MovementCategory, type MovementListItem } from "./operations.types";
 
 type Filter = MovementCategory | "all";
 
@@ -37,12 +36,12 @@ const SAFE_EDGES = ["top", "left", "right"] as const;
 export function OperationsScreen() {
   const t = useT();
   const text = t.operations;
-  const movements = useMovements();
+  const { data, isPending, isError, refetch } = useMovements();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const { refreshing, onRefresh } = useRefresh(movements.refetch);
+  const { refreshing, onRefresh } = useRefresh(refetch);
 
-  const visible = filterMovements(movements.data ?? [], {
+  const visible = filterMovements(data ?? [], {
     search,
     category: filter,
     categoryLabel: (category) => text.category[category],
@@ -75,9 +74,6 @@ export function OperationsScreen() {
           ))}
         </View>
         <View style={styles.recentTop}>
-          {/* <Text variant="h3" color="default" role="heading">
-            {text.recentActivity}
-          </Text> */}
           <Input
             value={search}
             onChangeText={setSearch}
@@ -90,7 +86,7 @@ export function OperationsScreen() {
         </View>
       </View>
       <LegendList
-        data={movements.isPending || movements.isError ? [] : visible}
+        data={isPending || isError ? [] : visible}
         keyExtractor={(movement) => movement.id}
         estimatedItemSize={ROW_HEIGHT}
         recycleItems
@@ -107,21 +103,21 @@ export function OperationsScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.recentRow}>
-            {movements.isPending ? (
+            {isPending ? (
               <ActivityIndicator
                 color={theme.colors.icon.muted}
                 style={styles.loading}
               />
-            ) : movements.isError ? (
+            ) : isError ? (
               <EmptyState
                 icon="warning"
                 title={text.loadError}
                 action={{
                   label: text.retry,
-                  onPress: () => movements.refetch(),
+                  onPress: () => refetch(),
                 }}
               />
-            ) : (movements.data ?? []).length === 0 ? (
+            ) : (data ?? []).length === 0 ? (
               <EmptyState title={text.empty} message={text.emptyHint} />
             ) : (
               <EmptyState icon="search" title={text.noResults} />
@@ -153,7 +149,7 @@ function MovementRow({
         title={category}
         subtitle={movement.movementTypeName ?? undefined}
         amount={amount}
-        date={formatDate(new Date(movement.createdAt))}
+        date={movement.createdAt ? formatDate(new Date(movement.createdAt)) : undefined}
         accessibilityLabel={t.operations.view(
           `${category} ${movement.movementTypeName ?? ""} ${amount}`,
         )}
@@ -185,8 +181,8 @@ const styles = themed((theme) =>
       flexDirection: "row",
       gap: theme.spacing.md,
     },
-    // The "recent activity" card is split in three: a fixed top (title, search,
-    // tabs) so only its rows scroll, the rows as list items, and a footer.
+    // The "recent activity" card is split in three: a fixed top (search, tabs)
+    // so only its rows scroll, the rows as list items, and a footer.
     recentTop: {
       gap: theme.spacing.md,
       marginTop: theme.spacing.md,

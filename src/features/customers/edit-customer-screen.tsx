@@ -11,16 +11,18 @@ import { useSalesUnit } from "@/features/sales/sales.queries";
 import { useT } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
-import { CustomerFields } from "./customer-fields";
-import { CustomerSchema, type CustomerFormInput, type CustomerFormValues } from "./customer-schema";
-import { useCustomer, useUpdateCustomer } from "./customers.queries";
-import type { Customer } from "./customers.types";
+import { VerifiedIdentityCard } from "@/features/identity/verified-identity-card";
+
+import { CustomerFields, documentTypeName } from "./customer-fields";
+import { customerSchemaWithout, type CustomerFormInput, type CustomerFormValues } from "./customer-schema";
+import { useCustomer, useDocumentTypes, useUpdateCustomer } from "./customers.queries";
+import type { Customer, IdentityField } from "./customers.types";
 import { FormLoading, FormMessage, SaveBar } from "./form-parts";
 
 /**
  * Edit client (CUST-70..78): the registration form, filled in. Needs the
- * unit's `can_edit_customer`. Identity-locked fields (`identity_locked_fields`)
- * aren't handled yet: identity verification isn't built.
+ * unit's `can_edit_customer`. Fields verified with the document are shown
+ * read only and never written (CUST-72).
  */
 export function EditCustomerScreen({ id }: { id: string }) {
   const t = useT();
@@ -53,8 +55,9 @@ export function EditCustomerScreen({ id }: { id: string }) {
 function EditCustomerForm({ customer }: { customer: Customer }) {
   const t = useT();
   const text = t.customers.form;
+  const locked = new Set(customer.lockedFields);
   const { control, handleSubmit, setError, setFocus } = useForm<CustomerFormInput, unknown, CustomerFormValues>({
-    resolver: valibotResolver(CustomerSchema),
+    resolver: valibotResolver(customerSchemaWithout(locked)),
     defaultValues: {
       documentTypeId: customer.documentTypeId,
       documentNumber: customer.documentNumber,
@@ -87,15 +90,41 @@ function EditCustomerForm({ customer }: { customer: Customer }) {
   return (
     <View style={styles.screen}>
       <FormScreen control={control} errorTitle={text.saveChangesFailed}>
+        {/* identity verification */}
+        {locked.size > 0 && <LockedIdentity customer={customer} locked={locked} />}
         <Card style={styles.card}>
           <Text variant="label" weight="bold" role="heading">
             {text.personalInfo}
           </Text>
-          <CustomerFields control={control} setFocus={setFocus} />
+          <CustomerFields control={control} setFocus={setFocus} hidden={locked} />
         </Card>
       </FormScreen>
       <SaveBar control={control} label={text.saveChanges} onSave={save} />
     </View>
+  );
+}
+
+/** identity verification: only the locked values, read only (CUST-72). */
+function LockedIdentity({ customer, locked }: { customer: Customer; locked: ReadonlySet<IdentityField> }) {
+  const t = useT();
+  const documentTypes = useDocumentTypes();
+  const type = locked.has("documentTypeId") ? documentTypes.data?.find((item) => item.id === customer.documentTypeId) : undefined;
+  return (
+    <>
+      <VerifiedIdentityCard
+        identity={{
+          firstName: locked.has("firstName") ? customer.firstName : "",
+          lastName: locked.has("lastName") ? customer.lastName : "",
+          documentNumber: locked.has("documentNumber") ? customer.documentNumber : "",
+          documentTypeId: null,
+          birthDate: locked.has("birthDate") ? customer.birthDate : null,
+        }}
+        documentTypeLabel={type ? documentTypeName(type, t) : null}
+      />
+      <Text variant="bodySmall" color="muted">
+        {t.identity.identityLocked}
+      </Text>
+    </>
   );
 }
 

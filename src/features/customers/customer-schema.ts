@@ -3,6 +3,8 @@ import * as v from "valibot";
 
 import { getT } from "@/shared/i18n";
 
+import type { IdentityField } from "./customers.types";
+
 export const MAX_TEXT = 50;
 export const MAX_COMMENTS = 250;
 const MIN_DOCUMENT = 6;
@@ -97,6 +99,19 @@ export const RequiredReferenceSchema = v.object({
   address: text(MAX_TEXT),
   comments: text(MAX_COMMENTS),
 });
+
+/**
+ * The personal info schema without the rules of the fields a verified
+ * document gives (CUST-22/72): they aren't shown, so they can't fail (e.g. a
+ * verified name longer than the form's limit).
+ */
+export function customerSchemaWithout(fields: ReadonlySet<IdentityField>): typeof CustomerSchema {
+  if (fields.size === 0) return CustomerSchema;
+  const relaxed = Object.fromEntries(
+    [...fields].map((field) => [field, field === "birthDate" ? v.nullable(v.string()) : v.string()]),
+  );
+  return v.object({ ...CustomerSchema.entries, ...relaxed }) as unknown as typeof CustomerSchema;
+}
 
 export type CustomerFormInput = v.InferInput<typeof CustomerSchema>;
 export type CustomerFormValues = v.InferOutput<typeof CustomerSchema>;

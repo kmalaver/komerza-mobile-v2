@@ -40,6 +40,11 @@ export type Customer = NewCustomer & {
   /** Server-assigned; null until synced. */
   consecutive: number | null;
   createdAt: string | null;
+  /** Fields verified with the document (server-managed): read only, never written (CUST-72). */
+  lockedFields: IdentityField[];
 };
+
+/** Customer fields a verified document can give, and then lock. */
+export type IdentityField = "firstName" | "lastName" | "documentNumber" | "documentTypeId" | "birthDate";
 
 export type Reference = NewReference & { id: string };

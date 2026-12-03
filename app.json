@@ -57,6 +57,13 @@
           "locationWhenInUsePermission": "Komerza registra dónde se hacen los créditos y los cobros, solo mientras usas la app.",
           "locationAlwaysAndWhenInUsePermission": "Komerza registra dónde se hacen los créditos y los cobros, solo mientras usas la app."
         }
+      ],
+      [
+        "@didit-protocol/sdk-react-native",
+        {
+          "androidNfcEnabled": false,
+          "iosNfcEnabled": false
+        }
       ]
     ],
     "experiments": {

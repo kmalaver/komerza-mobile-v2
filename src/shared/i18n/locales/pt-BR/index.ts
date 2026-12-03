@@ -6,6 +6,7 @@ import type common from "./common";
 import type customers from "./customers";
 import type geolocation from "./geolocation";
 import type home from "./home";
+import type identity from "./identity";
 import type nav from "./nav";
 import type notifications from "./notifications";
 import type operations from "./operations";
@@ -36,6 +37,9 @@ const ptBR = {
   },
   get home(): typeof home {
     return require("./home").default;
+  },
+  get identity(): typeof identity {
+    return require("./identity").default;
   },
   get nav(): typeof nav {
     return require("./nav").default;

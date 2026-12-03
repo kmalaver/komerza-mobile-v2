@@ -52,8 +52,8 @@ export function useDocumentTypes() {
 /** Local write: no invalidation here, the write's change event does it. */
 export function useCreateCustomer() {
   return useMutation({
-    mutationFn: ({ customer, reference }: { customer: NewCustomer; reference: NewReference | null }) =>
-      customersRepository.createCustomer(customer, reference),
+    mutationFn: ({ customer, reference, id }: { customer: NewCustomer; reference: NewReference | null; id?: string }) =>
+      customersRepository.createCustomer(customer, reference, id),
   });
 }
 

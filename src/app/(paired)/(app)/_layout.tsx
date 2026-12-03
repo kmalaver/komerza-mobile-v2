@@ -4,6 +4,9 @@ import { AppHeader } from "@/components/navigation";
 import { ToastHost } from "@/components/ui/toast";
 import { LocationBlockedDialog } from "@/features/geolocation/location-blocked-dialog";
 import { useGeoPolicyRefresh } from "@/features/geolocation/use-operation-location";
+// identity verification
+import { IdentityGate } from "@/features/identity/identity-gate";
+import { useIdentityPolicyRefresh } from "@/features/identity/identity-policy";
 import { LockOverlay } from "@/features/lock/lock-overlay";
 import { PushPermissionRequest } from "@/features/notifications/push-starter";
 import { useT } from "@/shared/i18n";
@@ -23,11 +26,12 @@ export const unstable_settings = {
 
 /**
  * Tabs plus every screen pushed on top of them, the toasts, the location
- * dialog, and the lock overlay (only here: /unlock is already a lock).
+ * dialog, the identity verification gate, and the lock overlay (only here: /unlock is already a lock).
  */
 export default function AppLayout() {
   const { titles } = useT().nav;
   useGeoPolicyRefresh();
+  useIdentityPolicyRefresh(); // identity verification
 
   return (
     <>
@@ -84,6 +88,8 @@ export default function AppLayout() {
       </Stack>
       <ToastHost />
       <LocationBlockedDialog />
+      {/* identity verification */}
+      <IdentityGate />
       <LockOverlay />
       <PushPermissionRequest />
     </>

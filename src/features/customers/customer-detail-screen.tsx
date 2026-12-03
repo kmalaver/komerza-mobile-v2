@@ -2,13 +2,12 @@ import { LegendList } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
 import { Link, router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { ActionBar, Button, Card, DataText, EmptyState, IconButton, Tabs, Text, confirm, showToast } from "@/components/ui";
 import { SaleCard } from "@/features/sales/sale-card";
 import { customerCode } from "@/features/sales/sales.logic";
 import { useCustomerLoanState, useCustomerSales, useSalesUnit } from "@/features/sales/sales.queries";
-import type { SaleListItem } from "@/features/sales/sales.types";
 import { haptics } from "@/shared/haptics";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatDate } from "@/shared/i18n/format";
@@ -20,8 +19,6 @@ import { useCustomer, useDeleteReference, useDocumentTypes, useReferences } from
 import type { Customer, Reference } from "./customers.types";
 
 type Section = "details" | "references" | "history";
-
-type Row = { kind: "reference"; reference: Reference } | { kind: "sale"; sale: SaleListItem };
 
 const ROW_HEIGHT = 96;
 
@@ -40,7 +37,9 @@ export function CustomerDetailScreen({ id }: { id: string }) {
   const documentTypes = useDocumentTypes();
   const { mutateAsync: deleteReference } = useDeleteReference();
   const [section, setSection] = useState<Section>("details");
-  const { refreshing, onRefresh } = useRefresh(() => Promise.all([customer.refetch(), references.refetch(), sales.refetch()]));
+  const { refreshing, onRefresh } = useRefresh(() =>
+    Promise.all([customer.refetch(), references.refetch(), sales.refetch(), loanState.refetch()]),
+  );
 
   if (customer.isPending) {
     return (
@@ -71,13 +70,7 @@ export function CustomerDetailScreen({ id }: { id: string }) {
     { id: "references" as const, label: text.tabs.references },
     { id: "history" as const, label: text.tabs.history },
   ];
-  const rows: Row[] =
-    section === "references"
-      ? (references.data ?? []).map((reference) => ({ kind: "reference", reference }))
-      : section === "history"
-        ? (sales.data ?? []).map((sale) => ({ kind: "sale", sale }))
-        : [];
-  const listState = section === "references" ? references : sales;
+  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.icon.muted} />;
 
   async function remove(reference: Reference) {
     const answer = await confirm({
@@ -99,53 +92,66 @@ export function CustomerDetailScreen({ id }: { id: string }) {
 
   return (
     <View style={styles.screen}>
-      <LegendList
-        data={rows}
-        keyExtractor={(row) => (row.kind === "reference" ? row.reference.id : row.sale.id)}
-        estimatedItemSize={ROW_HEIGHT}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        style={styles.list}
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <View>
-              <Text variant="h2" color="default" role="heading">
-                {`${person.firstName} ${person.lastName}`.trim() || "-"}
-              </Text>
-              <Text variant="bodySmall" color="muted">
-                {text.id(customerCode({ ...person, documentNumber: person.documentNumber || null }))}
-              </Text>
-            </View>
-            <Tabs items={tabs} value={section} onValueChange={setSection} />
-            {section === "details" && (
-              <Details
-                customer={person}
-                documentLabel={documentTypeName(documentTypes.data?.find((type) => type.id === person.documentTypeId) ?? { code: null, name: text.document }, t)}
-                t={t}
-              />
-            )}
-          </View>
-        }
-        renderItem={({ item }) =>
-          item.kind === "reference" ? (
-            <ReferenceCard customerId={id} reference={item.reference} canEdit={canEdit} onDelete={() => remove(item.reference)} t={t} />
-          ) : (
+      <View style={styles.header}>
+        <View>
+          <Text variant="h2" color="default" role="heading">
+            {`${person.firstName} ${person.lastName}`.trim() || "-"}
+          </Text>
+          <Text variant="bodySmall" color="muted">
+            {text.id(customerCode({ ...person, documentNumber: person.documentNumber || null }))}
+          </Text>
+        </View>
+        <Tabs items={tabs} value={section} onValueChange={setSection} />
+      </View>
+      {section === "details" ? (
+        <ScrollView style={styles.list} contentContainerStyle={styles.content} refreshControl={refreshControl}>
+          <Details
+            customer={person}
+            documentLabel={documentTypeName(documentTypes.data?.find((type) => type.id === person.documentTypeId) ?? { code: null, name: text.document }, t)}
+            t={t}
+          />
+        </ScrollView>
+      ) : section === "references" ? (
+        <LegendList
+          data={references.data ?? []}
+          keyExtractor={(reference) => reference.id}
+          estimatedItemSize={ROW_HEIGHT}
+          refreshControl={refreshControl}
+          style={styles.list}
+          contentContainerStyle={styles.content}
+          renderItem={({ item }) => (
+            <ReferenceCard customerId={id} reference={item} canEdit={canEdit} onDelete={() => remove(item)} t={t} />
+          )}
+          ListEmptyComponent={
+            references.isPending ? (
+              <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />
+            ) : (
+              <EmptyState icon="group" title={t.customers.references.empty} />
+            )
+          }
+        />
+      ) : (
+        <LegendList
+          data={sales.data ?? []}
+          keyExtractor={(sale) => sale.id}
+          estimatedItemSize={ROW_HEIGHT}
+          refreshControl={refreshControl}
+          style={styles.list}
+          contentContainerStyle={styles.content}
+          renderItem={({ item }) => (
             <View style={styles.row}>
-              <SaleCard sale={item.sale} t={t} showActions={false} />
+              <SaleCard sale={item} t={t} showActions={false} />
             </View>
-          )
-        }
-        ListEmptyComponent={
-          section === "details" ? null : listState.isPending ? (
-            <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />
-          ) : section === "references" ? (
-            <EmptyState icon="group" title={t.customers.references.empty} />
-          ) : (
-            <EmptyState icon="history_toggle_off" title={t.customers.history.empty} />
-          )
-        }
-      />
+          )}
+          ListEmptyComponent={
+            sales.isPending ? (
+              <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />
+            ) : (
+              <EmptyState icon="history_toggle_off" title={t.customers.history.empty} />
+            )
+          }
+        />
+      )}
       <ActionBar tone="light">
         <Link href={{ pathname: "/customers/[id]/edit", params: { id } }} asChild>
           <Button label={text.edit} icon="edit" fullWidth disabled={!canEdit} />
@@ -246,7 +252,8 @@ const styles = themed((theme) =>
     },
     header: {
       gap: theme.spacing.lg,
-      paddingBottom: theme.spacing.md,
+      padding: theme.spacing.md,
+      paddingBottom: 0,
     },
     details: {
       flexDirection: "row",

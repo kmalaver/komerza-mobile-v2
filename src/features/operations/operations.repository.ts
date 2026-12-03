@@ -19,15 +19,14 @@ import { kickUploads } from "@/shared/uploads/upload-queue";
 import { directionFor, toReviewStatus, toShownCategory } from "./operations.logic";
 import type {
   ExpenseRequest,
+  ExpenseRequestListItem,
   ExpenseUsage,
   Movement,
   MovementCategory,
   MovementInput,
+  MovementListItem,
   MovementType,
 } from "./operations.types";
-
-export type MovementListItem = Omit<Movement, "files">;
-export type ExpenseRequestListItem = Omit<ExpenseRequest, "files">;
 
 /**
  * Manual cash movements and expense requests of the open cash, in the synced
@@ -61,7 +60,7 @@ export const operationsRepository: OperationsRepository = {
     const cashId = await currentCashId();
     if (cashId === null) return [];
     const rows = await db
-      .select({ movement: unitCashMovements, typeName: movementTypes.name, typeCategory: movementTypes.category })
+      .select({ movement: movementColumns, typeName: movementTypes.name, typeCategory: movementTypes.category })
       .from(unitCashMovements)
       .leftJoin(movementTypes, eq(movementTypes.id, unitCashMovements.movement_type_id))
       .where(and(eq(unitCashMovements.cash_id, cashId), isNotNull(unitCashMovements.movement_type_id)))
@@ -73,7 +72,7 @@ export const operationsRepository: OperationsRepository = {
     const cashId = await currentCashId();
     if (cashId === null) return null;
     const [row] = await db
-      .select({ movement: unitCashMovements, typeName: movementTypes.name, typeCategory: movementTypes.category })
+      .select({ movement: movementColumns, typeName: movementTypes.name, typeCategory: movementTypes.category })
       .from(unitCashMovements)
       .leftJoin(movementTypes, eq(movementTypes.id, unitCashMovements.movement_type_id))
       .where(and(eq(unitCashMovements.id, id), eq(unitCashMovements.cash_id, cashId)))
@@ -121,7 +120,7 @@ export const operationsRepository: OperationsRepository = {
     const cashId = await currentCashId();
     if (cashId === null) return [];
     const rows = await db
-      .select({ request: preMovements, typeName: movementTypes.name, typeCategory: movementTypes.category })
+      .select({ request: requestColumns, typeName: movementTypes.name, typeCategory: movementTypes.category })
       .from(preMovements)
       .leftJoin(movementTypes, eq(movementTypes.id, preMovements.movement_type_id))
       .where(eq(preMovements.cash_id, cashId))
@@ -133,7 +132,7 @@ export const operationsRepository: OperationsRepository = {
     const cashId = await currentCashId();
     if (cashId === null) return null;
     const [row] = await db
-      .select({ request: preMovements, typeName: movementTypes.name, typeCategory: movementTypes.category })
+      .select({ request: requestColumns, typeName: movementTypes.name, typeCategory: movementTypes.category })
       .from(preMovements)
       .leftJoin(movementTypes, eq(movementTypes.id, preMovements.movement_type_id))
       .where(and(eq(preMovements.id, id), eq(preMovements.cash_id, cashId)))
@@ -256,13 +255,33 @@ async function requireMovementInCash(id: string, cashId: string) {
   if (row.cashId !== cashId) throw new LocalWriteError("movement.other_cash", getT().operations.errors.otherCash);
 }
 
+/** Only what the app types use. */
+const movementColumns = {
+  id: unitCashMovements.id,
+  category: unitCashMovements.category,
+  movement_type_id: unitCashMovements.movement_type_id,
+  description: unitCashMovements.description,
+  amount: unitCashMovements.amount,
+  created_at: unitCashMovements.created_at,
+};
+
+const requestColumns = {
+  id: preMovements.id,
+  movement_type_id: preMovements.movement_type_id,
+  description: preMovements.description,
+  amount: preMovements.amount,
+  status: preMovements.status,
+  reject_reason: preMovements.reject_reason,
+  created_at: preMovements.created_at,
+};
+
 type TypeColumns = { typeName: string | null; typeCategory: string | null };
 
 function toMovementListItem({
   movement,
   typeName,
   typeCategory,
-}: TypeColumns & { movement: typeof unitCashMovements.$inferSelect }): MovementListItem {
+}: TypeColumns & { movement: Pick<typeof unitCashMovements.$inferSelect, keyof typeof movementColumns> }): MovementListItem {
   return {
     id: movement.id,
     ...toShownCategory(movement.category ?? typeCategory),
@@ -278,7 +297,7 @@ function toExpenseRequestListItem({
   request,
   typeName,
   typeCategory,
-}: TypeColumns & { request: typeof preMovements.$inferSelect }): ExpenseRequestListItem {
+}: TypeColumns & { request: Pick<typeof preMovements.$inferSelect, keyof typeof requestColumns> }): ExpenseRequestListItem {
   return {
     id: request.id,
     category: toShownCategory(typeCategory).category,

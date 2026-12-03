@@ -6,7 +6,7 @@ import { db } from "@/shared/db/database";
 import { customerReferences, customers, documentTypes, units } from "@/shared/db/schema";
 import { getT } from "@/shared/i18n";
 
-import type { Customer, DocumentType, NewCustomer, NewReference, Reference } from "./customers.types";
+import type { Customer, DocumentType, IdentityField, NewCustomer, NewReference, Reference } from "./customers.types";
 
 /**
  * Customers in the synced local DB. Writes upload through PowerSync
@@ -20,10 +20,16 @@ import type { Customer, DocumentType, NewCustomer, NewReference, Reference } fro
 export interface CustomersRepository {
   /** CUST-10: the unit's country's types plus those of no country, by name. */
   listDocumentTypes(): Promise<DocumentType[]>;
-  /** CUST-30..37. Refuses a document another local customer already has. */
-  createCustomer(customer: NewCustomer, reference: NewReference | null): Promise<{ id: string }>;
+  /**
+   * CUST-30..37. Refuses a document another local customer already has.
+   * `id`: one the server reserved (identity verification), else a new one (CUST-32).
+   */
+  createCustomer(customer: NewCustomer, reference: NewReference | null, id?: string): Promise<{ id: string }>;
   getCustomer(id: string): Promise<Customer | null>;
-  /** CUST-75/76: same checks as creating, except the customer's own document doesn't count. */
+  /**
+   * CUST-75/76: same checks as creating, except the customer's own document
+   * doesn't count. Locked fields keep their value (CUST-72).
+   */
   updateCustomer(id: string, customer: NewCustomer): Promise<void>;
   /** CUST-63: newest first. */
   listReferences(customerId: string): Promise<Reference[]>;
@@ -50,10 +56,9 @@ export const customersRepository: CustomersRepository = {
     return rows.map((row) => ({ id: row.id, code: row.code, name: row.name ?? row.code ?? "" }));
   },
 
-  async createCustomer(customer, reference) {
+  async createCustomer(customer, reference, id = uuidv7()) {
     const documentNumber = requireDocument(customer.documentNumber);
     const [unit] = await db.select({ cityId: units.city_id }).from(units).limit(1);
-    const id = uuidv7();
     const now = new Date().toISOString();
     await db.transaction(async (tx) => {
       await assertDocumentFree(tx, documentNumber);
@@ -99,26 +104,31 @@ export const customersRepository: CustomersRepository = {
   },
 
   async updateCustomer(id, customer) {
-    const documentNumber = requireDocument(customer.documentNumber);
     await db.transaction(async (tx) => {
-      await assertDocumentFree(tx, documentNumber, id);
-      await tx
-        .update(customers)
-        .set({
-          document_type_id: customer.documentTypeId,
-          document_number: documentNumber,
-          first_name: customer.firstName,
-          last_name: customer.lastName,
-          alias: customer.alias,
-          birth_date: customer.birthDate,
-          email: customer.email,
-          phone_number: customer.phoneNumber,
-          neighborhood: customer.neighborhood,
-          address: customer.address,
-          comments: customer.comments,
-          updated_at: new Date().toISOString(),
-        })
-        .where(eq(customers.id, id));
+      const [row] = await tx
+        .select({ lockedFields: customers.identity_locked_fields })
+        .from(customers)
+        .where(eq(customers.id, id))
+        .limit(1);
+      const locked = new Set(parseLockedFields(row?.lockedFields ?? null));
+      const changes: Partial<typeof customers.$inferInsert> = {
+        alias: customer.alias,
+        email: customer.email,
+        phone_number: customer.phoneNumber,
+        neighborhood: customer.neighborhood,
+        address: customer.address,
+        comments: customer.comments,
+        updated_at: new Date().toISOString(),
+      };
+      if (!locked.has("documentNumber")) {
+        changes.document_number = requireDocument(customer.documentNumber);
+        await assertDocumentFree(tx, changes.document_number, id);
+      }
+      if (!locked.has("documentTypeId")) changes.document_type_id = customer.documentTypeId;
+      if (!locked.has("firstName")) changes.first_name = customer.firstName;
+      if (!locked.has("lastName")) changes.last_name = customer.lastName;
+      if (!locked.has("birthDate")) changes.birth_date = customer.birthDate;
+      await tx.update(customers).set(changes).where(eq(customers.id, id));
     });
   },
 
@@ -208,7 +218,24 @@ function toCustomer(row: typeof customers.$inferSelect): Customer {
     address: row.address ?? "",
     neighborhood: row.neighborhood ?? "",
     comments: row.comments ?? "",
+    lockedFields: parseLockedFields(row.identity_locked_fields),
   };
+}
+
+const LOCKED_COLUMNS: Record<string, IdentityField> = {
+  first_name: "firstName",
+  last_name: "lastName",
+  document_number: "documentNumber",
+  document_type_id: "documentTypeId",
+  birth_date: "birthDate",
+};
+
+/** `identity_locked_fields`: comma-separated column names, set by the server. */
+function parseLockedFields(csv: string | null): IdentityField[] {
+  return (csv ?? "")
+    .split(",")
+    .map((column) => LOCKED_COLUMNS[column.trim()])
+    .filter((field) => field !== undefined);
 }
 
 function toReference(row: typeof customerReferences.$inferSelect): Reference {

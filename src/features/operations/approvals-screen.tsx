@@ -12,7 +12,7 @@ import { theme, themed } from "@/shared/theme";
 import { CATEGORY_LOOK, statusTag } from "./movement-look";
 import { filterMovements } from "./operations.logic";
 import { useExpenseRequest, useExpenseRequests } from "./operations.queries";
-import type { ExpenseRequestListItem } from "./operations.repository";
+import type { ExpenseRequestListItem } from "./operations.types";
 
 type Section = "presales" | "expenseRequests";
 

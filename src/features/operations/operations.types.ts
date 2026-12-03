@@ -40,6 +40,9 @@ export type ExpenseRequest = Omit<Movement, "editable"> & {
   rejectReason: string | null;
 };
 
+export type MovementListItem = Omit<Movement, "files">;
+export type ExpenseRequestListItem = Omit<ExpenseRequest, "files">;
+
 export type MovementType = { id: string; name: string };
 
 /** Expenses of the open cash so far, for the daily limits (OPS-21). */

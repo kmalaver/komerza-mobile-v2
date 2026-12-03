@@ -73,6 +73,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["onesignal-expo-plugin", { mode: variant === "development" ? "development" : "production" }],
     ...(config.plugins ?? []),
     "./plugins/with-android-release-signing.js",
+    // identity verification: after the Didit plugin (app.json).
+    "./plugins/without-didit-biometric.js",
   ],
   extra: {
     ...config.extra,

@@ -30,6 +30,8 @@ import {
 import type { GeoRecord } from "@/features/geolocation/geo.rules";
 import { LocationChip } from "@/features/geolocation/location-chip";
 import { useOperationLocation } from "@/features/geolocation/use-operation-location";
+import { ensureIdentity } from "@/features/identity/identity-gate";
+import { canContinue } from "@/features/identity/identity.rules";
 import { haptics } from "@/shared/haptics";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatDate, formatMoney } from "@/shared/i18n/format";
@@ -138,7 +140,7 @@ export function SaleForm(props: SaleFormProps) {
     },
   });
 
-  // SALE-38/40: once valid, ask about missing photos, then get the location; then save.
+  // SALE-38/39/40: once valid, ask about missing photos, verify the identity, get the location; then save.
   async function press(kind: SubmitKind) {
     if (!(await trigger())) {
       await (kind === "sale" ? saveSale() : savePresale()); // shows the errors and focuses the first
@@ -159,20 +161,26 @@ export function SaleForm(props: SaleFormProps) {
       }
     }
     setSubmitting(kind);
-    try {
-      geo.current = null;
-      if (mode === "create") {
-        const located = await location.acquire(kind);
-        if (!located.proceed) {
-          haptics.warning();
-          return;
-        }
-        geo.current = located.geo;
+    // .finally, not try/finally: the React Compiler can't compile a try without catch.
+    await submit(kind).finally(() => setSubmitting(null));
+  }
+
+  async function submit(kind: SubmitKind) {
+    let saveAs = kind;
+    geo.current = null;
+    if (mode === "create") {
+      // identity verification (IDV-62): when the organization asks; "allow_as_presale" sends an application instead.
+      const identity = await ensureIdentity({ customerId: customer.id, trigger: "credit" });
+      if (!canContinue(identity)) return;
+      if (identity === "allow_as_presale") saveAs = "presale";
+      const located = await location.acquire(saveAs);
+      if (!located.proceed) {
+        haptics.warning();
+        return;
       }
-      await (kind === "sale" ? saveSale() : savePresale());
-    } finally {
-      setSubmitting(null);
+      geo.current = located.geo;
     }
+    await (saveAs === "sale" ? saveSale() : savePresale());
   }
 
   // SALE-24: another frequency brings its own defaults; the payment day options differ.
