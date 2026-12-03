@@ -1,7 +1,7 @@
 import { LegendList } from "@legendapp/list/react-native";
 import { Link, router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import {
   ActionBar,
@@ -36,6 +36,7 @@ const ROW_HEIGHT = 72;
 /**
  * One loan (Figma "Detalle de la venta"): its client, the details with the
  * paid progress and semaphore, and the payment history (SALE-68..84).
+ * The client and tabs stay fixed; each tab scrolls its own content.
  */
 export function SaleDetailScreen({ id }: { id: string }) {
   const t = useT();
@@ -43,7 +44,6 @@ export function SaleDetailScreen({ id }: { id: string }) {
   const sale = useSale(id);
   const unit = useSalesUnit();
   const [section, setSection] = useState<Section>("details");
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const { refreshing, onRefresh } = useRefresh(sale.refetch);
 
   if (sale.isPending) {
@@ -77,35 +77,31 @@ export function SaleDetailScreen({ id }: { id: string }) {
     { id: "details" as const, label: text.tabs.details },
     { id: "history" as const, label: text.tabs.history },
   ];
-  const toggle = (entryId: string) =>
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (!next.delete(entryId)) next.add(entryId);
-      return next;
-    });
+  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.icon.muted} />;
 
   return (
     <View style={styles.screen}>
-      <LegendList
-        data={section === "history" ? loan.history : []}
-        keyExtractor={(entry) => entry.id}
-        estimatedItemSize={ROW_HEIGHT}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        style={styles.list}
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <CustomerCard sale={loan} canEdit={unit.data?.canEditCustomer ?? false} t={t} />
-            <Tabs items={tabs} value={section} onValueChange={setSection} />
-            {section === "details" && <Details sale={loan} t={t} />}
-          </View>
-        }
-        renderItem={({ item }) => (
-          <HistoryRow entry={item} expanded={expanded.has(item.id)} onPress={() => toggle(item.id)} t={t} />
-        )}
-        ListEmptyComponent={section === "history" ? <EmptyState icon="history_toggle_off" title={t.sales.history.empty} /> : null}
-      />
+      <View style={styles.header}>
+        <CustomerCard sale={loan} canEdit={unit.data?.canEditCustomer ?? false} t={t} />
+        <Tabs items={tabs} value={section} onValueChange={setSection} />
+      </View>
+      {section === "details" ? (
+        <ScrollView style={styles.body} contentContainerStyle={styles.content} refreshControl={refreshControl}>
+          <Details sale={loan} t={t} />
+        </ScrollView>
+      ) : (
+        <LegendList
+          data={loan.history}
+          keyExtractor={(entry) => entry.id}
+          estimatedItemSize={ROW_HEIGHT}
+          refreshControl={refreshControl}
+          style={styles.body}
+          contentContainerStyle={styles.content}
+          ItemSeparatorComponent={Separator}
+          renderItem={({ item }) => <HistoryRow entry={item} t={t} />}
+          ListEmptyComponent={<EmptyState icon="history_toggle_off" title={t.sales.history.empty} />}
+        />
+      )}
       <ActionBar tone="light">
         {/* SALE-83. */}
         <Link href={{ pathname: "/collections/pay", params: { saleId: loan.id } }} asChild>
@@ -127,13 +123,17 @@ export function SaleDetailScreen({ id }: { id: string }) {
   );
 }
 
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
 /** SALE-84: who the loan is for; "Editar" only when the unit lets the device edit clients. */
 function CustomerCard({ sale, canEdit, t }: { sale: Sale; canEdit: boolean; t: Messages }) {
   const text = t.sales.detail;
   const customer = sale.customer;
   const name = customer ? `${customer.firstName} ${customer.lastName}`.trim() : "-";
-  return (
-    <Card style={styles.card}>
+  const content = (
+    <>
       <SellCardHeader
         name={name}
         alias={customer?.alias}
@@ -143,12 +143,23 @@ function CustomerCard({ sale, canEdit, t }: { sale: Sale; canEdit: boolean; t: M
       />
       <DataRow icon="article_person" label={text.documentNumber} value={customer?.documentNumber || "-"} />
       <DataRow icon="price_change" label={text.saleId} value={sale.consecutive === null ? "-" : String(sale.consecutive)} />
-      {customer !== null && (
-        <Link href={{ pathname: "/customers/[id]/edit", params: { id: customer.id } }} asChild>
-          <Button label={text.editCustomer} icon="edit" variant="secondary" fullWidth disabled={!canEdit} />
-        </Link>
-      )}
-    </Card>
+    </>
+  );
+
+  if (customer === null) return <Card style={styles.card}>{content}</Card>;
+
+  return (
+    <Link href={{ pathname: "/customers/[id]", params: { id: customer.id } }} asChild>
+      <Card style={styles.card} accessibilityLabel={name}>
+        {content}
+        {/* Hidden, not disabled: a disabled button lets the tap through to the card. */}
+        {canEdit && (
+          <Link href={{ pathname: "/customers/[id]/edit", params: { id: customer.id } }} asChild>
+            <Button label={text.editCustomer} icon="edit" variant="secondary" fullWidth />
+          </Link>
+        )}
+      </Card>
+    </Link>
   );
 }
 
@@ -232,70 +243,54 @@ function Details({ sale, t }: { sale: Sale; t: Messages }) {
 }
 
 /** SALE-77..80: a payment (with what was left after it) or a missed payment (reason, comments). */
-function HistoryRow({
-  entry,
-  expanded,
-  onPress,
-  t,
-}: {
-  entry: HistoryEntry;
-  expanded: boolean;
-  onPress: () => void;
-  t: Messages;
-}) {
+function HistoryRow({ entry, t }: { entry: HistoryEntry; t: Messages }) {
   const text = t.sales.history;
+  const [expanded, setExpanded] = useState(false);
+  const toggle = () => setExpanded((current) => !current);
   const date = entry.date ? formatDateTime(new Date(entry.date)) : "-";
 
   if (entry.kind === "payment") {
     const title = entry.initial ? text.initialPayment : text.payment;
     return (
-      <View style={styles.row}>
-        <MovementCard
-          icon="attach_money"
-          tone="success"
-          title={title}
-          subtitle={date}
-          amount={formatMoney(entry.amount)}
-          expanded={expanded}
-          onPress={onPress}
-          accessibilityLabel={text.expand(`${title} ${formatMoney(entry.amount)}, ${date}`)}
-          details={
-            <>
-              <DataRow
-                icon="event_upcoming"
-                label={text.pendingInstallments}
-                value={formatNumber(entry.pendingInstallments)}
-              />
-              <DataRow icon="money_bag" label={text.pendingBalance} value={formatMoney(entry.pendingBalance)} />
-            </>
-          }
-        />
-      </View>
+      <MovementCard
+        icon="attach_money"
+        tone="success"
+        title={title}
+        subtitle={date}
+        amount={formatMoney(entry.amount)}
+        expanded={expanded}
+        onPress={toggle}
+        accessibilityLabel={text.expand(`${title} ${formatMoney(entry.amount)}, ${date}`)}
+        details={
+          <>
+            <DataRow icon="event_upcoming" label={text.pendingInstallments} value={formatNumber(entry.pendingInstallments)} />
+            <DataRow icon="money_bag" label={text.pendingBalance} value={formatMoney(entry.pendingBalance)} />
+          </>
+        }
+      />
     );
   }
 
   const hasDetails = Boolean(entry.reason || entry.comments);
   return (
-    <View style={styles.row}>
-      <MovementCard
-        icon="money_off"
-        tone="neutral"
-        title={text.missed}
-        subtitle={date}
-        amount={formatMoney(0)}
-        expanded={expanded}
-        onPress={hasDetails ? onPress : undefined}
-        accessibilityLabel={hasDetails ? text.expand(`${text.missed}, ${date}`) : `${text.missed}, ${date}`}
-        details={
-          hasDetails ? (
-            <>
-              {entry.reason ? <DataText label={text.reason} value={entry.reason} /> : null}
-              {entry.comments ? <DataText label={text.comments} value={entry.comments} /> : null}
-            </>
-          ) : undefined
-        }
-      />
-    </View>
+    <MovementCard
+      icon="money_off"
+      tone="neutral"
+      title={text.missed}
+      subtitle={date}
+      amount={formatMoney(0)}
+      expanded={expanded}
+      onPress={hasDetails ? toggle : undefined}
+      accessibilityLabel={hasDetails ? text.expand(`${text.missed}, ${date}`) : `${text.missed}, ${date}`}
+      details={
+        hasDetails ? (
+          <>
+            {entry.reason ? <DataText label={text.reason} value={entry.reason} /> : null}
+            {entry.comments ? <DataText label={text.comments} value={entry.comments} /> : null}
+          </>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -310,15 +305,16 @@ const styles = themed((theme) =>
       justifyContent: "center",
       padding: theme.spacing.md,
     },
-    list: {
+    header: {
+      gap: theme.spacing.lg,
+      padding: theme.spacing.md,
+      paddingBottom: 0,
+    },
+    body: {
       flex: 1,
     },
     content: {
       padding: theme.spacing.md,
-    },
-    header: {
-      gap: theme.spacing.lg,
-      paddingBottom: theme.spacing.md,
     },
     card: {
       gap: theme.spacing.md,
@@ -346,8 +342,8 @@ const styles = themed((theme) =>
     rows: {
       gap: theme.spacing.sm,
     },
-    row: {
-      paddingBottom: theme.spacing.sm,
+    separator: {
+      height: theme.spacing.sm,
     },
   }),
 );
