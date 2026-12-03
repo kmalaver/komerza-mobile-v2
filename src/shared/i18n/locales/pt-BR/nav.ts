@@ -16,8 +16,10 @@ export default {
     newCustomer: "Novo cliente",
     payLoan: "Pagar empréstimo",
     presale: "Solicitação de empréstimo",
-    customer: "Cliente",
+    customer: "Informações do cliente",
     editCustomer: "Editar cliente",
+    newReference: "Nova referência",
+    editReference: "Editar referência",
     newMovement: {
       income: "Nova entrada",
       withdrawal: "Nova retirada",

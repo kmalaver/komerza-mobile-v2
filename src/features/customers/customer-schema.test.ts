@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import * as v from "valibot";
 
-import { CustomerSchema, isEmptyReference, latestBirthDate, ReferenceSchema } from "./customer-schema";
+import { CustomerSchema, isEmptyReference, latestBirthDate, ReferenceSchema, RequiredReferenceSchema } from "./customer-schema";
 
 const customer = {
   documentTypeId: "cc",
@@ -77,5 +77,12 @@ describe("ReferenceSchema", () => {
     expect(
       invalidFields(ReferenceSchema, { ...emptyReference, name: "Ana", phoneNumber: "abc", email: "ana" }),
     ).toEqual(["phoneNumber", "email"]);
+  });
+});
+
+describe("RequiredReferenceSchema", () => {
+  it("always needs name and phone", () => {
+    expect(invalidFields(RequiredReferenceSchema, emptyReference)).toEqual(["name", "phoneNumber"]);
+    expect(invalidFields(RequiredReferenceSchema, { ...emptyReference, name: "Ana", phoneNumber: "3001234567" })).toEqual([]);
   });
 });

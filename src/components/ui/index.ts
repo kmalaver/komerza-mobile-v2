@@ -1,3 +1,4 @@
+export { Alert, type AlertProps, type AlertTone } from "./alert";
 export { ActionBar, ActionBarLink, ActionBarSteps, ActionBarSummary, type ActionBarProps } from "./action-bar";
 export { Avatar, type AvatarProps } from "./avatar";
 export { Button, type ButtonProps, type ButtonVariant } from "./button";
@@ -23,6 +24,7 @@ export { Radio, type RadioProps } from "./radio";
 export { Screen, type ScreenProps } from "./screen";
 export { SellCard, SellCardHeader, type SellCardHeaderProps, type SellCardProps } from "./sell-card";
 export { Shortcut, type ShortcutProps } from "./shortcut";
+export { SearchInput, type SearchInputProps } from "./search-input";
 export { StepperInput, type StepperInputProps } from "./stepper-input";
 export { CountBadge, Tag, type TagProps, type TagTone } from "./tag";
 export { Tabs, type TabItem, type TabsProps } from "./tabs";

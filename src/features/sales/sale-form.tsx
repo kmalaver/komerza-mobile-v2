@@ -16,6 +16,7 @@ import {
   ActionBar,
   ActionBarLink,
   ActionBarSummary,
+  Alert,
   Button,
   Card,
   confirm,
@@ -31,10 +32,11 @@ import { LocationChip } from "@/features/geolocation/location-chip";
 import { useOperationLocation } from "@/features/geolocation/use-operation-location";
 import { haptics } from "@/shared/haptics";
 import { useT, type Messages } from "@/shared/i18n";
-import { formatDate, formatMoney, formatNumber } from "@/shared/i18n/format";
+import { formatDate, formatMoney } from "@/shared/i18n/format";
 import { themed } from "@/shared/theme";
 
 import { addDays, dateInZone, installmentDates, scheduleStart, SEMI_MONTHLY_DAY } from "./installments";
+import { reasonText } from "./sale-reasons";
 import { MAX_COMMENTS, MAX_INSTALLMENTS, MAX_PHOTOS, SaleSchema, type SaleFormInput, type SaleFormValues } from "./sale-schema";
 import {
   customerCode,
@@ -188,6 +190,7 @@ export function SaleForm(props: SaleFormProps) {
       <FormScreen control={control} errorTitle={text.saveFailed}>
         <Card style={styles.card}>
           <SellCardHeader name={name} alias={customer.alias} subtitle={t.sales.card.customerId(customerCode(customer))} avatar />
+          {mode === "create" && <CustomerNotice loanState={props.loanState} t={t} />}
           <FormNumberInput
             control={control}
             name="amount"
@@ -223,9 +226,11 @@ export function SaleForm(props: SaleFormProps) {
             name="interestRate"
             label={text.interest}
             decimals={2}
+            allowNegative
             trailing={<Text color="muted">%</Text>}
           />
           <InstallmentValue control={control} label={text.installmentValue} />
+          <TermsNotice control={control} unit={unit} mode={mode} t={t} />
           <PaymentDayField control={control} unit={unit} sale={mode === "edit" ? props.sale : null} t={t} />
           <FormInput control={control} name="comments" label={text.comments} multiline maxLength={MAX_COMMENTS} optional />
           {mode === "edit" && props.sale.files.length > 0 && (
@@ -315,9 +320,37 @@ function PaymentDayField({ control, unit, sale, t }: { control: FormControl; uni
   );
 }
 
+/** SALE-32/33: why these terms can't be a direct loan. Empty numbers count as 0; the schema reports them on the fields. */
+function useDirectSaleReasons(control: FormControl, unit: SalesUnit): DirectSaleReason[] {
+  const [amount, interestRate, installments, frequency] = useWatch({
+    control,
+    name: ["amount", "interestRate", "installments", "frequency"],
+  });
+  return frequency
+    ? directSaleReasons({ amount: amount ?? 0, interestRate: interestRate ?? 0, installments: installments ?? 0, frequency }, unit)
+    : [];
+}
+
+/** Under the terms, where the user sees the effect. Its own component so typing re-renders only it. */
+function TermsNotice({ control, unit, mode, t }: { control: FormControl; unit: SalesUnit; mode: "create" | "edit"; t: Messages }) {
+  const reasons = useDirectSaleReasons(control, unit);
+  const text = t.sales.form;
+  // SALE-90: an edit must still be a valid direct loan.
+  if (reasons.length === 0) return null;
+  return <Alert title={mode === "edit" ? text.cannotSave : text.onlyReview} lines={reasons.map((reason) => reasonText(reason, t))} />;
+}
+
+/** SALE-35: an active loan blocks both actions; a pending application blocks the review. */
+function CustomerNotice({ loanState, t }: { loanState: CustomerLoanState; t: Messages }) {
+  const text = t.sales.form;
+  if (loanState.hasActiveSale) return <Alert tone="error" title={text.cannotCreate} lines={[text.customerHasActive]} />;
+  if (loanState.hasPendingApplication) return <Alert lines={[text.pendingApplication]} />;
+  return null;
+}
+
 /**
- * Bottom bar: total with interest, why a direct loan isn't possible, and the
- * actions. Its own component so typing re-renders only this.
+ * Bottom bar: total with interest and the actions. Its own component so
+ * typing re-renders only this.
  */
 function SaleActionBar({
   control,
@@ -340,25 +373,16 @@ function SaleActionBar({
 }) {
   const t = useT();
   const text = t.sales.form;
-  const [amount, interestRate, installments, frequency] = useWatch({
-    control,
-    name: ["amount", "interestRate", "installments", "frequency"],
-  });
+  const [amount, interestRate] = useWatch({ control, name: ["amount", "interestRate"] });
+  const reasons = useDirectSaleReasons(control, unit);
   const { isSubmitting } = useFormState({ control });
   const busy = isSubmitting || locating || submitting !== null;
-
-  // SALE-33: empty numbers count as 0 here; the schema reports them on the fields.
-  const reasons = frequency
-    ? directSaleReasons({ amount: amount ?? 0, interestRate: interestRate ?? 0, installments: installments ?? 0, frequency }, unit)
-    : [];
   const total = totalWithInterest(amount ?? 0, interestRate ?? 0);
 
   if (mode === "edit") {
     return (
       <ActionBar>
         <ActionBarSummary label={text.total} value={formatMoney(total)} />
-        {/* SALE-90: an edit must still be a valid direct loan. */}
-        {reasons.length > 0 && <Notice title={text.onlyReview} lines={reasonTexts(reasons, t)} />}
         <Button
           label={text.saveChanges}
           fullWidth
@@ -377,14 +401,6 @@ function SaleActionBar({
   return (
     <ActionBar>
       <ActionBarSummary label={text.total} value={formatMoney(total)} />
-      {blocked ? (
-        <Notice title={text.cannotCreate} lines={[text.customerHasActive]} />
-      ) : (
-        <>
-          {reasons.length > 0 && <Notice title={text.onlyReview} lines={reasonTexts(reasons, t)} />}
-          {reviewBlocked && <Notice lines={[text.pendingApplication]} />}
-        </>
-      )}
       <Button
         label={text.register}
         fullWidth
@@ -402,42 +418,6 @@ function SaleActionBar({
       />
       <ActionBarLink label={text.cancel} disabled={busy} onPress={() => router.back()} />
     </ActionBar>
-  );
-}
-
-function reasonTexts(reasons: DirectSaleReason[], t: Messages): string[] {
-  const text = t.sales.reasons;
-  return reasons.map((reason) => {
-    switch (reason.code) {
-      case "amountMax":
-        return text.amountMax(formatMoney(reason.max));
-      case "frequencyDisabled":
-        return text.frequencyDisabled(t.common.frequency[reason.frequency]);
-      case "installmentsFixed":
-        return text.installmentsFixed(reason.installments);
-      case "interestFixed":
-        return text.interestFixed(formatNumber(reason.rate));
-      default:
-        return text[reason.code];
-    }
-  });
-}
-
-/** Warning box in the action bar (same look as the movement limits). */
-function Notice({ title, lines }: { title?: string; lines: string[] }) {
-  return (
-    <View style={styles.notice} role="alert">
-      {title !== undefined && (
-        <Text variant="bodySmall" weight="semibold" color="error">
-          {title}
-        </Text>
-      )}
-      {lines.map((line) => (
-        <Text key={line} variant="bodySmall" color="error">
-          {`• ${line}`}
-        </Text>
-      ))}
-    </View>
   );
 }
 
@@ -480,14 +460,6 @@ const styles = themed((theme) =>
     },
     field: {
       gap: theme.spacing.sm,
-    },
-    notice: {
-      gap: theme.spacing.xs,
-      padding: theme.spacing.sm2,
-      borderRadius: theme.radius.sm,
-      borderWidth: theme.sizes.border.thin,
-      borderColor: theme.colors.border.error,
-      backgroundColor: theme.colors.state.errorSubtle,
     },
   }),
 );

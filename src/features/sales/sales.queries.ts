@@ -1,10 +1,10 @@
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
 import type { TableName } from "@/shared/data/tables";
 
 import { salesRepository } from "./sales.repository";
-import type { SaleInput } from "./sales.types";
+import type { SaleInput, SaleQuery } from "./sales.types";
 
 /**
  * React Query layer for loans and applications. All local data, so the
@@ -16,8 +16,10 @@ import type { SaleInput } from "./sales.types";
 export const salesKeys = {
   all: ["sales"] as const,
   unit: () => [...salesKeys.all, "unit"] as const,
-  list: () => [...salesKeys.all, "list"] as const,
+  list: (query: SaleQuery) => [...salesKeys.all, "list", query] as const,
+  counts: () => [...salesKeys.all, "counts"] as const,
   detail: (id: string) => [...salesKeys.all, "detail", id] as const,
+  customerSales: (customerId: string) => [...salesKeys.all, "customer-sales", customerId] as const,
   customers: () => [...salesKeys.all, "customers"] as const,
   customer: (id: string) => [...salesKeys.all, "customer", id] as const,
   loanState: (customerId: string) => [...salesKeys.all, "loan-state", customerId] as const,
@@ -34,10 +36,18 @@ export const salesQueries = {
       queryFn: () => salesRepository.getUnit(),
       meta: { tables: ["units"] },
     }),
-  list: () =>
+  list: (query: SaleQuery) =>
+    infiniteQueryOptions({
+      queryKey: salesKeys.list(query),
+      queryFn: ({ pageParam }) => salesRepository.listSales(query, pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (page) => page.nextOffset,
+      meta: { tables: [...SALE_TABLES, "unit_cash_movements"] },
+    }),
+  counts: () =>
     queryOptions({
-      queryKey: salesKeys.list(),
-      queryFn: () => salesRepository.listCashSales(),
+      queryKey: salesKeys.counts(),
+      queryFn: () => salesRepository.countSales(),
       meta: { tables: [...SALE_TABLES, "unit_cash_movements"] },
     }),
   detail: (id: string) =>
@@ -46,11 +56,17 @@ export const salesQueries = {
       queryFn: () => salesRepository.getSale(id),
       meta: { tables: [...SALE_TABLES, "unpayment_reasons", "sale_files", "upload_queue"] },
     }),
+  customerSales: (customerId: string) =>
+    queryOptions({
+      queryKey: salesKeys.customerSales(customerId),
+      queryFn: () => salesRepository.listCustomerSales(customerId),
+      meta: { tables: SALE_TABLES },
+    }),
   customers: () =>
     queryOptions({
       queryKey: salesKeys.customers(),
       queryFn: () => salesRepository.listCustomers(),
-      meta: { tables: ["customers"] },
+      meta: { tables: ["customers", "sales"] },
     }),
   customer: (id: string) =>
     queryOptions({
@@ -84,16 +100,32 @@ export function useSalesUnit() {
   return useQuery({ ...salesQueries.unit(), subscribed: isFocused });
 }
 
-/** Loans of the open cash. Stops observing while its screen is unfocused; refreshes on return if stale. */
-export function useSales() {
+/**
+ * Pages of loans for a search and chips. Stops observing while its screen is
+ * unfocused; refreshes on return if stale. Keeps the last list on screen
+ * while a new search or chip loads.
+ */
+export function useSales(query: SaleQuery) {
   const isFocused = useIsFocused();
-  return useQuery({ ...salesQueries.list(), subscribed: isFocused });
+  return useInfiniteQuery({ ...salesQueries.list(query), subscribed: isFocused, placeholderData: keepPreviousData });
+}
+
+/** The chips' counts; they don't follow the search. */
+export function useSaleCounts() {
+  const isFocused = useIsFocused();
+  return useQuery({ ...salesQueries.counts(), subscribed: isFocused, placeholderData: keepPreviousData });
 }
 
 /** One loan, or `null` if it doesn't exist (e.g. removed by a sync). */
 export function useSale(id: string) {
   const isFocused = useIsFocused();
   return useQuery({ ...salesQueries.detail(id), subscribed: isFocused });
+}
+
+/** The customer's loans, newest first. */
+export function useCustomerSales(customerId: string) {
+  const isFocused = useIsFocused();
+  return useQuery({ ...salesQueries.customerSales(customerId), subscribed: isFocused });
 }
 
 export function useCustomers() {

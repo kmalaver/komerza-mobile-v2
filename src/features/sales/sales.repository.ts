@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 
 import { cashRepository } from "@/features/cash/cash.repository";
@@ -19,20 +19,26 @@ import {
   unpaymentReasons,
 } from "@/shared/db/schema";
 import { getT } from "@/shared/i18n";
+import { normalizeSearch } from "@/shared/normalize-search";
 import { fileRow, insertPhotoFiles, preparePhotos, resolveFiles } from "@/shared/uploads/photo-files";
 import { kickUploads } from "@/shared/uploads/upload-queue";
 
 import { addDays, dateInZone, installmentDates, scheduleStart } from "./installments";
-import { buildHistory, computeSemaphore, parseFrequencies, saleStatus, toFrequency, totalWithInterest } from "./sales.logic";
+import { reasonText } from "./sale-reasons";
+import { buildHistory, computeSemaphore, directSaleReasons, matchesCustomer, parseFrequencies, saleStatus, toFrequency, totalWithInterest } from "./sales.logic";
 import type {
   CustomerLoanState,
   Presale,
   PresaleDetail,
   ReviewStatus,
   Sale,
+  SaleCounts,
   SaleCustomer,
+  SaleFilters,
   SaleInput,
   SaleListItem,
+  SaleQuery,
+  SalesPage,
   SalesUnit,
 } from "./sales.types";
 
@@ -50,10 +56,17 @@ import type {
 export interface SalesRepository {
   /** The unit's loan settings, or null before the first sync. */
   getUnit(): Promise<SalesUnit | null>;
-  /** SALE-01..05: loans made or paid off in the open cash, newest activity first. */
-  listCashSales(): Promise<SaleListItem[]>;
+  /**
+   * SALE-01..12: a page of loans, newest activity first. Search and chips are
+   * SQL conditions, so only the page's rows are loaded and computed.
+   */
+  listSales(query: SaleQuery, offset: number): Promise<SalesPage>;
+  /** SALE-10: the chips' counts, whatever the search or chips. */
+  countSales(): Promise<SaleCounts>;
   getSale(id: string): Promise<Sale | null>;
-  /** Active customers, by name. */
+  /** CUST-64: every loan of the customer on this device, newest first. */
+  listCustomerSales(customerId: string): Promise<SaleListItem[]>;
+  /** CUST-40: active customers with no unfinished loan, by name. */
   listCustomers(): Promise<SaleCustomer[]>;
   getCustomer(id: string): Promise<SaleCustomer | null>;
   getCustomerLoanState(customerId: string): Promise<CustomerLoanState>;
@@ -66,6 +79,41 @@ export interface SalesRepository {
   getPresale(id: string): Promise<PresaleDetail | null>;
 }
 
+const SALES_PAGE_SIZE = 30;
+
+const WITH_PAYMENT = gt(sales.paid_amount, 0);
+const WITHOUT_PAYMENT = or(isNull(sales.paid_amount), lte(sales.paid_amount, 0));
+
+/** SALE-01/02: made in the cash, or paid off with a payment whose movement is in it. */
+function cashPredicates(cashId: string) {
+  const paidInCash = db
+    .select({ id: salePayments.sale_id })
+    .from(salePayments)
+    .innerJoin(unitCashMovements, eq(unitCashMovements.id, salePayments.movement_id))
+    .where(eq(unitCashMovements.cash_id, cashId));
+  return {
+    created: eq(sales.cash_id, cashId),
+    finished: and(isNotNull(sales.finished_at), inArray(sales.id, paidInCash)),
+  };
+}
+
+/** SALE-12: the matching customers are found in JS (accents, aliases), then the loans by id. Null: no search. */
+async function customerIdsMatching(search: string): Promise<string[] | null> {
+  if (normalizeSearch(search.trim()) === "") return null;
+  const rows = await db.select().from(customers);
+  return rows.map(toCustomer).filter((customer) => matchesCustomer(customer, search)).map((customer) => customer.id);
+}
+
+/** SALE-07..09: AND between groups. A payment chip only keeps this cash's loans (SALE-08). */
+function listCondition(cashId: string, customerIds: string[] | null, { scope, payment }: SaleFilters): SQL | undefined {
+  const { created, finished } = cashPredicates(cashId);
+  const parts: (SQL | undefined)[] = [];
+  parts.push(scope === "today" ? created : scope === "finished" ? finished : or(created, finished));
+  if (payment) parts.push(created, payment === "withPayment" ? WITH_PAYMENT : WITHOUT_PAYMENT);
+  if (customerIds) parts.push(inArray(sales.customer_id, customerIds));
+  return and(...parts);
+}
+
 type SaleRow = typeof sales.$inferSelect;
 type CustomerRow = typeof customers.$inferSelect;
 
@@ -75,35 +123,71 @@ export const salesRepository: SalesRepository = {
     return row ? toSalesUnit(row) : null;
   },
 
-  async listCashSales() {
+  async listSales({ search, filters }, offset) {
     const [cash, unit] = await Promise.all([cashRepository.getCurrent(), salesRepository.getUnit()]);
-    if (!cash || !unit) return [];
+    const customerIds = await customerIdsMatching(search);
+    if (!cash || !unit || customerIds?.length === 0) return { items: [], nextOffset: null };
 
-    // SALE-02: a payment belongs to the cash of its movement.
-    const paidInCash = await db
-      .selectDistinct({ saleId: salePayments.sale_id })
-      .from(salePayments)
-      .innerJoin(unitCashMovements, eq(unitCashMovements.id, salePayments.movement_id))
-      .where(eq(unitCashMovements.cash_id, cash.id));
-    const paidIds = paidInCash.flatMap((row) => (row.saleId ? [row.saleId] : []));
+    const { finished } = cashPredicates(cash.id);
+    // One extra row tells whether there is a next page.
+    const rows = await db
+      .select({ sale: sales, customer: customers, finishedInCash: sql<number>`(${finished})` })
+      .from(sales)
+      .leftJoin(customers, eq(customers.id, sales.customer_id))
+      .where(listCondition(cash.id, customerIds, filters))
+      // SALE-05: activity = when it was paid off here, else when it was made.
+      .orderBy(desc(sql`case when ${finished} then ${sales.finished_at} else ${sales.created_at} end`), desc(sales.id))
+      .limit(SALES_PAGE_SIZE + 1)
+      .offset(offset);
+    const page = rows.slice(0, SALES_PAGE_SIZE);
+    const activity = await activityOf(page.map((row) => row.sale.id));
+    const today = dateInZone(new Date(), unit.timeZone);
+    return {
+      items: page.map(({ sale, customer, finishedInCash }) => ({
+        ...toListItem(sale, customer, unit, today, activity.get(sale.id)),
+        createdInCash: sale.cash_id === cash.id,
+        finishedInCash: Number(finishedInCash) === 1,
+      })),
+      nextOffset: rows.length > SALES_PAGE_SIZE ? offset + SALES_PAGE_SIZE : null,
+    };
+  },
 
+  async countSales() {
+    const none = { today: 0, finished: 0, withPayment: 0, withoutPayment: 0 };
+    const cash = await cashRepository.getCurrent();
+    if (!cash) return none;
+
+    const { created, finished } = cashPredicates(cash.id);
+    const count = (condition: SQL | undefined) => sql<number>`coalesce(sum(case when ${condition ?? sql`1`} then 1 else 0 end), 0)`;
+    const [row] = await db
+      .select({
+        today: count(created),
+        finished: count(finished),
+        withPayment: count(sql`${created} and ${WITH_PAYMENT}`),
+        withoutPayment: count(sql`${created} and ${WITHOUT_PAYMENT}`),
+      })
+      .from(sales);
+    if (!row) return none;
+    return {
+      today: Number(row.today),
+      finished: Number(row.finished),
+      withPayment: Number(row.withPayment),
+      withoutPayment: Number(row.withoutPayment),
+    };
+  },
+
+  async listCustomerSales(customerId) {
+    const unit = await salesRepository.getUnit();
+    if (!unit) return [];
     const rows = await db
       .select({ sale: sales, customer: customers })
       .from(sales)
       .leftJoin(customers, eq(customers.id, sales.customer_id))
-      .where(paidIds.length > 0 ? or(eq(sales.cash_id, cash.id), inArray(sales.id, paidIds)) : eq(sales.cash_id, cash.id));
+      .where(eq(sales.customer_id, customerId))
+      .orderBy(desc(sales.created_at));
     const activity = await activityOf(rows.map((row) => row.sale.id));
-
-    const paidSet = new Set(paidIds);
     const today = dateInZone(new Date(), unit.timeZone);
-    return rows
-      .map(({ sale, customer }) => {
-        const createdInCash = sale.cash_id === cash.id;
-        const finishedInCash = sale.finished_at !== null && paidSet.has(sale.id);
-        return { ...toListItem(sale, customer, unit, today, activity.get(sale.id)), createdInCash, finishedInCash };
-      })
-      .filter((sale) => sale.createdInCash || sale.finishedInCash)
-      .sort((a, b) => activityDate(b).localeCompare(activityDate(a)));
+    return rows.map(({ sale, customer }) => toListItem(sale, customer, unit, today, activity.get(sale.id)));
   },
 
   async getSale(id) {
@@ -162,10 +246,16 @@ export const salesRepository: SalesRepository = {
   },
 
   async listCustomers() {
+    // CUST-40: not those with an unfinished loan (any cash). One with a loan made in this cash
+    // still shows; choosing them is refused on the form (CUST-45), as in legacy.
+    const unfinished = db
+      .select({ id: sales.customer_id })
+      .from(sales)
+      .where(and(isNotNull(sales.customer_id), isNull(sales.finished_at)));
     const rows = await db
       .select()
       .from(customers)
-      .where(or(isNull(customers.is_active), ne(customers.is_active, 0)))
+      .where(and(or(isNull(customers.is_active), ne(customers.is_active, 0)), notInArray(customers.id, unfinished)))
       .orderBy(asc(customers.first_name), asc(customers.last_name));
     return rows.map(toCustomer);
   },
@@ -182,6 +272,7 @@ export const salesRepository: SalesRepository = {
 
   async createSale(input) {
     const { cashId, unit } = await requireOpenCash();
+    assertDirectSale(input, unit);
     const uploads = await preparePhotos(input.newPhotos, "sales");
     const sellerId = await advisorId();
     const id = uuidv7();
@@ -233,7 +324,8 @@ export const salesRepository: SalesRepository = {
   },
 
   async updateSale(id, input) {
-    const { cashId } = await requireOpenCash();
+    const { cashId, unit } = await requireOpenCash();
+    assertDirectSale(input, unit);
     const uploads = await preparePhotos(input.newPhotos, "sales");
     const sellerId = await advisorId();
     const now = new Date().toISOString();
@@ -335,6 +427,12 @@ async function requireOpenCash() {
   if (!cash) throw new LocalWriteError("cash.not_open", getT().sales.errors.noOpenCash);
   if (!unit) throw new LocalWriteError("unit.missing", getT().common.errors.generic);
   return { cashId: cash.id, unit };
+}
+
+/** SALE-46/90: the form already holds back out-of-policy terms; this is the same check at the write, in case the unit changed meanwhile. */
+function assertDirectSale(input: SaleInput, unit: SalesUnit) {
+  const [reason] = directSaleReasons(input, unit);
+  if (reason) throw new LocalWriteError("sale.out_of_policy", reasonText(reason, getT()));
 }
 
 /** The unit's advisor (seller of its loans, uploader of their files). */
@@ -454,11 +552,6 @@ function scheduleOf(sale: SaleRow, unit: SalesUnit): string[] {
     count: sale.installments_count ?? 0,
     paymentDay: sale.payment_day,
   });
-}
-
-/** SALE-05: paid off here → when it finished; otherwise when it was made. */
-function activityDate(sale: SaleListItem) {
-  return (sale.finishedInCash ? sale.finishedAt : null) ?? sale.createdAt;
 }
 
 function toSalesUnit(row: typeof units.$inferSelect): SalesUnit {

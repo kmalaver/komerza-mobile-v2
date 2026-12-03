@@ -4,10 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useForm, useFormState, type Control, type DefaultValues } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 
-import { FormDatePicker } from "@/components/form/form-date-picker";
-import { FormInput } from "@/components/form/form-input";
 import { FormScreen } from "@/components/form/form-screen";
-import { FormSelect } from "@/components/form/form-select";
 import { useDiscardGuard } from "@/components/form/use-discard-guard";
 import { useFormSubmit } from "@/components/form/use-form-submit";
 import { ActionBar, ActionBarLink, ActionBarSteps, Button, Card, showToast, Text } from "@/components/ui";
@@ -15,20 +12,17 @@ import { haptics } from "@/shared/haptics";
 import { useT, type Messages } from "@/shared/i18n";
 import { themed } from "@/shared/theme";
 
+import { CustomerFields, ReferenceFields } from "./customer-fields";
 import {
   CustomerSchema,
   isEmptyReference,
-  latestBirthDate,
-  MAX_COMMENTS,
-  MAX_TEXT,
   ReferenceSchema,
   type CustomerFormInput,
   type CustomerFormValues,
   type ReferenceFormInput,
   type ReferenceFormValues,
 } from "./customer-schema";
-import { useCreateCustomer, useDocumentTypes } from "./customers.queries";
-import type { DocumentType } from "./customers.types";
+import { useCreateCustomer } from "./customers.queries";
 
 type Step = 1 | 2;
 const STEPS = 2;
@@ -82,7 +76,6 @@ export function NewCustomerScreen() {
     title: text.discardTitle,
     onBack: step === 2 ? () => setStep(1) : undefined,
   });
-  const documentTypes = useDocumentTypes();
   const { mutateAsync: createCustomer } = useCreateCustomer();
 
   // Step 1 → 2: only once the personal info is valid (RHF focuses the first error).
@@ -124,114 +117,7 @@ export function NewCustomerScreen() {
             <Text variant="label" weight="bold" role="heading">
               {text.personalInfo}
             </Text>
-            <FormSelect
-              control={control}
-              name="documentTypeId"
-              label={text.documentType}
-              placeholder={text.select}
-              items={documentTypeItems(documentTypes.data ?? [], t)}
-              loading={documentTypes.isPending}
-            />
-            <FormInput
-              control={control}
-              name="documentNumber"
-              label={text.documentNumber}
-              placeholder={text.documentNumberPlaceholder}
-              maxLength={MAX_TEXT}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("firstName")}
-            />
-            <FormInput
-              control={control}
-              name="firstName"
-              label={text.firstName}
-              maxLength={MAX_TEXT}
-              autoCapitalize="words"
-              autoComplete="name-given"
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("lastName")}
-            />
-            <FormInput
-              control={control}
-              name="lastName"
-              label={text.lastName}
-              maxLength={MAX_TEXT}
-              autoCapitalize="words"
-              autoComplete="name-family"
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("alias")}
-            />
-            <FormInput
-              control={control}
-              name="alias"
-              label={text.alias}
-              maxLength={MAX_TEXT}
-              autoCapitalize="words"
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("birthDate")}
-            />
-            <FormDatePicker
-              control={control}
-              name="birthDate"
-              label={text.birthDate}
-              maxDate={latestBirthDate()}
-              clearable
-              optional
-              onClose={() => setFocus("email")}
-            />
-            <FormInput
-              control={control}
-              name="email"
-              label={text.email}
-              placeholder={text.emailPlaceholder}
-              optional
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-              autoCorrect={false}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("phoneNumber")}
-            />
-            <FormInput
-              control={control}
-              name="phoneNumber"
-              label={text.phone}
-              maxLength={MAX_TEXT}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("address")}
-            />
-            <FormInput
-              control={control}
-              name="address"
-              label={text.address}
-              placeholder={text.addressPlaceholder}
-              maxLength={MAX_TEXT}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("neighborhood")}
-            />
-            <FormInput
-              control={control}
-              name="neighborhood"
-              label={text.neighborhood}
-              placeholder={text.neighborhoodPlaceholder}
-              optional
-              maxLength={MAX_TEXT}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setFocus("comments")}
-            />
-            <FormInput control={control} name="comments" label={text.comments} optional multiline maxLength={MAX_COMMENTS} />
+            <CustomerFields control={control} setFocus={setFocus} />
           </Card>
         </FormScreen>
       ) : (
@@ -244,49 +130,7 @@ export function NewCustomerScreen() {
             <Text variant="bodySmall" color="muted">
               {text.referenceHint}
             </Text>
-            <FormInput
-              control={referenceControl}
-              name="name"
-              label={text.referenceName}
-              maxLength={MAX_TEXT}
-              autoCapitalize="words"
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setReferenceFocus("phoneNumber")}
-            />
-            <FormInput
-              control={referenceControl}
-              name="phoneNumber"
-              label={text.phone}
-              maxLength={MAX_TEXT}
-              keyboardType="phone-pad"
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setReferenceFocus("email")}
-            />
-            <FormInput
-              control={referenceControl}
-              name="email"
-              label={text.email}
-              optional
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setReferenceFocus("address")}
-            />
-            <FormInput
-              control={referenceControl}
-              name="address"
-              label={text.address}
-              optional
-              maxLength={MAX_TEXT}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => setReferenceFocus("comments")}
-            />
-            <FormInput control={referenceControl} name="comments" label={text.comments} optional multiline maxLength={MAX_COMMENTS} />
+            <ReferenceFields control={referenceControl} setFocus={setReferenceFocus} />
           </Card>
         </FormScreen>
       )}
@@ -329,12 +173,6 @@ function ReferenceActions({
       <ActionBarLink label={text.cancel} disabled={isSubmitting} onPress={() => router.back()} />
     </ActionBar>
   );
-}
-
-/** CUST-10: translated by code when known; otherwise the catalog's name. */
-function documentTypeItems(types: DocumentType[], t: Messages) {
-  const names: Record<string, string> = t.customers.documentTypes;
-  return types.map((type) => ({ id: type.id, name: (type.code && names[type.code]) || type.name }));
 }
 
 const styles = themed((theme) =>

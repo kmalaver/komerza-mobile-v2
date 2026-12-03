@@ -129,7 +129,7 @@ Figma: page "Ventas" `449:25556` (tab `5810:85142`, preloader `4886:12182`; "Cli
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
 | Entry points | One "Nueva venta" shortcut | Two cards: "Cliente nuevo" / "Cliente registrado" | Figma's single shortcut, to "Cliente registrado", which has "Registrar nuevo cliente" at the top (Figma's flow). |
-| Filters | Filter icon next to search, no frames for what it opens | Chip rail: "Creados hoy" / "Cancelados" + "Con pago" / "Sin pago", with counts (SALE-06..11) | The filter icon opens a sheet with the spec's chips and counts. A dot on the icon while any is on. Default "Creados hoy" (SALE-06). |
+| Filters | Filter icon next to search, no frames for what it opens | Chip rail: "Creados hoy" / "Cancelados" + "Con pago" / "Sin pago", with counts (SALE-06..11) | The chips sit inline under the search, in one scrolling rail (scope chips, a divider, payment chips; legacy's layout), with counts. **Each group takes one chip at most** (Creados hoy or Cancelados; Con pago or Sin pago; tapping the picked one clears it): a deliberate change from legacy, where chips of a group combined. The counts ignore the search. There is no "all loans" view, as in legacy's current list (its old one went away in `b3fd596`; the active loans outside the route are "No programadas" in Collections). Pages of 30 load on scroll; the search applies 300 ms after typing stops and its text is local to the search box. Default "Creados hoy" (SALE-06). |
 | Card | "sell-card": status, ID venta, interés, valor de cuota, frecuencia, cuotas, pago, saldo, valor de venta; Editar + Pagar | Status, frequency, installment, count, paid ("-" when 0), semaphore, balance; Pay only when active | Figma's card plus a semaphore row (icon and installments ahead/behind, SALE-20). "Editar" only while it can be edited (SALE-81); "Pagar" only while active (SALE-19). The last line is the loan amount (principal). |
 | Status labels | "Activa" | active / with payment / paid off / void | Glossary: Activo / Con pago / Cancelado / Anulado. |
 | Loading / empty / error | Preloader frame (skeleton) | Spinner; "No hay créditos en esta caja."; error + Reintentar | Spinner (as Operations), empty state with a hint, "no results" for a search/filter, load error with "Reintentar". |
@@ -140,7 +140,7 @@ Figma: page "Ventas" `449:25556` (tab `5810:85142`, preloader `4886:12182`; "Cli
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Screen | "Cliente registrado": new-client shortcut, search, client cards with "Ver información" | customers.md | As in Figma. Search ignores accents and matches name, alias, document and ID. Tapping the card's top starts the loan; "Ver información" opens the client (placeholder until Customers). |
+| Screen | "Cliente registrado": new-client shortcut, search, client cards with "Ver información" | customers.md | As in Figma. Lists the active clients with no unfinished loan, as legacy (CUST-40). One with a loan made in the open cash still shows; the loan form refuses them (CUST-45; customers.md open question 10). Search ignores accents and matches name, alias, document and ID, and applies after a short pause. Tapping the card's top starts the loan; "Ver información" opens the client (placeholder until Customers). |
 | "Registrar nuevo cliente" | Multi-step "Nuevo cliente" frames | customers.md | Opens the new client form (below). |
 | Empty / error | Missing | — | Empty state with a hint, "no results", load error with retry. |
 
@@ -153,9 +153,9 @@ Figma: page "Ventas" `449:25556` (tab `5810:85142`, preloader `4886:12182`; "Cli
 | Installments | − / + stepper ("app-add-input") | Number | Figma's stepper (`StepperInput`), typing still allowed. |
 | Interest | Plain field | Percentage, 2 decimals | "Interés (%)" with decimals. Changing the frequency brings its default interest and installments (SALE-24). |
 | Installment value | Read-only field | Live, 2 decimals (SALE-29) | Same. The bottom bar also shows the total with interest. |
-| Actions | Two buttons in the bar, then an "Acciones disponibles" dialog | Primary button → action dialog (SALE-37) | **Two buttons, no dialog:** "Registrar crédito" (disabled while out of policy) and "Enviar a estudio". The dialog repeated the same choice one tap later. Why a direct loan isn't possible is listed in the bar (SALE-32/36). |
-| Customer with an active loan | — | "No puedes crear un crédito", no actions (SALE-35) | Same box; both buttons disabled. |
-| Pending application | — | Legacy rejects a second application on save | Shown up front; "Enviar a estudio" disabled. A direct loan is still allowed (legacy rule, kept). |
+| Actions | Two buttons in the bar, then an "Acciones disponibles" dialog | Primary button → action dialog (SALE-37) | **Two buttons, no dialog:** "Registrar crédito" (disabled while out of policy) and "Enviar a estudio". The dialog repeated the same choice one tap later. Why a direct loan isn't possible (SALE-32/36) is an `Alert` (warning tone) in the form card under the installment value, not in the bar: Figma has no notice at all, and a list of reasons inside the dark bar pushed the buttons around. The bar keeps the two buttons and the total. |
+| Customer with an active loan | — | "No puedes crear un crédito", no actions (SALE-35) | An error `Alert` under the client header; both buttons disabled. |
+| Pending application | — | Legacy rejects a second application on save | A warning `Alert` under the client header; "Enviar a estudio" disabled. A direct loan is still allowed (legacy rule, kept). |
 | No photos | — | "Crédito sin imágenes" dialog (SALE-38) | Same, once the rest is valid. |
 | Identity verification | — | Gate before saving (SALE-39) | **Out of scope this pass.** Not in v2 yet. |
 | Location | — | Chip + acquire before the write (SALE-40, GEO) | Built. The chip shows under the photos while the org's policy asks for it; "required" can block with the "Se necesita tu ubicación" dialog. Edits record no location. |
@@ -180,6 +180,23 @@ Figma: "Nuevo cliente/Formulario" `5042:5497`, "Formulario completado" `5066:730
 | After saving | — | Replace with the new loan form (CUST-09) | Same, with a toast. |
 | Identity gate after creating | — | Runs with `customer_created` (CUST-39) | Not built yet (identity verification). |
 
+### Client detail, edit and references (`customers/[id]`), spec `customers.md`
+
+Figma: "Detalle del cliente" `5094:79157`, "/Referencias" `5812:88555`, "/Ventas" `5812:89281`. There are no frames for editing a client, the reference form or deleting a reference.
+
+| Item | Figma | Spec | v2 |
+| --- | --- | --- | --- |
+| Header tag | Semaphore tag ("Adelantado") | Not mentioned | **Product decision: not shown.** Name and "ID {consecutive}" only. |
+| Details fields | Documento 2, Ciudad, "Fotos – Ver más" | Name, alias, ID, document, mobile, address (CUST-60) | The spec's fields plus email, neighborhood, birth date and comments. No second document or city (no column / catalog) and no photos (`customer_files` isn't shown anywhere). |
+| Tabs | Detalle / Referencias / Ventas | Details / References / History | Detalles / Referencias / Historial ("crédito", not "venta"). |
+| History | Loan cards | Newest first, any unit (CUST-64) | Loan cards that open the loan, without Editar / Pagar. Only the loans on the device. |
+| Actions | "Editar" and "Volver" on every tab | Edit (needs `can_edit_customer`), Renew, Add reference | "Editar" on every tab; "Agregar referencia" on References; "Nuevo crédito" when there is no active loan (CUST-62). No "Volver": the header has it. |
+| Permissions | — | Open question 6: only edit checked in legacy | **Product decision:** editing the client and adding, editing or deleting references all need `can_edit_customer` (buttons disabled; the forms show a message). |
+| Edit client | Missing | Same fields as registration (CUST-70..78) | The registration fields, filled in. A duplicate document shows in the error banner. A cleared birth date is saved empty (legacy kept the old value). |
+| Reference form | Missing | Name and phone required (CUST-80) | Same fields as the new-client reference step, name and phone always required. |
+| Delete reference | Missing | Confirmation, then hard delete (CUST-85) | `confirm` dialog, then a toast. |
+| Missing client | — | Blank fields (CUST-66) | "Este cliente ya no existe" with a back button. |
+
 ### Loan detail (`sales/[id]`)
 
 | Item | Figma | Spec | v2 |
@@ -193,6 +210,8 @@ Figma: "Nuevo cliente/Formulario" `5042:5497`, "Formulario completado" `5066:730
 | Remote history | — | Fetches the server when local installments are missing (SALE-76) | Not needed: v2 syncs every payment of the unit and computes the installments, so details are always local and work offline. |
 | Actions | "Pagar venta", "Editar venta" | Pagar always; Editar without payments and not from an application; Renovar when inactive (SALE-81..83) | Same rules. "Pagar crédito" opens a placeholder until Collections. "Renovar crédito" opens a new loan for the client. |
 | Missing loan | — | Blank fields | "Este crédito ya no existe" with a back button. |
+
+Policy limits (SALE-32/46): an amount over the maximum, negative interest and a frequency's fixed installments or interest only keep the *direct* loan out, as in legacy; the form accepts them so an application can still be sent. (v2 limits that legacy didn't have: up to 365 installments, 1000 % interest, 500 characters of comments, 5 photos.) `createSale` and `updateSale` check the same rules again at the write (SALE-46/90), in case the unit changed while the form was open.
 
 ### Edit loan (`sales/[id]/edit`)
 

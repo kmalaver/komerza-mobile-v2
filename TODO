@@ -1,3 +1,14 @@
 revisar flujo de sincronizacion de data con respecto a la caja, validar que se haya sincronizado almenos una vez la info de esa caja, que se mueste bien el progreso
 cerrar cuando se cierre la caja desde web
 cerrar cuando se desvincule dispositivo (no eliminar data local powersync)
+
+revisar redondeos, en todos los lugares donde se muestre un float, asegura que se este rendondeando a 2 cifras para evitar mostrar muchos decimales en algunos casos.
+
+mejoras visuales (si da el tiempo y los tokens, se puede hacer despues al final):
+
+- pantalla créditos:
+  -- hacer que el header y la barra de busqueda sean sticky
+  -- revisar si se puede optimizar la busqueda
+
+- pantalla seleccionar cliente
+-- optimizar busqueda

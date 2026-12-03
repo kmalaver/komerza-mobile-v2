@@ -3,11 +3,11 @@ import type { Messages } from "@/shared/i18n";
 
 import type { ReviewStatus, SaleStatus, SemaphoreStatus } from "./sales.types";
 
-/** SALE-15 as a tag. Built in render, so the label follows the app language. */
+/** SALE-15 as a tag, in legacy's colors (paid off is green, as in Figma). Built in render, so the label follows the app language. */
 export function saleStatusTag(status: SaleStatus, t: Messages): TagProps {
   const label = t.sales.status[status];
-  if (status === "paidOff") return { label, tone: "info", icon: "check_circle" };
-  if (status === "void") return { label, tone: "neutral", icon: "close" };
+  if (status === "activeWithPayment") return { label, tone: "warning", icon: "attach_money" };
+  if (status === "void") return { label, tone: "error", icon: "close" };
   return { label, tone: "success", icon: "check" };
 }
 

@@ -1,0 +1,276 @@
+import { LegendList } from "@legendapp/list/react-native";
+import dayjs from "dayjs";
+import { Link, router } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+
+import { ActionBar, Button, Card, DataText, EmptyState, IconButton, Tabs, Text, confirm, showToast } from "@/components/ui";
+import { SaleCard } from "@/features/sales/sale-card";
+import { customerCode } from "@/features/sales/sales.logic";
+import { useCustomerLoanState, useCustomerSales, useSalesUnit } from "@/features/sales/sales.queries";
+import type { SaleListItem } from "@/features/sales/sales.types";
+import { haptics } from "@/shared/haptics";
+import { useT, type Messages } from "@/shared/i18n";
+import { formatDate } from "@/shared/i18n/format";
+import { theme, themed } from "@/shared/theme";
+import { useRefresh } from "@/shared/use-refresh";
+
+import { documentTypeName } from "./customer-fields";
+import { useCustomer, useDeleteReference, useDocumentTypes, useReferences } from "./customers.queries";
+import type { Customer, Reference } from "./customers.types";
+
+type Section = "details" | "references" | "history";
+
+type Row = { kind: "reference"; reference: Reference } | { kind: "sale"; sale: SaleListItem };
+
+const ROW_HEIGHT = 96;
+
+/**
+ * One customer (Figma "Detalle del cliente"): details, references and the
+ * loan history (CUST-60..68). Editing needs the unit's `can_edit_customer`.
+ */
+export function CustomerDetailScreen({ id }: { id: string }) {
+  const t = useT();
+  const text = t.customers.detail;
+  const customer = useCustomer(id);
+  const references = useReferences(id);
+  const sales = useCustomerSales(id);
+  const unit = useSalesUnit();
+  const loanState = useCustomerLoanState(id);
+  const documentTypes = useDocumentTypes();
+  const { mutateAsync: deleteReference } = useDeleteReference();
+  const [section, setSection] = useState<Section>("details");
+  const { refreshing, onRefresh } = useRefresh(() => Promise.all([customer.refetch(), references.refetch(), sales.refetch()]));
+
+  if (customer.isPending) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <ActivityIndicator color={theme.colors.icon.muted} />
+      </View>
+    );
+  }
+  if (customer.isError) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <EmptyState icon="warning" title={text.loadError} action={{ label: text.retry, onPress: () => customer.refetch() }} />
+      </View>
+    );
+  }
+  if (customer.data === null) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <EmptyState title={text.notFound} message={text.notFoundHint} action={{ label: text.back, onPress: () => router.back() }} />
+      </View>
+    );
+  }
+
+  const person = customer.data;
+  const canEdit = unit.data?.canEditCustomer ?? false;
+  const tabs = [
+    { id: "details" as const, label: text.tabs.details },
+    { id: "references" as const, label: text.tabs.references },
+    { id: "history" as const, label: text.tabs.history },
+  ];
+  const rows: Row[] =
+    section === "references"
+      ? (references.data ?? []).map((reference) => ({ kind: "reference", reference }))
+      : section === "history"
+        ? (sales.data ?? []).map((sale) => ({ kind: "sale", sale }))
+        : [];
+  const listState = section === "references" ? references : sales;
+
+  async function remove(reference: Reference) {
+    const answer = await confirm({
+      title: t.customers.references.deleteTitle,
+      description: t.customers.references.deleteMessage,
+      confirmLabel: t.customers.references.delete,
+    });
+    if (answer !== "confirm") return;
+    try {
+      await deleteReference(reference.id);
+      haptics.success();
+      showToast(t.customers.toast.referenceDeleted);
+    } catch (error) {
+      console.error(error);
+      haptics.error();
+      showToast(t.customers.errors.deleteReferenceFailed);
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <LegendList
+        data={rows}
+        keyExtractor={(row) => (row.kind === "reference" ? row.reference.id : row.sale.id)}
+        estimatedItemSize={ROW_HEIGHT}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        style={styles.list}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View>
+              <Text variant="h2" color="default" role="heading">
+                {`${person.firstName} ${person.lastName}`.trim() || "-"}
+              </Text>
+              <Text variant="bodySmall" color="muted">
+                {text.id(customerCode({ ...person, documentNumber: person.documentNumber || null }))}
+              </Text>
+            </View>
+            <Tabs items={tabs} value={section} onValueChange={setSection} />
+            {section === "details" && (
+              <Details
+                customer={person}
+                documentLabel={documentTypeName(documentTypes.data?.find((type) => type.id === person.documentTypeId) ?? { code: null, name: text.document }, t)}
+                t={t}
+              />
+            )}
+          </View>
+        }
+        renderItem={({ item }) =>
+          item.kind === "reference" ? (
+            <ReferenceCard customerId={id} reference={item.reference} canEdit={canEdit} onDelete={() => remove(item.reference)} t={t} />
+          ) : (
+            <View style={styles.row}>
+              <SaleCard sale={item.sale} t={t} showActions={false} />
+            </View>
+          )
+        }
+        ListEmptyComponent={
+          section === "details" ? null : listState.isPending ? (
+            <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />
+          ) : section === "references" ? (
+            <EmptyState icon="group" title={t.customers.references.empty} />
+          ) : (
+            <EmptyState icon="history_toggle_off" title={t.customers.history.empty} />
+          )
+        }
+      />
+      <ActionBar tone="light">
+        <Link href={{ pathname: "/customers/[id]/edit", params: { id } }} asChild>
+          <Button label={text.edit} icon="edit" fullWidth disabled={!canEdit} />
+        </Link>
+        {section === "references" && (
+          <Link href={{ pathname: "/customers/[id]/references/new", params: { id } }} asChild>
+            <Button label={t.customers.references.add} icon="add" variant="secondary" fullWidth disabled={!canEdit} />
+          </Link>
+        )}
+        {/* CUST-62: only without an active loan. */}
+        {loanState.data !== undefined && !loanState.data.hasActiveSale && (
+          <Link href={{ pathname: "/sales/new", params: { customerId: id } }} asChild>
+            <Button label={text.newLoan} icon="autorenew" variant="secondary" fullWidth />
+          </Link>
+        )}
+      </ActionBar>
+    </View>
+  );
+}
+
+/** CUST-60: each empty value shows "-". */
+function Details({ customer, documentLabel, t }: { customer: Customer; documentLabel: string; t: Messages }) {
+  const text = t.customers.detail;
+  const fields: [string, string][] = [
+    [text.name, `${customer.firstName} ${customer.lastName}`.trim()],
+    [text.customerId, customer.consecutive === null ? "" : String(customer.consecutive)],
+    [text.alias, customer.alias],
+    [documentLabel, customer.documentNumber],
+    [text.phone, customer.phoneNumber],
+    [text.email, customer.email],
+    [text.address, customer.address],
+    [text.neighborhood, customer.neighborhood],
+    [text.birthDate, customer.birthDate ? formatDate(dayjs(customer.birthDate).toDate()) : ""],
+    [text.comments, customer.comments],
+  ];
+  return (
+    <Card style={styles.details}>
+      {fields.map(([label, value]) => (
+        <DataText key={label} label={label} value={value || "-"} style={styles.field} />
+      ))}
+    </Card>
+  );
+}
+
+/** CUST-68: name, a short id, phone; edit and delete need `can_edit_customer`. */
+function ReferenceCard({
+  customerId,
+  reference,
+  canEdit,
+  onDelete,
+  t,
+}: {
+  customerId: string;
+  reference: Reference;
+  canEdit: boolean;
+  onDelete: () => void;
+  t: Messages;
+}) {
+  const text = t.customers.references;
+  return (
+    <Card style={styles.reference}>
+      <View style={styles.referenceText}>
+        <Text variant="bodyMedium" weight="semibold">
+          {reference.name}
+        </Text>
+        <Text variant="bodySmall" color="muted">
+          {text.id(reference.id.slice(0, 8).toUpperCase())}
+        </Text>
+        {reference.phoneNumber !== "" && <Text variant="bodySmall">{reference.phoneNumber}</Text>}
+      </View>
+      <Link
+        href={{ pathname: "/customers/[id]/references/[referenceId]", params: { id: customerId, referenceId: reference.id } }}
+        asChild
+      >
+        <IconButton icon="edit" variant="gray" size="md" disabled={!canEdit} accessibilityLabel={text.edit(reference.name)} />
+      </Link>
+      <IconButton icon="delete" variant="gray" size="md" disabled={!canEdit} onPress={onDelete} accessibilityLabel={text.remove(reference.name)} />
+    </Card>
+  );
+}
+
+const styles = themed((theme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.surface.default,
+    },
+    center: {
+      alignItems: "center",
+      justifyContent: "center",
+      padding: theme.spacing.md,
+    },
+    list: {
+      flex: 1,
+    },
+    content: {
+      padding: theme.spacing.md,
+    },
+    header: {
+      gap: theme.spacing.lg,
+      paddingBottom: theme.spacing.md,
+    },
+    details: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: theme.spacing.lg,
+    },
+    field: {
+      flexBasis: "45%",
+      flexGrow: 1,
+    },
+    row: {
+      paddingBottom: theme.spacing.sm,
+    },
+    reference: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.sm,
+      marginBottom: theme.spacing.sm,
+    },
+    referenceText: {
+      flex: 1,
+    },
+    loading: {
+      paddingVertical: theme.spacing.xl,
+    },
+  }),
+);

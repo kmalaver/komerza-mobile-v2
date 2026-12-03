@@ -37,10 +37,14 @@ describe("SaleSchema", () => {
 
   it("rejects zero, decimals and out-of-range values", () => {
     expect(invalidFields({ ...valid, amount: 0 })).toEqual(["amount"]);
-    expect(invalidFields({ ...valid, amount: 1_000_000_000 })).toEqual(["amount"]);
     expect(invalidFields({ ...valid, installments: 1.5 })).toEqual(["installments"]);
     expect(invalidFields({ ...valid, installments: 0 })).toEqual(["installments"]);
-    expect(invalidFields({ ...valid, interestRate: -1 })).toEqual(["interestRate"]);
+    expect(invalidFields({ ...valid, interestRate: 1001 })).toEqual(["interestRate"]);
+  });
+
+  it("leaves policy limits to the direct-loan check, so an application can still go", () => {
+    expect(invalidFields({ ...valid, amount: 1_000_000_000 })).toEqual([]);
+    expect(invalidFields({ ...valid, interestRate: -1 })).toEqual([]);
   });
 
   it("rejects an unknown frequency", () => {

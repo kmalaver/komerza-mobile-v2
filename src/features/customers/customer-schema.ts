@@ -89,6 +89,15 @@ export const ReferenceSchema = v.pipe(
   ),
 );
 
+/** Adding or editing a saved reference (CUST-80): name and phone are always needed. */
+export const RequiredReferenceSchema = v.object({
+  name: required(() => m().referenceNameRequired),
+  phoneNumber: v.pipe(required(() => m().phoneRequired), v.regex(PHONE, () => m().phoneFormat)),
+  email: optionalEmail,
+  address: text(MAX_TEXT),
+  comments: text(MAX_COMMENTS),
+});
+
 export type CustomerFormInput = v.InferInput<typeof CustomerSchema>;
 export type CustomerFormValues = v.InferOutput<typeof CustomerSchema>;
 export type ReferenceFormInput = v.InferInput<typeof ReferenceSchema>;
@@ -98,3 +107,6 @@ export type ReferenceFormValues = v.InferOutput<typeof ReferenceSchema>;
 export function isEmptyReference(reference: Record<string, string>): boolean {
   return Object.values(reference).every((value) => value.trim() === "");
 }
+
+export type RequiredReferenceInput = v.InferInput<typeof RequiredReferenceSchema>;
+export type RequiredReferenceValues = v.InferOutput<typeof RequiredReferenceSchema>;

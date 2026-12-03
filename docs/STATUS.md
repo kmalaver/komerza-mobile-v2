@@ -63,10 +63,12 @@ Supporting pieces:
 
 Built from Figma page "Ventas" and specs `sales.md`, `pre-sales.md`, `geolocation.md`. Design decisions are in [DESIGN_GAPS.md](DESIGN_GAPS.md#sales).
 
-- **Loans tab:** "Nuevo crédito" shortcut, search, filter sheet (Creados hoy / Cancelados / Con pago / Sin pago, with counts), loan cards with status, terms, balance and semaphore; Editar and Pagar where allowed. Loans made or paid off in the open cash (SALE-01..14).
-- **Client picker** (`/sales/select-customer`): search the unit's clients, "Ver información" (placeholder), "Registrar nuevo cliente".
+- **Loans tab:** "Nuevo crédito" shortcut, search, filter chips (Creados hoy / Cancelados / Con pago / Sin pago, with counts), loan cards with status, terms, balance and semaphore; Editar and Pagar where allowed. The loans made or paid off in the open cash (SALE-01..14). Search, chips and counts are SQL conditions and the list loads 30 at a time (the search finds the matching clients in JS, accents included, then their loans by id).
+- **Client picker** (`/sales/select-customer`): search the clients with no unfinished loan (CUST-40), "Ver información" (placeholder), "Registrar nuevo cliente".
 - **New client** (`/customers/new`): two steps, personal info then an optional reference ("Paso 1 de 2"). Document types of the unit's country, translated by code. Refuses a document another client on the device has. Saved locally (client + reference in one transaction), then the new loan form opens for them (CUST-01..38, standard flow).
 - **New loan** (`/sales/new?customerId=`): frequency (with its default interest and installments), amount, installments stepper, interest, live installment value and total, payment day with the first installment's date, comments, up to 5 photos, location chip. Direct-sale rules as in legacy (SALE-32..36): out of policy → only "Enviar a estudio", with the reasons. Active loan → blocked. "Crédito sin imágenes" dialog. Renewal opens the same screen; `is_renewal` is worked out on save.
+- **Client detail** (`/customers/[id]`): tabs Detalles / Referencias / Historial (CUST-60..68). The history lists the client's loans on the device as loan cards that open the loan, with no Pagar / Editar. "Nuevo crédito" shows when the client has no active loan.
+- **Edit client** (`/customers/[id]/edit`) and **references** (`/customers/[id]/references/new`, `.../[referenceId]`): add, edit and delete (with confirmation), all local (CUST-70..87). Editing needs the unit's `can_edit_customer`; without it the buttons are disabled and the screens show a message.
 - **Send to review:** writes a `presales` row (status `pending`); the office's verdict and the loan it becomes come back by sync.
 - **Loan detail** (`/sales/[id]`): client card, details (progress, terms, pending installments, semaphore, photos) and history (payments with what was left, missed payments with reason). Pagar / Editar / Renovar per SALE-81..83.
 - **Edit loan** (`/sales/[id]/edit`): terms, comments, new photos; refused once it has payments; the amount only for loans of the open cash; the cash movement follows the amount.
@@ -116,7 +118,7 @@ Supporting pieces:
   - Daily grace in the semaphore already counts today's payments and missed payments.
   - "Con pago" status label: the glossary's English is "Paid today"; check it reads right once payments exist.
 - **Identity verification** before a loan or application (SALE-39, `identity-verification.md`): not built. `allow_as_presale` should force the application path.
-- **Customers, rest of the module:** client detail (`customers/[id]`, tabs Detalles / Referencias / Historial), edit client and the reference screens are placeholders. New client has no verify-first step (needs identity verification).
+- **Customers, verify-first:** the new client has no verify-first step (needs identity verification), and `identity_locked_fields` isn't honored when editing a client (nothing locks fields yet).
 - **Push notifications into a loan** (`payment_approval_review`, `presale_review` with `sale_id` → `/sales/[id]`; otherwise `/presales/[id]`): wait for notifications.
 
 - **Operations on a device.** Needs a new dev build: `expo-image-picker` and `expo-image-manipulator` are native. Check camera and library permissions, photos uploading (and showing from `mediaUrl` after the local copy is gone), the expense limits, and airplane mode.

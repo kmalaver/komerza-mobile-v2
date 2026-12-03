@@ -41,6 +41,8 @@ export default function AppLayout() {
           name="customers/[id]/edit"
           options={{ title: titles.editCustomer }}
         />
+        <Stack.Screen name="customers/[id]/references/new" options={{ title: titles.newReference }} />
+        <Stack.Screen name="customers/[id]/references/[referenceId]" options={{ title: titles.editReference }} />
         {/* The screen sets its title from the category. */}
         <Stack.Screen name="operations/new" />
         <Stack.Screen

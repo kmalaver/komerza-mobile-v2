@@ -10,9 +10,10 @@ import type { SaleListItem } from "./sales.types";
 
 /**
  * A loan of the open cash (SALE-15..21, Figma "sell-card"). The card opens the
- * detail; "Editar" while it has no payments, "Pagar" while it's active.
+ * detail; "Editar" while it has no payments, "Pagar" while it's active
+ * (`showActions={false}` leaves only the card, e.g. in a customer's history).
  */
-export function SaleCard({ sale, t }: { sale: SaleListItem; t: Messages }) {
+export function SaleCard({ sale, t, showActions = true }: { sale: SaleListItem; t: Messages; showActions?: boolean }) {
   const text = t.sales.card;
   const customer = sale.customer;
   const name = customer ? `${customer.firstName} ${customer.lastName}`.trim() : "-";
@@ -27,7 +28,7 @@ export function SaleCard({ sale, t }: { sale: SaleListItem; t: Messages }) {
         tag={saleStatusTag(sale.status, t)}
         accessibilityLabel={text.view(name)}
         actions={
-          sale.editable || sale.status === "active" ? (
+          showActions && (sale.editable || sale.status === "active") ? (
             <>
               {sale.editable && (
                 <Link href={{ pathname: "/sales/[id]/edit", params: { id: sale.id } }} asChild>

@@ -7,7 +7,7 @@ import {
   type HistoryEntry,
   type PaymentFrequency,
   type SaleCustomer,
-  type SaleListItem,
+  type SaleFilters,
   type SalesUnit,
   type SaleStatus,
   type Semaphore,
@@ -221,48 +221,11 @@ export function matchesCustomer(customer: SaleCustomer | null, search: string): 
   ].some((field) => normalizeSearch(field).includes(query));
 }
 
-export type ScopeFilter = "today" | "finished";
-export type PaymentFilter = "withPayment" | "withoutPayment";
-export type SaleFilters = { scopes: ScopeFilter[]; payments: PaymentFilter[] };
-
 /** SALE-06 */
-export const DEFAULT_SALE_FILTERS: SaleFilters = { scopes: ["today"], payments: [] };
+export const DEFAULT_SALE_FILTERS: SaleFilters = { scope: "today", payment: null };
 
-/**
- * SALE-07..09: within a group the chips combine with OR, between groups with
- * AND. A payment chip only keeps loans made in this cash.
- */
-export function filterSales(sales: readonly SaleListItem[], search: string, filters: SaleFilters): SaleListItem[] {
-  return sales.filter((sale) => {
-    if (!matchesCustomer(sale.customer, search)) return false;
-    const { scopes, payments } = filters;
-    if (
-      scopes.length > 0 &&
-      !((scopes.includes("today") && sale.createdInCash) || (scopes.includes("finished") && sale.finishedInCash))
-    ) {
-      return false;
-    }
-    if (payments.length > 0) {
-      if (!sale.createdInCash) return false;
-      const hasPayment = sale.paid > 0;
-      if (!((payments.includes("withPayment") && hasPayment) || (payments.includes("withoutPayment") && !hasPayment))) {
-        return false;
-      }
-    }
-    return true;
-  });
-}
-
-/** SALE-10: counts over the searched set, not the chip-filtered one. They may overlap. */
-export function filterCounts(sales: readonly SaleListItem[], search: string) {
-  const searched = sales.filter((sale) => matchesCustomer(sale.customer, search));
-  const created = searched.filter((sale) => sale.createdInCash);
-  return {
-    today: created.length,
-    finished: searched.filter((sale) => sale.finishedInCash).length,
-    withPayment: created.filter((sale) => sale.paid > 0).length,
-    withoutPayment: created.filter((sale) => sale.paid <= 0).length,
-  };
+export function isDefaultFilters({ scope, payment }: SaleFilters): boolean {
+  return scope === "today" && payment === null;
 }
 
 /**

@@ -125,7 +125,11 @@ export const sales = sqliteTable(
     updated_at: text("updated_at"),
     finished_at: text("finished_at"),
   },
-  (t) => [index("sales_customer_id_idx").on(t.customer_id), index("sales_status_idx").on(t.status)],
+  (t) => [
+    index("sales_customer_id_idx").on(t.customer_id),
+    index("sales_status_idx").on(t.status),
+    index("sales_cash_id_idx").on(t.cash_id),
+  ],
 );
 
 export const customers = sqliteTable("customers", {

@@ -1,4 +1,4 @@
-import { asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 
 import { LocalWriteError } from "@/shared/data/local-write-error";
@@ -6,7 +6,7 @@ import { db } from "@/shared/db/database";
 import { customerReferences, customers, documentTypes, units } from "@/shared/db/schema";
 import { getT } from "@/shared/i18n";
 
-import type { DocumentType, NewCustomer, NewReference } from "./customers.types";
+import type { Customer, DocumentType, NewCustomer, NewReference, Reference } from "./customers.types";
 
 /**
  * Customers in the synced local DB. Writes upload through PowerSync
@@ -22,6 +22,16 @@ export interface CustomersRepository {
   listDocumentTypes(): Promise<DocumentType[]>;
   /** CUST-30..37. Refuses a document another local customer already has. */
   createCustomer(customer: NewCustomer, reference: NewReference | null): Promise<{ id: string }>;
+  getCustomer(id: string): Promise<Customer | null>;
+  /** CUST-75/76: same checks as creating, except the customer's own document doesn't count. */
+  updateCustomer(id: string, customer: NewCustomer): Promise<void>;
+  /** CUST-63: newest first. */
+  listReferences(customerId: string): Promise<Reference[]>;
+  getReference(id: string): Promise<Reference | null>;
+  addReference(customerId: string, reference: NewReference): Promise<void>;
+  updateReference(id: string, reference: NewReference): Promise<void>;
+  /** CUST-85: removes the row. */
+  deleteReference(id: string): Promise<void>;
 }
 
 export const customersRepository: CustomersRepository = {
@@ -41,21 +51,12 @@ export const customersRepository: CustomersRepository = {
   },
 
   async createCustomer(customer, reference) {
-    const documentNumber = customer.documentNumber.trim();
-    if (!documentNumber) {
-      throw new LocalWriteError("customer.document_required", getT().customers.validation.documentNumberRequired);
-    }
+    const documentNumber = requireDocument(customer.documentNumber);
     const [unit] = await db.select({ cityId: units.city_id }).from(units).limit(1);
     const id = uuidv7();
     const now = new Date().toISOString();
     await db.transaction(async (tx) => {
-      // CUST-31: exact match, only against the customers on this device.
-      const [taken] = await tx
-        .select({ id: customers.id })
-        .from(customers)
-        .where(eq(customers.document_number, documentNumber))
-        .limit(1);
-      if (taken) throw new LocalWriteError(DOCUMENT_TAKEN, getT().customers.errors.documentTaken);
+      await assertDocumentFree(tx, documentNumber);
 
       await tx.insert(customers).values({
         id,
@@ -91,7 +92,135 @@ export const customersRepository: CustomersRepository = {
     });
     return { id };
   },
+
+  async getCustomer(id) {
+    const [row] = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
+    return row ? toCustomer(row) : null;
+  },
+
+  async updateCustomer(id, customer) {
+    const documentNumber = requireDocument(customer.documentNumber);
+    await db.transaction(async (tx) => {
+      await assertDocumentFree(tx, documentNumber, id);
+      await tx
+        .update(customers)
+        .set({
+          document_type_id: customer.documentTypeId,
+          document_number: documentNumber,
+          first_name: customer.firstName,
+          last_name: customer.lastName,
+          alias: customer.alias,
+          birth_date: customer.birthDate,
+          email: customer.email,
+          phone_number: customer.phoneNumber,
+          neighborhood: customer.neighborhood,
+          address: customer.address,
+          comments: customer.comments,
+          updated_at: new Date().toISOString(),
+        })
+        .where(eq(customers.id, id));
+    });
+  },
+
+  async listReferences(customerId) {
+    const rows = await db
+      .select()
+      .from(customerReferences)
+      .where(eq(customerReferences.customer_id, customerId))
+      .orderBy(desc(customerReferences.created_at));
+    return rows.map(toReference);
+  },
+
+  async getReference(id) {
+    const [row] = await db.select().from(customerReferences).where(eq(customerReferences.id, id)).limit(1);
+    return row ? toReference(row) : null;
+  },
+
+  async addReference(customerId, reference) {
+    const now = new Date().toISOString();
+    await db.insert(customerReferences).values({
+      id: uuidv7(),
+      customer_id: customerId,
+      name: reference.name,
+      email: reference.email,
+      phone_number: reference.phoneNumber,
+      address: reference.address,
+      comments: reference.comments,
+      created_at: now,
+      updated_at: now,
+    });
+  },
+
+  async updateReference(id, reference) {
+    await db
+      .update(customerReferences)
+      .set({
+        name: reference.name,
+        email: reference.email,
+        phone_number: reference.phoneNumber,
+        address: reference.address,
+        comments: reference.comments,
+        updated_at: new Date().toISOString(),
+      })
+      .where(eq(customerReferences.id, id));
+  },
+
+  async deleteReference(id) {
+    await db.delete(customerReferences).where(eq(customerReferences.id, id));
+  },
 };
+
+function requireDocument(input: string): string {
+  const documentNumber = input.trim();
+  if (!documentNumber) {
+    throw new LocalWriteError("customer.document_required", getT().customers.validation.documentNumberRequired);
+  }
+  return documentNumber;
+}
+
+/** CUST-31/75: exact match, only against the customers on this device; `exceptId` is the one being edited. */
+async function assertDocumentFree(tx: Pick<typeof db, "select">, documentNumber: string, exceptId?: string) {
+  const [taken] = await tx
+    .select({ id: customers.id })
+    .from(customers)
+    .where(
+      exceptId
+        ? and(eq(customers.document_number, documentNumber), ne(customers.id, exceptId))
+        : eq(customers.document_number, documentNumber),
+    )
+    .limit(1);
+  if (taken) throw new LocalWriteError(DOCUMENT_TAKEN, getT().customers.errors.documentTaken);
+}
+
+function toCustomer(row: typeof customers.$inferSelect): Customer {
+  return {
+    id: row.id,
+    consecutive: row.consecutive,
+    createdAt: row.created_at,
+    documentTypeId: row.document_type_id ?? "",
+    documentNumber: row.document_number ?? "",
+    firstName: row.first_name ?? "",
+    lastName: row.last_name ?? "",
+    alias: row.alias ?? "",
+    birthDate: row.birth_date,
+    email: row.email ?? "",
+    phoneNumber: row.phone_number ?? "",
+    address: row.address ?? "",
+    neighborhood: row.neighborhood ?? "",
+    comments: row.comments ?? "",
+  };
+}
+
+function toReference(row: typeof customerReferences.$inferSelect): Reference {
+  return {
+    id: row.id,
+    name: row.name ?? "",
+    phoneNumber: row.phone_number ?? "",
+    email: row.email ?? "",
+    address: row.address ?? "",
+    comments: row.comments ?? "",
+  };
+}
 
 /** LocalWriteError code of a duplicate document; the form shows it on the field. */
 export const DOCUMENT_TAKEN = "customer.document_taken";

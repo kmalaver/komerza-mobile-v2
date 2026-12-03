@@ -82,6 +82,20 @@ export type SaleListItem = {
   finishedAt: string | null;
 };
 
+/** SALE-07..11 */
+export type ScopeFilter = "today" | "finished";
+export type PaymentFilter = "withPayment" | "withoutPayment";
+/** Each group takes one chip at most; null = none picked (the cash's loans, whatever their payments). */
+export type SaleFilters = { scope: ScopeFilter | null; payment: PaymentFilter | null };
+
+/** What the loans list asks for; filtering happens in the DB. */
+export type SaleQuery = { search: string; filters: SaleFilters };
+
+export type SalesPage = { items: SaleListItem[]; /** Where the next page starts; null at the end. */ nextOffset: number | null };
+
+/** SALE-10: over the searched set, ignoring the chips. They may overlap. */
+export type SaleCounts = { today: number; finished: number; withPayment: number; withoutPayment: number };
+
 export type SaleFile = { id: string; uri: string };
 
 export type HistoryEntry =

@@ -3,7 +3,6 @@ import * as v from "valibot";
 import { getT } from "@/shared/i18n";
 import { PhotoSchema } from "@/shared/photos/photo";
 
-import { MAX_LOAN_AMOUNT } from "./sales.logic";
 import { PAYMENT_FREQUENCIES } from "./sales.types";
 
 export const MAX_INSTALLMENTS = 365;
@@ -18,8 +17,9 @@ const m = () => getT().sales.validation;
 /**
  * The loan form (create, edit, application). Numbers are numbers
  * (NumberInput parses them). Whether the terms allow a direct loan is a
- * separate check (`directSaleReasons`): out-of-policy terms are still valid
- * input for an application.
+ * separate check (`directSaleReasons`): out-of-policy terms (too large an
+ * amount, negative interest, a frequency's fixed values) are still valid
+ * input for an application, as in legacy.
  */
 export const SaleSchema = v.pipe(
   v.object({
@@ -27,7 +27,6 @@ export const SaleSchema = v.pipe(
       v.number(() => m().amountRequired),
       v.integer(() => m().wholeNumber),
       v.minValue(1, () => m().amountMin),
-      v.maxValue(MAX_LOAN_AMOUNT, () => m().amountMax),
     ),
     frequency: v.picklist(PAYMENT_FREQUENCIES, () => m().frequencyRequired),
     installments: v.pipe(
@@ -38,7 +37,6 @@ export const SaleSchema = v.pipe(
     ),
     interestRate: v.pipe(
       v.number(() => m().interestRequired),
-      v.minValue(0, () => m().interestMin),
       v.maxValue(MAX_INTEREST, () => m().interestMax(MAX_INTEREST)),
     ),
     /** Weekday 0–6, 15 = "15th and 30th", or day of month; null = none. */

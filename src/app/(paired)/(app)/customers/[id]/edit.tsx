@@ -1,7 +1,8 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
 import { useLocalSearchParams } from "expo-router";
 
-export default function EditCustomerScreen() {
+import { EditCustomerScreen } from "@/features/customers/edit-customer-screen";
+
+export default function EditCustomerRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <PlaceholderScreen title={`Edit customer ${id}`} />;
+  return <EditCustomerScreen key={id} id={id} />;
 }

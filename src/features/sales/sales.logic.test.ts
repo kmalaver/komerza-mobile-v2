@@ -6,8 +6,7 @@ import {
   DEFAULT_SALE_FILTERS,
   directSaleReasons,
   enabledFrequencies,
-  filterCounts,
-  filterSales,
+  isDefaultFilters,
   installmentValue,
   lateInstallments,
   parseFrequencies,
@@ -15,7 +14,7 @@ import {
   saleStatus,
   totalWithInterest,
 } from "./sales.logic";
-import type { SaleListItem, SalesUnit } from "./sales.types";
+import type { SalesUnit } from "./sales.types";
 
 const THRESHOLDS = { advanceDays: 2, nearLateDays: 1, lateDays: 3 };
 
@@ -199,56 +198,10 @@ describe("customers", () => {
 });
 
 describe("filters", () => {
-  const base: SaleListItem = {
-    id: "",
-    consecutive: null,
-    customer: { id: "c", firstName: "Ana", lastName: "Pérez", alias: null, documentNumber: "111", consecutive: 7 },
-    amount: 100,
-    total: 120,
-    paid: 0,
-    installments: 4,
-    interestRate: 20,
-    frequency: "daily",
-    status: "active",
-    semaphore: null,
-    createdInCash: true,
-    finishedInCash: false,
-    editable: true,
-    createdAt: "",
-    finishedAt: null,
-  };
-  const sales: SaleListItem[] = [
-    { ...base, id: "new" },
-    { ...base, id: "paying", paid: 30 },
-    { ...base, id: "finished", createdInCash: false, finishedInCash: true, paid: 120, customer: { ...base.customer!, firstName: "José" } },
-    { ...base, id: "both", finishedInCash: true, paid: 120 },
-  ];
-  const ids = (list: SaleListItem[]) => list.map((sale) => sale.id);
-
-  it("defaults to the loans made in this cash", () => {
-    expect(ids(filterSales(sales, "", DEFAULT_SALE_FILTERS))).toEqual(["new", "paying", "both"]);
-  });
-
-  it("ORs within a group and ANDs between groups", () => {
-    expect(ids(filterSales(sales, "", { scopes: ["today", "finished"], payments: [] }))).toEqual([
-      "new",
-      "paying",
-      "finished",
-      "both",
-    ]);
-    expect(ids(filterSales(sales, "", { scopes: ["finished"], payments: ["withPayment"] }))).toEqual(["both"]);
-    expect(ids(filterSales(sales, "", { scopes: [], payments: ["withoutPayment"] }))).toEqual(["new"]);
-  });
-
-  it("searches without accents, by document or consecutive", () => {
-    expect(ids(filterSales(sales, " jose ", { scopes: [], payments: [] }))).toEqual(["finished"]);
-    expect(ids(filterSales(sales, "111", { scopes: ["finished"], payments: [] }))).toEqual(["finished", "both"]);
-    expect(ids(filterSales([{ ...base, id: "x", customer: null }], "a", { scopes: [], payments: [] }))).toEqual([]);
-  });
-
-  it("counts over the searched set, ignoring the chips", () => {
-    expect(filterCounts(sales, "")).toEqual({ today: 3, finished: 2, withPayment: 2, withoutPayment: 1 });
-    expect(filterCounts(sales, "josé")).toEqual({ today: 0, finished: 1, withPayment: 0, withoutPayment: 0 });
+  it("knows the default filters", () => {
+    expect(isDefaultFilters(DEFAULT_SALE_FILTERS)).toBe(true);
+    expect(isDefaultFilters({ scope: "today", payment: "withPayment" })).toBe(false);
+    expect(isDefaultFilters({ scope: null, payment: null })).toBe(false);
   });
 });
 

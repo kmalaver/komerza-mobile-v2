@@ -1,47 +1,39 @@
 import { LegendList } from "@legendapp/list/react-native";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MainPageHeader } from "@/components/navigation";
-import { Button, Chip, EmptyState, Icon, IconButton, Input, Shortcut, Text } from "@/components/ui";
-import { Sheet } from "@/components/ui/sheet";
+import { Chip, EmptyState, Icon, SearchInput, Shortcut } from "@/components/ui";
 import { useT } from "@/shared/i18n";
 import { theme, themed } from "@/shared/theme";
 import { useRefresh } from "@/shared/use-refresh";
 
 import { SaleCard } from "./sale-card";
-import {
-  DEFAULT_SALE_FILTERS,
-  filterCounts,
-  filterSales,
-  type PaymentFilter,
-  type SaleFilters,
-  type ScopeFilter,
-} from "./sales.logic";
-import { useSales } from "./sales.queries";
+import { DEFAULT_SALE_FILTERS, isDefaultFilters } from "./sales.logic";
+import { useSaleCounts, useSales } from "./sales.queries";
+import type { PaymentFilter, SaleCounts, SaleFilters, ScopeFilter } from "./sales.types";
 
 const CARD_HEIGHT = 380;
 const SAFE_EDGES = ["top", "left", "right"] as const;
 
 /**
  * Loans tab (Figma "Ventas/"): new loan, and the loans made or paid off in
- * the open cash with search and filters (SALE-01..14). All local: works
- * offline.
+ * the open cash (SALE-01..14). Search and chips
+ * are DB conditions and the list loads in pages. All local: works offline.
  */
 export function SalesScreen() {
   const t = useT();
   const text = t.sales.list;
-  const sales = useSales();
+  // Only the debounced search lives here; what's typed stays in `SearchInput`, so typing doesn't re-render the list.
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<SaleFilters>(DEFAULT_SALE_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const sales = useSales({ search, filters });
+  const counts = useSaleCounts();
   const { refreshing, onRefresh } = useRefresh(sales.refetch);
 
-  const all = sales.data ?? [];
-  const visible = filterSales(all, search, filters);
-  const activeFilters = filters.scopes.length + filters.payments.length;
+  const visible = sales.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <SafeAreaView style={styles.screen} edges={SAFE_EDGES}>
@@ -50,6 +42,10 @@ export function SalesScreen() {
         keyExtractor={(sale) => sale.id}
         estimatedItemSize={CARD_HEIGHT}
         recycleItems
+        onEndReached={() => {
+          if (sales.hasNextPage && !sales.isFetchingNextPage) void sales.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
         refreshing={refreshing}
         onRefresh={onRefresh}
         keyboardShouldPersistTaps="handled"
@@ -64,24 +60,14 @@ export function SalesScreen() {
                 <Shortcut icon="local_atm" label={text.newSale} />
               </Link>
             </View>
-            <View style={styles.searchRow}>
-              <View style={styles.search}>
-                <Input
-                  value={search}
-                  onChangeText={setSearch}
-                  placeholder={text.search}
-                  accessibilityLabel={text.search}
-                  returnKeyType="search"
-                  trailing={<Icon name="search" size="xs" color="contrast" />}
-                />
-              </View>
-              <IconButton
-                icon="filter_alt"
-                accessibilityLabel={activeFilters > 0 ? text.filtersActive(activeFilters) : text.filters}
-                showDot={activeFilters > 0}
-                onPress={() => setFiltersOpen(true)}
-              />
-            </View>
+            <SearchInput
+              onSearch={setSearch}
+              placeholder={text.search}
+              accessibilityLabel={text.search}
+              returnKeyType="search"
+              trailing={<Icon name="search" size="xs" color="contrast" />}
+            />
+            <FilterChips filters={filters} counts={counts.data} onChange={setFilters} />
           </View>
         }
         renderItem={({ item }) => <SaleCard sale={item} t={t} />}
@@ -90,86 +76,61 @@ export function SalesScreen() {
             <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />
           ) : sales.isError ? (
             <EmptyState icon="warning" title={text.loadError} action={{ label: text.retry, onPress: () => sales.refetch() }} />
-          ) : all.length === 0 ? (
+          ) : search === "" && isDefaultFilters(filters) ? (
             <EmptyState title={text.empty} message={text.emptyHint} />
           ) : (
             <EmptyState icon="search" title={text.noResults} />
           )
         }
+        ListFooterComponent={
+          sales.isFetchingNextPage ? <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} /> : null
+        }
       />
-      <Sheet isPresented={filtersOpen} onDismiss={() => setFiltersOpen(false)} title={t.sales.filters.title}>
-        <FilterOptions
-          filters={filters}
-          counts={filterCounts(all, search)}
-          onChange={setFilters}
-          onDone={() => setFiltersOpen(false)}
-        />
-      </Sheet>
     </SafeAreaView>
   );
 }
 
-/** SALE-07..11: two groups of toggles; each chip only changes its own group. */
-function FilterOptions({
+const SCOPES: ScopeFilter[] = ["today", "finished"];
+const PAYMENTS: PaymentFilter[] = ["withPayment", "withoutPayment"];
+
+/** SALE-07..11: scope chips, a divider, payment chips. Each group takes one chip at most; tapping the picked one clears it. */
+function FilterChips({
   filters,
   counts,
   onChange,
-  onDone,
 }: {
   filters: SaleFilters;
-  counts: ReturnType<typeof filterCounts>;
+  counts: SaleCounts | undefined;
   onChange: (filters: SaleFilters) => void;
-  onDone: () => void;
 }) {
   const text = useT().sales.filters;
-  const toggle = <T extends string>(list: T[], item: T, on: boolean) =>
-    on ? [...list, item] : list.filter((value) => value !== item);
-  const scopes: ScopeFilter[] = ["today", "finished"];
-  const payments: PaymentFilter[] = ["withPayment", "withoutPayment"];
-
   return (
-    <View style={styles.filters}>
-      <View style={styles.group}>
-        <Text variant="bodyMedium" weight="semibold">
-          {text.scope}
-        </Text>
-        <View style={styles.chips}>
-          {scopes.map((scope) => (
-            <Chip
-              key={scope}
-              label={text[scope]}
-              count={counts[scope]}
-              selected={filters.scopes.includes(scope)}
-              onSelectedChange={(on) => onChange({ ...filters, scopes: toggle(filters.scopes, scope, on) })}
-            />
-          ))}
-        </View>
-      </View>
-      <View style={styles.group}>
-        <Text variant="bodyMedium" weight="semibold">
-          {text.payments}
-        </Text>
-        <View style={styles.chips}>
-          {payments.map((payment) => (
-            <Chip
-              key={payment}
-              label={text[payment]}
-              count={counts[payment]}
-              selected={filters.payments.includes(payment)}
-              onSelectedChange={(on) => onChange({ ...filters, payments: toggle(filters.payments, payment, on) })}
-            />
-          ))}
-        </View>
-      </View>
-      <Button label={text.done} fullWidth onPress={onDone} />
-      <Button
-        label={text.clear}
-        variant="secondary"
-        fullWidth
-        disabled={filters.scopes.length + filters.payments.length === 0}
-        onPress={() => onChange({ scopes: [], payments: [] })}
-      />
-    </View>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.chips}
+    >
+      {SCOPES.map((scope) => (
+        <Chip
+          key={scope}
+          label={text[scope]}
+          count={counts?.[scope]}
+          selected={filters.scope === scope}
+          onSelectedChange={(on) => onChange({ ...filters, scope: on ? scope : null })}
+        />
+      ))}
+      <View style={styles.separator} />
+      {PAYMENTS.map((payment) => (
+        <Chip
+          key={payment}
+          label={text[payment]}
+          count={counts?.[payment]}
+          selected={filters.payment === payment}
+          onSelectedChange={(on) => onChange({ ...filters, payment: on ? payment : null })}
+        />
+      ))}
+    </ScrollView>
   );
 }
 
@@ -194,29 +155,17 @@ const styles = themed((theme) =>
     shortcuts: {
       flexDirection: "row",
     },
-    searchRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.sm2,
-    },
-    search: {
-      flex: 1,
-    },
     loading: {
       paddingVertical: theme.spacing.xl,
     },
-    filters: {
-      gap: theme.spacing.lg,
-      paddingHorizontal: theme.spacing.lg,
-      paddingBottom: theme.spacing.lg,
-    },
-    group: {
-      gap: theme.spacing.sm2,
-    },
     chips: {
-      flexDirection: "row",
-      flexWrap: "wrap",
+      alignItems: "center",
       gap: theme.spacing.sm,
+    },
+    separator: {
+      alignSelf: "stretch",
+      width: theme.sizes.border.thin,
+      backgroundColor: theme.colors.border.default,
     },
   }),
 );

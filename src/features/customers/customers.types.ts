@@ -33,3 +33,13 @@ export type NewReference = {
   address: string;
   comments: string;
 };
+
+/** A saved customer: what they were registered with, plus what the server assigns. */
+export type Customer = NewCustomer & {
+  id: string;
+  /** Server-assigned; null until synced. */
+  consecutive: number | null;
+  createdAt: string | null;
+};
+
+export type Reference = NewReference & { id: string };

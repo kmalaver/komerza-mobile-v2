@@ -12,6 +12,9 @@ import type { NewCustomer, NewReference } from "./customers.types";
 export const customersKeys = {
   all: ["customers"] as const,
   documentTypes: () => [...customersKeys.all, "document-types"] as const,
+  detail: (id: string) => [...customersKeys.all, "detail", id] as const,
+  references: (customerId: string) => [...customersKeys.all, "references", customerId] as const,
+  reference: (id: string) => [...customersKeys.all, "reference", id] as const,
 };
 
 export const customersQueries = {
@@ -20,6 +23,24 @@ export const customersQueries = {
       queryKey: customersKeys.documentTypes(),
       queryFn: () => customersRepository.listDocumentTypes(),
       meta: { tables: ["document_types", "units"] },
+    }),
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: customersKeys.detail(id),
+      queryFn: () => customersRepository.getCustomer(id),
+      meta: { tables: ["customers"] },
+    }),
+  references: (customerId: string) =>
+    queryOptions({
+      queryKey: customersKeys.references(customerId),
+      queryFn: () => customersRepository.listReferences(customerId),
+      meta: { tables: ["customer_references"] },
+    }),
+  reference: (id: string) =>
+    queryOptions({
+      queryKey: customersKeys.reference(id),
+      queryFn: () => customersRepository.getReference(id),
+      meta: { tables: ["customer_references"] },
     }),
 };
 
@@ -34,4 +55,36 @@ export function useCreateCustomer() {
     mutationFn: ({ customer, reference }: { customer: NewCustomer; reference: NewReference | null }) =>
       customersRepository.createCustomer(customer, reference),
   });
+}
+
+/** One customer, or `null` if it doesn't exist (CUST-66). */
+export function useCustomer(id: string) {
+  const isFocused = useIsFocused();
+  return useQuery({ ...customersQueries.detail(id), subscribed: isFocused });
+}
+
+export function useReferences(customerId: string) {
+  const isFocused = useIsFocused();
+  return useQuery({ ...customersQueries.references(customerId), subscribed: isFocused });
+}
+
+export function useReference(id: string) {
+  const isFocused = useIsFocused();
+  return useQuery({ ...customersQueries.reference(id), subscribed: isFocused });
+}
+
+export function useUpdateCustomer(id: string) {
+  return useMutation({ mutationFn: (customer: NewCustomer) => customersRepository.updateCustomer(id, customer) });
+}
+
+export function useAddReference(customerId: string) {
+  return useMutation({ mutationFn: (reference: NewReference) => customersRepository.addReference(customerId, reference) });
+}
+
+export function useUpdateReference(id: string) {
+  return useMutation({ mutationFn: (reference: NewReference) => customersRepository.updateReference(id, reference) });
+}
+
+export function useDeleteReference() {
+  return useMutation({ mutationFn: (id: string) => customersRepository.deleteReference(id) });
 }
