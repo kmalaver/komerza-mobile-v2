@@ -56,7 +56,7 @@ export function SellCard({ children, actions, onPress, accessibilityLabel, ...he
       onPress={onPress}
       role="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={styles.card}
     >
       <SellCardHeader {...header} />
       <View style={styles.rows}>{children}</View>
@@ -74,9 +74,6 @@ const styles = themed((theme) =>
       borderWidth: theme.sizes.border.thin,
       borderColor: theme.colors.border.default,
       backgroundColor: theme.colors.surface.glass,
-    },
-    pressed: {
-      backgroundColor: theme.colors.state.press,
     },
     header: {
       flexDirection: "row",
