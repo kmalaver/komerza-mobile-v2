@@ -12,8 +12,9 @@ export default {
     message: "Descargando la caja y los créditos…",
   },
   close: {
-    title: "Cerrar caja",
-    message: "Al cerrar, los movimientos de hoy dejan el dispositivo.",
+    done: "Caja cerrada correctamente",
+    loadError: "No se pudo cargar el resumen de la caja.",
+    retry: "Reintentar",
     confirm: "Cerrar caja",
     pendingChanges: "Hay cambios sin subir. Conéctate y espera a que se suban antes de cerrar la caja.",
     blockedTitle: "No puedes cerrar la caja:",

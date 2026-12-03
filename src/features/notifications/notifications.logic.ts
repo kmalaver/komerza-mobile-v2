@@ -7,7 +7,9 @@ import type { AppNotification } from "./notifications.types";
 /** NOTIF-15: the inbox keeps the newest 1000. */
 export const INBOX_LIMIT = 1000;
 
-const newestFirst = (a: AppNotification, b: AppNotification) => b.receivedAt.localeCompare(a.receivedAt);
+/** By instant, not text: the server's and the push's timestamps may differ in offset or precision. */
+const newestFirst = (a: AppNotification, b: AppNotification) =>
+  (Date.parse(b.receivedAt) || 0) - (Date.parse(a.receivedAt) || 0);
 
 /**
  * NOTIF-11..15: the server's inbox over the cached one. No open cash empties

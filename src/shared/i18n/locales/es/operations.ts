@@ -1,7 +1,6 @@
 import { isOne } from "../../plural";
 
 export default {
-  recentActivity: "Actividad reciente",
   search: "Buscar",
   /** By code: tabs of the list. */
   tabs: {

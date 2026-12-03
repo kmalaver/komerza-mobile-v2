@@ -35,15 +35,16 @@ export const homeRepository: HomeRepository = {
     const [cash] = await db.select({ id: unitCash.id }).from(unitCash).where(isNull(unitCash.closed_at)).limit(1);
     if (!cash) return [];
 
+    const customer = { first_name: customers.first_name, last_name: customers.last_name, alias: customers.alias };
     const loanRows = await db
-      .select({ sale: sales, customer: customers })
+      .select({ id: sales.id, amount: sales.total_amount, at: sales.created_at, customer })
       .from(sales)
       .leftJoin(customers, eq(customers.id, sales.customer_id))
       .where(eq(sales.cash_id, cash.id))
       .orderBy(desc(sales.created_at))
       .limit(limit);
     const paymentRows = await db
-      .select({ payment: salePayments, customer: customers })
+      .select({ id: salePayments.id, amount: salePayments.amount, at: salePayments.payment_date, customer })
       .from(salePayments)
       .innerJoin(unitCashMovements, eq(unitCashMovements.id, salePayments.movement_id))
       .leftJoin(sales, eq(sales.id, salePayments.sale_id))
@@ -52,7 +53,7 @@ export const homeRepository: HomeRepository = {
       .orderBy(desc(salePayments.payment_date))
       .limit(limit);
     const unpaymentRows = await db
-      .select({ unpayment: saleUnpayments, customer: customers })
+      .select({ id: saleUnpayments.id, at: saleUnpayments.created_at, customer })
       .from(saleUnpayments)
       .leftJoin(sales, eq(sales.id, saleUnpayments.sale_id))
       .leftJoin(customers, eq(customers.id, sales.customer_id))
@@ -61,7 +62,13 @@ export const homeRepository: HomeRepository = {
       .limit(limit);
     const category = sql<string>`coalesce(${unitCashMovements.category}, ${movementTypes.category})`;
     const movementRows = await db
-      .select({ movement: unitCashMovements, typeName: movementTypes.name, category })
+      .select({
+        id: unitCashMovements.id,
+        amount: unitCashMovements.amount,
+        at: unitCashMovements.created_at,
+        typeName: movementTypes.name,
+        category,
+      })
       .from(unitCashMovements)
       .leftJoin(movementTypes, eq(movementTypes.id, unitCashMovements.movement_type_id))
       .where(and(eq(unitCashMovements.cash_id, cash.id), inArray(category, [...MOVEMENT_KINDS])))
@@ -69,37 +76,37 @@ export const homeRepository: HomeRepository = {
       .limit(limit);
 
     const items: ActivityItem[] = [
-      ...loanRows.map(({ sale, customer }) => ({
-        id: sale.id,
+      ...loanRows.map((row) => ({
+        id: row.id,
         kind: "loan" as const,
-        customerName: nameOf(customer),
+        customerName: nameOf(row.customer),
         movementTypeName: null,
-        amount: sale.total_amount ?? 0,
-        occurredAt: sale.created_at ?? "",
+        amount: row.amount ?? 0,
+        occurredAt: row.at ?? "",
       })),
-      ...paymentRows.map(({ payment, customer }) => ({
-        id: payment.id,
+      ...paymentRows.map((row) => ({
+        id: row.id,
         kind: "payment" as const,
-        customerName: nameOf(customer),
+        customerName: nameOf(row.customer),
         movementTypeName: null,
-        amount: payment.amount ?? 0,
-        occurredAt: payment.payment_date ?? "",
+        amount: row.amount ?? 0,
+        occurredAt: row.at ?? "",
       })),
-      ...unpaymentRows.map(({ unpayment, customer }) => ({
-        id: unpayment.id,
+      ...unpaymentRows.map((row) => ({
+        id: row.id,
         kind: "unpayment" as const,
-        customerName: nameOf(customer),
+        customerName: nameOf(row.customer),
         movementTypeName: null,
         amount: 0,
-        occurredAt: unpayment.created_at ?? "",
+        occurredAt: row.at ?? "",
       })),
-      ...movementRows.map(({ movement, typeName, category: kind }) => ({
-        id: movement.id,
-        kind: kind as ActivityKind,
+      ...movementRows.map((row) => ({
+        id: row.id,
+        kind: row.category as ActivityKind,
         customerName: null,
-        movementTypeName: typeName,
-        amount: movement.amount ?? 0,
-        occurredAt: movement.created_at ?? "",
+        movementTypeName: row.typeName,
+        amount: row.amount ?? 0,
+        occurredAt: row.at ?? "",
       })),
     ];
     return latestActivity(items, limit);

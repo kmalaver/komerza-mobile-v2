@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
 
 import { selectIsPaired, usePairing } from "@/features/pairing/pairing-store";
 import { queryClient } from "@/shared/query-client";
@@ -40,22 +41,28 @@ function inboxQuery(enabled: boolean) {
     staleTime: INBOX_STALE_MS,
     networkMode: "online" as const,
     retry: 1,
+    // Back from the background (pushes may have come meanwhile), if older than 30 s.
+    refetchOnWindowFocus: true,
     // NOTIF-07: only while paired.
     enabled,
   };
 }
 
-/** The inbox, newest first. */
+/**
+ * The inbox, newest first. Observed only while its screen is focused; with
+ * `refetchOnMount: "always"` it's asked again on every focus.
+ */
 export function useNotifications({ refetchOnMount }: { refetchOnMount?: "always" } = {}) {
   const isPaired = usePairing(selectIsPaired);
-  return useQuery({ ...inboxQuery(isPaired), refetchOnMount: refetchOnMount ?? true });
+  const isFocused = useIsFocused();
+  return useQuery({ ...inboxQuery(isPaired), refetchOnMount: refetchOnMount ?? true, subscribed: isFocused });
 }
 
 /** NOTIF-30: entries not opened yet (the bell's dot). */
 export function useUnreadCount() {
   const { data } = useNotifications();
-  const readIds = useNotificationsRead((s) => s.readIds);
-  return (data ?? []).filter((item) => !readIds.includes(item.id)).length;
+  const readIds = new Set(useNotificationsRead((s) => s.readIds));
+  return (data ?? []).filter((item) => !readIds.has(item.id)).length;
 }
 
 /**

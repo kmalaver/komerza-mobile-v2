@@ -14,8 +14,9 @@ export default {
     message: "Downloading the cash box and the loans…",
   },
   close: {
-    title: "Close cash box",
-    message: "Once closed, today's transactions leave the device.",
+    done: "Cash box closed",
+    loadError: "Couldn't load the cash summary.",
+    retry: "Try again",
     confirm: "Close cash box",
     pendingChanges: "Some changes haven't been uploaded. Connect and wait for them to upload before closing the cash box.",
     blockedTitle: "You can't close the cash box:",

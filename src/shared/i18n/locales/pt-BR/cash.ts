@@ -14,8 +14,9 @@ export default {
     message: "Baixando o caixa e os empréstimos…",
   },
   close: {
-    title: "Fechar caixa",
-    message: "Ao fechar, as movimentações de hoje saem do dispositivo.",
+    done: "Caixa fechado com sucesso",
+    loadError: "Não foi possível carregar o resumo do caixa.",
+    retry: "Tentar novamente",
     confirm: "Fechar caixa",
     pendingChanges: "Há alterações não enviadas. Conecte-se e espere o envio antes de fechar o caixa.",
     blockedTitle: "Você não pode fechar o caixa:",

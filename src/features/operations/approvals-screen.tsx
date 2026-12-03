@@ -6,7 +6,7 @@ import { DataText, EmptyState, Icon, Input, MovementCard, PhotoStrip, Tabs, Tag,
 import { Sheet } from "@/components/ui/sheet";
 import { PresaleList } from "@/features/sales/presale-list";
 import { useT, type Messages } from "@/shared/i18n";
-import { formatDate, formatMoney } from "@/shared/i18n/format";
+import { formatMoney } from "@/shared/i18n/format";
 import { theme, themed } from "@/shared/theme";
 
 import { CATEGORY_LOOK, statusTag } from "./movement-look";
@@ -26,7 +26,7 @@ const ROW_HEIGHT = 80;
 export function ApprovalsScreen() {
   const t = useT();
   const text = t.operations.approvals;
-  const [section, setSection] = useState<Section>("expenseRequests");
+  const [section, setSection] = useState<Section>("presales");
   const tabs = [
     { id: "presales" as const, label: text.presales },
     { id: "expenseRequests" as const, label: text.expenseRequests },
@@ -68,9 +68,6 @@ function ExpenseRequestList() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text variant="h3" color="default" role="heading">
-              {text.recentActivity}
-            </Text>
             <Input
               value={search}
               onChangeText={setSearch}
@@ -115,7 +112,6 @@ function RequestRow({ request, t, onPress }: { request: ExpenseRequestListItem; 
       title={category}
       subtitle={request.movementTypeName ?? undefined}
       amount={amount}
-      date={formatDate(new Date(request.createdAt))}
       tag={tag}
       accessibilityLabel={t.operations.view(`${category} ${request.movementTypeName ?? ""} ${amount}, ${tag.label}`)}
       onPress={onPress}

@@ -25,9 +25,10 @@ const HIDDEN_AMOUNT = "$***";
 
 /**
  * Home's cash card: the open cash's amounts (hidden until the eye is tapped),
- * the collection progress and the way to close the cash.
+ * when they were computed (`updatedAt`, ms), the collection progress and the
+ * way to close the cash.
  */
-export function CashSummaryCard({ summary }: { summary: CashSummary }) {
+export function CashSummaryCard({ summary, updatedAt }: { summary: CashSummary; updatedAt: number }) {
   const t = useT();
   const text = t.home.cash;
   const [showAmounts, setShowAmounts] = useState(false);
@@ -61,7 +62,7 @@ export function CashSummaryCard({ summary }: { summary: CashSummary }) {
           </Pressable>
         </View>
         <Text variant="bodySmall" color="muted" numberOfLines={1}>
-          {formatDateTime(new Date())}
+          {formatDateTime(new Date(updatedAt))}
         </Text>
       </View>
       <View style={styles.chart}>

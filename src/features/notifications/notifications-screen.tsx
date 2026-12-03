@@ -25,7 +25,7 @@ type Row =
 /**
  * Notifications inbox (Figma "Notificaciones" `4860:20854`): unread ones as
  * cards, then earlier ones as rows. Kept on the device and refreshed from the
- * server on open and on pull (NOTIF-19). Tapping marks it read and opens its
+ * server on every focus and on pull (NOTIF-19). Tapping marks it read and opens its
  * screen when it has one (NOTIF-29, 35..39).
  */
 export function NotificationsScreen() {
@@ -37,8 +37,9 @@ export function NotificationsScreen() {
   const { refreshing, onRefresh } = useRefresh(inbox.refetch);
 
   const items = inbox.data ?? [];
-  const unread = items.filter((item) => !readIds.includes(item.id));
-  const read = items.filter((item) => readIds.includes(item.id));
+  const readSet = new Set(readIds);
+  const unread = items.filter((item) => !readSet.has(item.id));
+  const read = items.filter((item) => readSet.has(item.id));
   // Built in render so the headers follow the app language.
   const rows: Row[] = [
     ...(unread.length > 0 ? [{ kind: "header" as const, key: "unread", label: text.unread(unread.length) }] : []),

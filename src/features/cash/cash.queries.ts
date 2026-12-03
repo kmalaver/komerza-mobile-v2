@@ -111,6 +111,11 @@ export function useOpenCash() {
   });
 }
 
+/** Whether local changes still wait to upload; closing is refused until they're on the server. */
+export async function hasPendingChanges() {
+  return (await countPendingChanges()) > 0;
+}
+
 /**
  * Closes the cash on the server. Refused while local changes are waiting to
  * upload: the server rejects writes to a closed cash, so they'd be lost.
@@ -118,7 +123,7 @@ export function useOpenCash() {
 export function useCloseCash() {
   return useMutation({
     mutationFn: async () => {
-      if ((await countPendingChanges()) > 0) throw new PendingChangesError();
+      if (await hasPendingChanges()) throw new PendingChangesError();
       await cashService.close();
     },
     networkMode: "online",

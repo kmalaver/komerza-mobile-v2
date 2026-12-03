@@ -6,9 +6,11 @@ import { ActionBar, ActionBarLink } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { confirm } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Divider } from "@/components/ui/divider";
 import { ProgressBar, type ProgressBarProps } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
+import { showToast } from "@/components/ui/toast";
 import { DownloadProgress } from "@/features/sync/download-progress";
 import { ApiError } from "@/shared/api/api-error";
 import { haptics } from "@/shared/haptics";
@@ -18,7 +20,7 @@ import { useIsOnline } from "@/shared/network";
 import { theme, themed } from "@/shared/theme";
 
 import { closeBlockers, sumTotals, type CloseBlocker } from "./cash.logic";
-import { useCashCloseSummary, useCloseCash } from "./cash.queries";
+import { hasPendingChanges, useCashCloseSummary, useCloseCash } from "./cash.queries";
 import type { CashCloseSummary, CountTotal, MovementTypeTotal } from "./cash.types";
 import { PendingChangesError } from "./pending-changes";
 
@@ -43,12 +45,25 @@ export function CloseCashScreen() {
   const t = useT();
   const isOnline = useIsOnline();
   const { mutate: closeCash, isPending, isSuccess, error } = useCloseCash();
-  const { data: summary } = useCashCloseSummary();
+  const { data: summary, dataUpdatedAt, isError, refetch } = useCashCloseSummary();
   // Shown after a refused try; the list stays live, so fixed items drop off.
   const [triedBlocked, setTriedBlocked] = useState(false);
+  // Refused before confirming: local changes not uploaded yet.
+  const [hasPending, setHasPending] = useState(false);
 
   if (isSuccess) {
     return <DownloadProgress title={t.cash.closing.title} message={t.cash.closing.message} />;
+  }
+  if (!summary && isError) {
+    return (
+      <View style={styles.loading}>
+        <EmptyState
+          icon="warning"
+          title={t.cash.close.loadError}
+          action={{ label: t.cash.close.retry, onPress: () => refetch() }}
+        />
+      </View>
+    );
   }
   if (!summary) {
     return (
@@ -60,13 +75,20 @@ export function CloseCashScreen() {
 
   const blockers = closeBlockers(summary);
   let errorText: string | null = null;
-  if (error instanceof PendingChangesError) errorText = t.cash.close.pendingChanges;
+  if (hasPending || error instanceof PendingChangesError) errorText = t.cash.close.pendingChanges;
   else if (error instanceof ApiError && error.message) errorText = error.message;
   else if (error) errorText = t.common.errors.generic;
 
   async function handleClose(current: CashCloseSummary) {
     if (closeBlockers(current).length > 0) {
       setTriedBlocked(true);
+      haptics.warning();
+      return;
+    }
+    // Legacy order: pending uploads refuse before asking (the mutation checks again).
+    const pending = await hasPendingChanges();
+    setHasPending(pending);
+    if (pending) {
       haptics.warning();
       return;
     }
@@ -77,7 +99,10 @@ export function CloseCashScreen() {
     });
     if (answer !== "confirm") return;
     closeCash(undefined, {
-      onSuccess: () => haptics.success(),
+      onSuccess: () => {
+        haptics.success();
+        showToast(t.cash.close.done);
+      },
       // Pending uploads: the user can fix it by waiting, so a warning, not an error.
       onError: (closeError) => (closeError instanceof PendingChangesError ? haptics.warning() : haptics.error()),
     });
@@ -86,7 +111,7 @@ export function CloseCashScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Summary summary={summary} t={t} />
+        <Summary summary={summary} updatedAt={dataUpdatedAt} t={t} />
         {triedBlocked && blockers.length > 0 && (
           <View style={styles.messages} role="alert">
             <Text color="error" weight="semibold">
@@ -125,7 +150,7 @@ export function CloseCashScreen() {
 }
 
 /** The figures, top to bottom as in Figma, plus the legacy pending-review counts. */
-function Summary({ summary, t }: { summary: CashCloseSummary; t: Messages }) {
+function Summary({ summary, updatedAt, t }: { summary: CashCloseSummary; updatedAt: number; t: Messages }) {
   const text = t.cash.close.summary;
   const visits = summary.expectedVisits > 0 ? summary.actualVisits / summary.expectedVisits : 0;
 
@@ -140,7 +165,7 @@ function Summary({ summary, t }: { summary: CashCloseSummary; t: Messages }) {
         </Text>
         <Text color="muted">{text.initialCash(formatMoney(summary.initialAmount))}</Text>
         <Text variant="bodySmall" color="muted">
-          {formatDateTime(new Date())}
+          {formatDateTime(new Date(updatedAt))}
         </Text>
       </View>
       <View style={styles.stats}>
@@ -225,7 +250,7 @@ function MovementGroup({ label, lines }: { label: string; lines: MovementTypeTot
     <View style={styles.group}>
       <TotalRow label={label} total={sumTotals(lines)} strong />
       {lines.map((line) => (
-        <TotalRow key={line.name} label={line.name} total={line} />
+        <TotalRow key={line.id} label={line.name} total={line} />
       ))}
     </View>
   );

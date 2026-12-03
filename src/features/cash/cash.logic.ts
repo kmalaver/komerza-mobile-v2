@@ -31,14 +31,19 @@ export function closeBlockers(check: CashCloseCheck): CloseBlocker[] {
   return blockers;
 }
 
-type MovementTypeRow = { category: string | null; name: string | null; count: number; amount: number };
+type MovementTypeRow = { id: string; category: string | null; name: string | null; count: number; amount: number };
 
 /** CASH-21: incomes, and expenses + withdrawals ("egresos"), per type, biggest first. */
 export function summarizeMovementTypes(rows: MovementTypeRow[]): {
   incomes: MovementTypeTotal[];
   outcomes: MovementTypeTotal[];
 } {
-  const toTotal = (row: MovementTypeRow): MovementTypeTotal => ({ name: row.name ?? "", count: row.count, amount: row.amount });
+  const toTotal = (row: MovementTypeRow): MovementTypeTotal => ({
+    id: row.id,
+    name: row.name ?? "",
+    count: row.count,
+    amount: row.amount,
+  });
   const byAmount = (a: MovementTypeTotal, b: MovementTypeTotal) => b.amount - a.amount;
   return {
     incomes: rows.filter((row) => row.category === "income").map(toTotal).sort(byAmount),

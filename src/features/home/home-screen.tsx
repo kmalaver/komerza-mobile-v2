@@ -74,7 +74,7 @@ export function HomeScreen() {
                 </View>
               )}
             </View>
-            {summary.data && <CashSummaryCard summary={summary.data} />}
+            {summary.data && <CashSummaryCard summary={summary.data} updatedAt={summary.dataUpdatedAt} />}
             <View style={styles.section}>
               <Text variant="bodyLarge" role="heading">
                 {text.shortcuts.title}

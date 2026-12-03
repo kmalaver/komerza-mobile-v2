@@ -2,7 +2,6 @@ import { isOne } from "../../plural";
 import type es from "../es/operations";
 
 export default {
-  recentActivity: "Recent activity",
   search: "Search",
   tabs: {
     all: "All",

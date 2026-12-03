@@ -35,6 +35,15 @@ describe("mergeInbox", () => {
     ]);
   });
 
+  it("sorts by instant, whatever the offset or precision", () => {
+    const merged = mergeInbox(
+      [item("push", "2026-12-03T14:30:00.000Z")],
+      [item("server", "2026-12-03T10:00:00-05:00")],
+      OPENED,
+    );
+    expect(merged.map((i) => i.id)).toEqual(["server", "push"]);
+  });
+
   it("keeps the newest 1000", () => {
     const many = Array.from({ length: INBOX_LIMIT + 5 }, (_, i) =>
       item(`n${i}`, new Date(Date.parse(OPENED) + i * 1000).toISOString()),

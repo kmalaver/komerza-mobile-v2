@@ -29,7 +29,10 @@ export type CashCloseCheck = {
   /** Of those, the ones with a payment or a missed payment in the cash. */
   actualVisits: number;
   pendingExpenseRequests: number;
-  /** Not filtered by cash, as in the legacy app. */
+  /**
+   * Every one on the device, not filtered by cash. Legacy counted the unit's
+   * from any cash; the v2 stream only syncs the last cash's.
+   */
   pendingLoanApplications: number;
 };
 
@@ -37,7 +40,7 @@ export type CashCloseCheck = {
 export type CountTotal = { count: number; amount: number };
 
 /** Movements of one type, for the close summary's breakdown. */
-export type MovementTypeTotal = CountTotal & { name: string };
+export type MovementTypeTotal = CountTotal & { id: string; name: string };
 
 /** Everything the close-cash screen shows (legacy close_cash, CASH-19..29). */
 export type CashCloseSummary = CashSummary &

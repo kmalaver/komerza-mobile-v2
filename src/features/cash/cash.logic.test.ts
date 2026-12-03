@@ -45,16 +45,16 @@ describe("closeBlockers", () => {
 describe("summarizeMovementTypes", () => {
   it("splits incomes from expenses and withdrawals, biggest first (CASH-21)", () => {
     const rows = [
-      { category: "expense", name: "Gasolina", count: 1, amount: 50 },
-      { category: "income", name: "Inversión", count: 1, amount: 500 },
-      { category: "withdrawal", name: "Retiro", count: 2, amount: 100 },
-      { category: "sale", name: "Otro", count: 1, amount: 10 },
+      { id: "t1", category: "expense", name: "Gasolina", count: 1, amount: 50 },
+      { id: "t2", category: "income", name: "Inversión", count: 1, amount: 500 },
+      { id: "t3", category: "withdrawal", name: "Retiro", count: 2, amount: 100 },
+      { id: "t4", category: "sale", name: "Otro", count: 1, amount: 10 },
     ];
     expect(summarizeMovementTypes(rows)).toEqual({
-      incomes: [{ name: "Inversión", count: 1, amount: 500 }],
+      incomes: [{ id: "t2", name: "Inversión", count: 1, amount: 500 }],
       outcomes: [
-        { name: "Retiro", count: 2, amount: 100 },
-        { name: "Gasolina", count: 1, amount: 50 },
+        { id: "t3", name: "Retiro", count: 2, amount: 100 },
+        { id: "t1", name: "Gasolina", count: 1, amount: 50 },
       ],
     });
   });
