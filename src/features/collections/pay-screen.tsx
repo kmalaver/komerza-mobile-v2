@@ -9,7 +9,6 @@ import { FormNumberInput } from "@/components/form/form-number-input";
 import { FormPhotoInput } from "@/components/form/form-photo-input";
 import { FormScreen } from "@/components/form/form-screen";
 import { FormStepperInput } from "@/components/form/form-stepper-input";
-import { useDiscardGuard } from "@/components/form/use-discard-guard";
 import { useFormSubmit } from "@/components/form/use-form-submit";
 import { ActionBar, ActionBarLink, Alert, Button, Card, EmptyState, SelectionButtons, showToast, Text } from "@/components/ui";
 import type { GeoRecord } from "@/features/geolocation/geo.rules";
@@ -100,7 +99,6 @@ function PayForm({ data }: { data: PaymentSale }) {
     defaultValues: DEFAULT_VALUES,
     mode: "onTouched",
   });
-  const allowLeave = useDiscardGuard(control, { title: text.discardTitle });
   const location = useOperationLocation("payment");
   const { mutateAsync: registerPayment } = useRegisterPayment();
   const [submitting, setSubmitting] = useState(false);
@@ -122,7 +120,6 @@ function PayForm({ data }: { data: PaymentSale }) {
         geo: geo.current,
       });
       showToast(text.saved);
-      allowLeave();
       router.back();
     },
   });

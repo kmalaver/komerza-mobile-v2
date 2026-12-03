@@ -7,7 +7,6 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { FormInput } from "@/components/form/form-input";
 import { FormScreen } from "@/components/form/form-screen";
 import { FormSelect } from "@/components/form/form-select";
-import { useDiscardGuard } from "@/components/form/use-discard-guard";
 import { useFormSubmit } from "@/components/form/use-form-submit";
 import { ActionBar, ActionBarLink, Alert, Button, Card, EmptyState, showToast, Text } from "@/components/ui";
 import type { GeoRecord } from "@/features/geolocation/geo.rules";
@@ -72,7 +71,6 @@ function UnpayForm({ data, reasons }: { data: PaymentSale; reasons: { id: string
     defaultValues: { reasonId: "", comments: "" },
     mode: "onTouched",
   });
-  const allowLeave = useDiscardGuard(control, { title: text.discardTitle });
   const location = useOperationLocation("unpayment");
   const { mutateAsync: registerUnpayment } = useRegisterUnpayment();
   const [submitting, setSubmitting] = useState(false);
@@ -86,7 +84,6 @@ function UnpayForm({ data, reasons }: { data: PaymentSale; reasons: { id: string
     onSubmit: async (values) => {
       await registerUnpayment({ saleId: sale.id, reasonId: values.reasonId, comments: values.comments, geo: geo.current });
       showToast(text.saved);
-      allowLeave();
       router.back();
     },
   });

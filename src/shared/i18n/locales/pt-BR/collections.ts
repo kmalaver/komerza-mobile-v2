@@ -39,7 +39,6 @@ export default {
     view: (name: string) => `Ver empréstimo de ${name}`,
   },
   pay: {
-    discardTitle: "Descartar o pagamento?",
     document: "Número do documento",
     created: "Data do empréstimo",
     settled: "Este empréstimo já está quitado.",
@@ -72,7 +71,6 @@ export default {
     wholeNumber: "Use apenas números inteiros.",
   },
   unpay: {
-    discardTitle: "Descartar o não pagamento?",
     details: "Detalhes do não pagamento",
     reason: "Motivo",
     reasonPlaceholder: "Selecione uma opção",

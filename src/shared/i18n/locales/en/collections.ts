@@ -39,7 +39,6 @@ export default {
     view: (name: string) => `View ${name}'s loan`,
   },
   pay: {
-    discardTitle: "Discard the payment?",
     document: "Document number",
     created: "Loan date",
     settled: "This loan is already paid off.",
@@ -72,7 +71,6 @@ export default {
     wholeNumber: "Use whole numbers only.",
   },
   unpay: {
-    discardTitle: "Discard the missed payment?",
     details: "Missed payment details",
     reason: "Reason",
     reasonPlaceholder: "Select an option",

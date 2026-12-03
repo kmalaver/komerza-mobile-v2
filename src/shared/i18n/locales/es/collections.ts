@@ -39,7 +39,6 @@ export default {
     view: (name: string) => `Ver crédito de ${name}`,
   },
   pay: {
-    discardTitle: "¿Descartar el pago?",
     document: "Número de documento",
     created: "Fecha del crédito",
     settled: "Este crédito ya está saldado.",
@@ -72,7 +71,6 @@ export default {
     wholeNumber: "Usa solo números enteros.",
   },
   unpay: {
-    discardTitle: "¿Descartar el no pago?",
     details: "Detalles de no pago",
     reason: "Razón de no pago",
     reasonPlaceholder: "Selecciona una opción",
