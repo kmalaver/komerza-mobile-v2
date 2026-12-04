@@ -6,7 +6,8 @@ import { createMMKV } from "react-native-mmkv";
  * Not synced data, so its own MMKV, wiped on unpair (history-query.ts).
  *
  * An entry lives HISTORY_MAX_AGE_MS since it was last used, and only the
- * HISTORY_MAX_ENTRIES most recently used are kept. Queries refetch it once
+ * HISTORY_MAX_ENTRIES most recently used are kept. Pruned on each write, never
+ * at startup (nothing runs until the history is used). Queries refetch it once
  * older than HISTORY_STALE_MS (history-query.ts).
  */
 export const HISTORY_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
@@ -16,7 +17,10 @@ export type CachedHistory<T> = { data: T; fetchedAt: number };
 
 const storage = createMMKV({ id: "history" });
 
-/** key → last used (ms), so pruning doesn't parse every entry. */
+/**
+ * key → last used (ms). Kept in memory once read, so a miss (most lookups: the
+ * device usually has the data) touches neither MMKV nor JSON.
+ */
 const INDEX_KEY = "index";
 const entryKey = (key: string) => `entry:${key}`;
 
@@ -30,8 +34,12 @@ function readJson<T>(key: string): T | null {
   }
 }
 
-const readIndex = () => readJson<Record<string, number>>(INDEX_KEY) ?? {};
-const writeIndex = (index: Record<string, number>) => storage.set(INDEX_KEY, JSON.stringify(index));
+let memoryIndex: Record<string, number> | null = null;
+const readIndex = () => (memoryIndex ??= readJson<Record<string, number>>(INDEX_KEY) ?? {});
+const writeIndex = (index: Record<string, number>) => {
+  memoryIndex = index;
+  storage.set(INDEX_KEY, JSON.stringify(index));
+};
 
 /** The keys to drop: unused for longer than the max age, then the least recently used over the cap. */
 export function keysToPrune(index: Record<string, number>, now: number): string[] {
@@ -68,8 +76,8 @@ export const historyCache = {
     writeIndex(index);
   },
 
-  clear: () => storage.clearAll(),
+  clear() {
+    memoryIndex = null;
+    storage.clearAll();
+  },
 };
-
-// Once per app start, so entries nobody opens again don't stay forever.
-historyCache.prune();

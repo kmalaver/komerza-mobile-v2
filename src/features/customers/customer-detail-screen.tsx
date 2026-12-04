@@ -31,13 +31,13 @@ export function CustomerDetailScreen({ id }: { id: string }) {
   const text = t.customers.detail;
   const customer = useCustomer(id);
   const references = useReferences(id);
-  // the device's loans plus the older ones from the server (CUST-64)
-  const sales = useCustomerHistory(id);
   const unit = useSalesUnit();
   const loanState = useCustomerLoanState(id);
   const documentTypes = useDocumentTypes();
   const { mutateAsync: deleteReference } = useDeleteReference();
   const [section, setSection] = useState<Section>("details");
+  // the device's loans plus the older ones from the server (CUST-64), asked only on its tab
+  const sales = useCustomerHistory(id, { enabled: section === "history" });
   const { refreshing, onRefresh } = useRefresh(() =>
     Promise.all([customer.refetch(), references.refetch(), sales.refetch(), loanState.refetch()]),
   );

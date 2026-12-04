@@ -79,13 +79,14 @@ const mockFetchSale = jest.fn(async (id: string) => {
   if (id !== "old") throw new ApiError(404, "No encontramos el crédito", { code: "sale.not_found" });
   return { id: "old", amount: 100, history: [], files: [], remote: true };
 });
+const mockFetchCustomerSales = jest.fn(async (customerId: string) => ({
+  items: customerId === "c9" ? [{ id: "old", createdAt: "2020-01-01T00:00:00Z" }] : [],
+  nextCursor: null,
+}));
 jest.mock("./sales-history.service", () => ({
   salesHistoryService: {
     fetchSale: (id: string) => mockFetchSale(id),
-    fetchCustomerSales: async (customerId: string) => ({
-      items: customerId === "c9" ? [{ id: "old", createdAt: "2020-01-01T00:00:00Z" }] : [],
-      nextCursor: null,
-    }),
+    fetchCustomerSales: (customerId: string) => mockFetchCustomerSales(customerId),
   },
 }));
 
@@ -96,6 +97,8 @@ afterEach(() => {
   onlineManager.setOnline(true);
   historyCache.clear();
   mockFetchSale.mockClear();
+  mockFetchCustomerSales.mockClear();
+  jest.restoreAllMocks();
   resetQueryClient();
 });
 
@@ -211,9 +214,28 @@ describe("sales history", () => {
     await act(async () => {
       ({ id } = await create.result.current.mutateAsync(input("c8")));
     });
+    const cacheRead = jest.spyOn(historyCache, "get");
     const local = await renderHook(() => useSaleOrHistory(id), { wrapper: QueryWrapper });
     await waitFor(() => expect(local.result.current.state).toBe("ready"));
     expect(mockFetchSale).toHaveBeenCalledTimes(1);
+    // nor reads the cached copies
+    expect(cacheRead).not.toHaveBeenCalled();
+  });
+
+  it("asks for the customer's older loans only once they show", async () => {
+    const { result, rerender } = await renderHook(({ enabled }: { enabled: boolean }) => useCustomerHistory("c9", { enabled }), {
+      wrapper: QueryWrapper,
+      initialProps: { enabled: false },
+    });
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    await act(async () => {
+      await result.current.refetch();
+    });
+    expect(mockFetchCustomerSales).not.toHaveBeenCalled();
+
+    await rerender({ enabled: true });
+    await waitFor(() => expect(result.current.state).toBe("done"));
+    expect(mockFetchCustomerSales).toHaveBeenCalledTimes(1);
   });
 
   it("tells a loan the server doesn't have from one it can't ask for", async () => {
@@ -242,7 +264,7 @@ describe("sales history", () => {
     await act(async () => {
       await create.result.current.mutateAsync(input("c9"));
     });
-    const { result } = await renderHook(() => useCustomerHistory("c9"), { wrapper: QueryWrapper });
+    const { result } = await renderHook(() => useCustomerHistory("c9", { enabled: true }), { wrapper: QueryWrapper });
     await waitFor(() => expect(result.current.state).toBe("done"));
     // the order is mergeCustomerHistory's (sales.logic.test.ts)
     await waitFor(() => expect(result.current.items).toHaveLength(2));

@@ -4,7 +4,7 @@ import { usePairing } from "@/features/pairing/pairing-store";
 import { ApiError } from "@/shared/api/api-error";
 import { queryClient } from "@/shared/query-client";
 
-import { historyCache } from "./history-cache";
+import { historyCache, type CachedHistory } from "./history-cache";
 
 /**
  * The standard for data the device no longer syncs: an endpoint returns a
@@ -23,6 +23,21 @@ export const historyKeys = {
 /** Older than this, an open asks the server again (when online). */
 export const HISTORY_STALE_MS = 5 * 60_000;
 
+/**
+ * The cached copy, read at most once per options object: React Query asks for
+ * initialData and then initialDataUpdatedAt. Nothing is read while the query is
+ * off (React Query evaluates initialData even for a disabled query, on every
+ * render until it has data); turned on later, it reads it then.
+ */
+function cachedCopy<T>(cacheKey: string, enabled: boolean) {
+  let entry: CachedHistory<T> | null | undefined;
+  return () => {
+    if (!enabled) return null;
+    if (entry === undefined) entry = historyCache.get<T>(cacheKey);
+    return entry;
+  };
+}
+
 /** Server-only: wait for the connection, one retry, never on a 4xx (it would fail the same way). */
 const onlineOptions = {
   staleTime: HISTORY_STALE_MS,
@@ -33,11 +48,15 @@ const onlineOptions = {
 export function historyQueryOptions<T>({
   key,
   fetch,
+  enabled = true,
 }: {
   key: readonly ["history", ...unknown[]];
   fetch: () => Promise<T>;
+  /** Off: no fetch and no cache read (e.g. the device has the data). */
+  enabled?: boolean;
 }) {
   const cacheKey = JSON.stringify(key);
+  const cached = cachedCopy<T>(cacheKey, enabled);
   return queryOptions({
     queryKey: key,
     queryFn: async () => {
@@ -45,8 +64,9 @@ export function historyQueryOptions<T>({
       historyCache.set(cacheKey, data);
       return data;
     },
-    initialData: () => historyCache.get<T>(cacheKey)?.data,
-    initialDataUpdatedAt: () => historyCache.get<T>(cacheKey)?.fetchedAt,
+    initialData: () => cached()?.data,
+    initialDataUpdatedAt: () => cached()?.fetchedAt,
+    enabled,
     ...onlineOptions,
   });
 }
@@ -58,11 +78,14 @@ export function historyQueryOptions<T>({
 export function historyInfiniteQueryOptions<P extends { nextCursor: string | null }>({
   key,
   fetchPage,
+  enabled = true,
 }: {
   key: readonly ["history", ...unknown[]];
   fetchPage: (cursor: string | null) => Promise<P>;
+  enabled?: boolean;
 }) {
   const cacheKey = JSON.stringify(key);
+  const cached = cachedCopy<P>(cacheKey, enabled);
   return infiniteQueryOptions({
     queryKey: key,
     queryFn: async ({ pageParam }) => {
@@ -73,10 +96,11 @@ export function historyInfiniteQueryOptions<P extends { nextCursor: string | nul
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
     initialData: () => {
-      const first = historyCache.get<P>(cacheKey)?.data;
+      const first = cached()?.data;
       return first ? { pages: [first], pageParams: [null] } : undefined;
     },
-    initialDataUpdatedAt: () => historyCache.get<P>(cacheKey)?.fetchedAt,
+    initialDataUpdatedAt: () => cached()?.fetchedAt,
+    enabled,
     ...onlineOptions,
   });
 }

@@ -100,15 +100,17 @@ export const salesQueries = {
 
 /** Loans the device no longer syncs, from the server (cached, see history-query.ts). */
 export const salesHistoryQueries = {
-  customerSales: (customerId: string) =>
+  customerSales: (customerId: string, enabled: boolean) =>
     historyInfiniteQueryOptions({
       key: [...historyKeys.all, "customer-sales", customerId],
       fetchPage: (cursor) => salesHistoryService.fetchCustomerSales(customerId, cursor),
+      enabled,
     }),
-  sale: (id: string) =>
+  sale: (id: string, enabled: boolean) =>
     historyQueryOptions({
       key: [...historyKeys.all, "sale", id],
       fetch: () => salesHistoryService.fetchSale(id),
+      enabled,
     }),
 };
 
@@ -158,10 +160,11 @@ export type HistoryState = "loading" | "offline" | "error" | "more" | "done";
  * keeps, newest first. The server's first page is cached; the device's loans
  * show even when the server can't be reached.
  */
-export function useCustomerHistory(customerId: string) {
+export function useCustomerHistory(customerId: string, { enabled }: { enabled: boolean }) {
   const isFocused = useIsFocused();
   const local = useCustomerSales(customerId);
-  const remote = useInfiniteQuery({ ...salesHistoryQueries.customerSales(customerId), subscribed: isFocused });
+  // only while the history shows: no request (nor cache read) for a customer opened for something else
+  const remote = useInfiniteQuery({ ...salesHistoryQueries.customerSales(customerId, enabled), subscribed: isFocused });
   const remoteItems = remote.data?.pages.flatMap((page) => page.items) ?? [];
 
   let state: HistoryState = "done";
@@ -177,7 +180,8 @@ export function useCustomerHistory(customerId: string) {
     isPending: local.isPending,
     state,
     loadMore: () => remote.fetchNextPage(),
-    refetch: () => Promise.all([local.refetch(), remote.refetch()]),
+    // refetch() ignores `enabled`, hence the check
+    refetch: () => Promise.all([local.refetch(), enabled ? remote.refetch() : null]),
   };
 }
 
@@ -195,7 +199,7 @@ export type SaleOrHistory =
 export function useSaleOrHistory(id: string): SaleOrHistory & { refetch: () => Promise<unknown> } {
   const isFocused = useIsFocused();
   const local = useSale(id);
-  const remote = useQuery({ ...salesHistoryQueries.sale(id), enabled: local.data === null, subscribed: isFocused });
+  const remote = useQuery({ ...salesHistoryQueries.sale(id, local.data === null), subscribed: isFocused });
 
   const refetch = () => (local.data === null ? remote.refetch() : local.refetch());
   if (local.isPending) return { state: "loading", sale: null, refetch };
