@@ -29,6 +29,6 @@ export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
  * uploads (data and files). Called on unpair.
  */
 export async function resetLocalData() {
-  await powersync.disconnectAndClear({ clearLocal: true });
+  await powersync.disconnectAndClear({ clearLocal: false });
   deleteAllUploads();
 }

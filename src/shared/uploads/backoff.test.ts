@@ -1,14 +1,14 @@
 import { isPermanentUploadError, nextBackoffMs } from "./backoff";
 
 describe("nextBackoffMs", () => {
-  it("doubles from 5 s, within [half, full] of the ceiling", () => {
-    expect(nextBackoffMs(1, () => 0)).toBe(2_500);
-    expect(nextBackoffMs(1, () => 1)).toBe(5_000);
-    expect(nextBackoffMs(3, () => 1)).toBe(20_000);
+  it("doubles from 30 s, within [half, full] of the ceiling", () => {
+    expect(nextBackoffMs(1, () => 0)).toBe(15_000);
+    expect(nextBackoffMs(1, () => 1)).toBe(30_000);
+    expect(nextBackoffMs(3, () => 1)).toBe(120_000);
   });
 
-  it("caps at 10 minutes", () => {
-    expect(nextBackoffMs(50, () => 1)).toBe(600_000);
+  it("caps at 30 minutes", () => {
+    expect(nextBackoffMs(50, () => 1)).toBe(1_800_000);
   });
 });
 

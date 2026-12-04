@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { type ReactNode, useEffect } from "react";
 
 import { usePairing } from "@/features/pairing/pairing-store";
@@ -11,8 +12,16 @@ import { startUploadWorker } from "@/shared/uploads/upload-worker";
 import { DownloadProgress } from "./download-progress";
 import { useHasSynced } from "./use-sync-status";
 
-/** Only the streams `subscribeStreams` asks for. Also used by "Sincronizar ahora" (sync-now.ts). */
-export const CONNECT_OPTIONS = { includeDefaultStreams: false };
+/**
+ * Only the streams `subscribeStreams` asks for. Also used by "Sincronizar
+ * ahora" (sync-now.ts). Tuned for rural links: retries a bit slower than the
+ * default 5 s (battery, data) and gives a slow handshake 60 s instead of 30 s.
+ */
+export const CONNECT_OPTIONS = {
+  includeDefaultStreams: false,
+  retryDelayMs: 10_000,
+  connectTimeoutMs: 60_000,
+};
 
 /**
  * Mounted only while the device is paired, around both the unlock screen and
@@ -38,6 +47,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       releaseStreams = release;
       return powersync.connect(connector, CONNECT_OPTIONS);
     });
+    // Over HTTP a dropped stream (cell tower change, NAT timeout) can look open
+    // for minutes: nothing times out once the response started. Back online,
+    // a new connect replaces it.
+    const offOnline = onlineManager.subscribe((online) => {
+      if (!online || !releaseStreams) return;
+      powersync
+        .connect(connector, CONNECT_OPTIONS)
+        .catch((error) => console.warn("sync reconnect", error));
+    });
     const stopChanges = startChangeListener();
     const stopUploads = startUploadWorker();
     const stopUnitWatch = watchUnit();
@@ -45,6 +63,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       releaseStreams?.();
+      offOnline();
       stopChanges();
       stopUploads();
       stopUnitWatch();
@@ -68,11 +87,19 @@ function watchUnit(): () => void {
   return powersync.onChangeWithCallback(
     {
       onChange: async () => {
-        const unit = await powersync.getOptional<{ device_synced: number | null; country_id: number | null }>(
-          "SELECT device_synced, country_id FROM units LIMIT 1",
-        );
-        setMoneyCountry(unit?.country_id);
-        if (unit?.device_synced === 0) await usePairing.getState().unpair();
+        try {
+          const unit = await powersync.getOptional<{
+            device_synced: number | null;
+            country_id: number | null;
+          }>("SELECT device_synced, country_id FROM units LIMIT 1");
+          // Not synced yet, or wiped by an unpair: nothing to follow.
+          if (unit == null) return;
+          setMoneyCountry(unit.country_id);
+          if (unit.device_synced === 0) await usePairing.getState().unpair();
+        } catch (error) {
+          // The SDK doesn't catch it: it would be an unhandled rejection.
+          console.warn("unit watch", error);
+        }
       },
     },
     { tables: ["units"], triggerImmediate: true },

@@ -20,6 +20,8 @@ const UPLOAD_TIMEOUT_MS = 30_000;
 /** Per call; a single bigger transaction still goes alone. */
 const BATCH_MAX_TRANSACTIONS = 20;
 const BATCH_MAX_OPS = 500;
+/** Smallest batch after network failures: one transaction (see `shrink`). */
+const MAX_SHRINK = BATCH_MAX_TRANSACTIONS;
 
 /**
  * Talks to komerza-api for PowerSync: credentials from the device token, and
@@ -30,6 +32,12 @@ const BATCH_MAX_OPS = 500;
 export class Connector implements PowerSyncBackendConnector {
   /** Last PowerSync JWT, reused by uploadData (the upload endpoint needs it). */
   private credentials: PowerSyncCredentials | null = null;
+  /**
+   * Divides the batch limits. Doubles on each network failure (a big batch
+   * over a slow link would time out on every retry and never get through),
+   * back to 1 after a call that went through.
+   */
+  private shrink = 1;
 
   async fetchCredentials(): Promise<PowerSyncCredentials | null> {
     const token = usePairing.getState().token;
@@ -57,10 +65,12 @@ export class Connector implements PowerSyncBackendConnector {
   async uploadData(database: AbstractPowerSyncDatabase): Promise<void> {
     const batch: CrudTransaction[] = [];
     let opCount = 0;
+    const maxTransactions = Math.max(1, Math.floor(BATCH_MAX_TRANSACTIONS / this.shrink));
+    const maxOps = Math.max(1, Math.floor(BATCH_MAX_OPS / this.shrink));
     for await (const tx of database.getCrudTransactions()) {
       batch.push(tx);
       opCount += tx.crud.length;
-      if (batch.length >= BATCH_MAX_TRANSACTIONS || opCount >= BATCH_MAX_OPS) break;
+      if (batch.length >= maxTransactions || opCount >= maxOps) break;
     }
     if (batch.length === 0) return;
 
@@ -91,9 +101,14 @@ export class Connector implements PowerSyncBackendConnector {
         body: JSON.stringify({ transactions }),
         signal: controller.signal,
       });
+    } catch (error) {
+      // Timeout or no network: the next try sends less (resends are idempotent).
+      this.shrink = Math.min(MAX_SHRINK, this.shrink * 2);
+      throw error;
     } finally {
       clearTimeout(timer);
     }
+    this.shrink = 1;
 
     // An expired JWT: drop it so the next attempt fetches a fresh one.
     if (response.status === 401) this.credentials = null;

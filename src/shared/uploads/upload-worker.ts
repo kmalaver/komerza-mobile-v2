@@ -13,8 +13,8 @@ import { deleteLocalFile, uploadFile } from "./upload-files";
 
 /**
  * Uploads queued files to S3 through `POST /powersync/upload-file`, one at a
- * time. Triggers: enqueue (`kickUploads`), back online, app active, and a
- * timer for the next retry. An uploaded row becomes `done` and its local
+ * time. Triggers: enqueue (`kickUploads`), back online and app active (both
+ * skip the backoff: the network may be back), and a timer for the next retry. An uploaded row becomes `done` and its local
  * file is kept KEEP_UPLOADED_MS (screens show it offline; see getLocalFile),
  * then deleted by cleanUpUploaded.
  */
@@ -49,8 +49,8 @@ export function kickUploads() {
 /** Starts the worker; returns stop. Mounted by SyncProvider while paired. */
 export function startUploadWorker(): () => void {
   started = true;
-  const offOnline = onlineManager.subscribe((online) => online && kickUploads());
-  const appState = AppState.addEventListener("change", (s) => s === "active" && kickUploads());
+  const offOnline = onlineManager.subscribe((online) => online && retryNow());
+  const appState = AppState.addEventListener("change", (s) => s === "active" && retryNow());
   void cleanUpUploaded().catch((error) => console.warn("upload cleanup", error));
   void requeueFailed()
     .catch((error) => console.warn("upload requeue", error))
@@ -61,6 +61,13 @@ export function startUploadWorker(): () => void {
     offOnline();
     appState.remove();
   };
+}
+
+/** Queued rows skip their backoff, then the queue runs. */
+function retryNow() {
+  void makeQueuedDue()
+    .catch((error) => console.warn("upload retry", error))
+    .finally(kickUploads);
 }
 
 async function run() {
@@ -96,7 +103,8 @@ async function processNext(): Promise<boolean> {
     await db
       .update(uploadQueue)
       .set({ state: "done", done_at: Date.now(), last_error: null })
-      .where(eq(uploadQueue.id, row.id));
+      // Not if it was canceled meanwhile: cleanup deletes its file.
+      .where(and(eq(uploadQueue.id, row.id), eq(uploadQueue.state, "queued")));
   } else if (result.kind === "failed") {
     await db
       .update(uploadQueue)
@@ -152,7 +160,8 @@ async function upload(row: Row): Promise<Result> {
     if (res.status >= 200 && res.status < 300) return { kind: "done" };
     const error = `HTTP ${res.status}: ${res.body.slice(0, 200)}`;
     if (isPermanentUploadError(res.status)) return { kind: "failed", error };
-    return { kind: "retry", error, network: false };
+    // 401: the device token is refused, the other rows would be too.
+    return { kind: "retry", error, network: res.status === 401 };
   } catch (error) {
     return {
       kind: "retry",
@@ -196,10 +205,14 @@ async function cleanUpUploaded() {
   }
 }
 
+async function makeQueuedDue() {
+  await db.update(uploadQueue).set({ next_attempt_at: 0 }).where(eq(uploadQueue.state, "queued"));
+}
+
 /** Queues `failed` uploads again, a few times: a refusal can be temporary (a server deploy, a fixed bug). */
 async function requeueFailed() {
   await db
     .update(uploadQueue)
-    .set({ state: "queued", next_attempt_at: 0 })
+    .set({ state: "queued", next_attempt_at: 0, attempts: 0 })
     .where(and(eq(uploadQueue.state, "failed"), lt(sql`coalesce(${uploadQueue.failures}, 0)`, MAX_FAILURES)));
 }

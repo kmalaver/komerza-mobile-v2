@@ -1,10 +1,11 @@
-const BASE_MS = 5_000;
-const MAX_MS = 10 * 60_000;
+const BASE_MS = 30_000;
+const MAX_MS = 30 * 60_000;
 
 /**
- * Wait before retry number `attempts` (1-based): exponential from 5 s, capped
- * at 10 min, with full jitter so many devices coming back online together
- * don't retry in lockstep. Pure; `random` is injectable for tests.
+ * Wait before retry number `attempts` (1-based): exponential from 30 s, capped
+ * at 30 min, half of it random so many devices coming back online together
+ * don't retry in lockstep. Coming back online or to the app retries sooner
+ * (see the upload worker). Pure; `random` is injectable for tests.
  */
 export function nextBackoffMs(attempts: number, random: () => number = Math.random): number {
   const ceiling = Math.min(MAX_MS, BASE_MS * 2 ** Math.max(0, attempts - 1));

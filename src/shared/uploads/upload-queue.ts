@@ -96,11 +96,11 @@ export async function cancelUploads(tx: Tx, remotePaths: string[]) {
 /**
  * "Sincronizar ahora": every `failed` upload is queued again (past the
  * worker's own retry limit: the user asked) and queued ones skip their
- * backoff. Call `kickUploads()` after.
+ * backoff, which starts over. Call `kickUploads()` after.
  */
 export async function retryAllUploads() {
   await db
     .update(uploadQueue)
-    .set({ state: "queued", next_attempt_at: 0 })
+    .set({ state: "queued", next_attempt_at: 0, attempts: 0 })
     .where(inArray(uploadQueue.state, ["queued", "failed"]));
 }
