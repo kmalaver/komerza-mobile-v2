@@ -14,6 +14,7 @@ import type { TableName } from "./tables";
  */
 export function invalidateTables(tables: readonly string[]) {
   if (tables.length === 0) return;
+  console.debug("invalaidating tables", tables)
   queryClient.invalidateQueries({
     predicate: (query) => query.meta?.tables?.some((table) => tables.includes(table)) ?? false,
   });

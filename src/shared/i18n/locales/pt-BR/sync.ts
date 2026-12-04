@@ -1,3 +1,4 @@
+import { isOne } from "../../plural";
 import type es from "../es/sync";
 
 export default {
@@ -7,4 +8,57 @@ export default {
   progress: (percent: string) => `${percent} baixado`,
   offline: "Sem conexão. O primeiro download precisa de internet; ele continua sozinho ao reconectar.",
   error: "O download teve um problema. Tentando novamente…",
+  status: {
+    synced: "Tudo está sincronizado",
+    syncing: "Sincronizando…",
+    pending: "Há dados para enviar",
+    offline: "Sem conexão. Os dados serão enviados sozinhos ao reconectar.",
+    error: "A última sincronização teve um problema. Vai tentar de novo sozinha.",
+  },
+  lastSynced: "Última sincronização",
+  never: "Ainda não",
+  pendingChanges: "Alterações para enviar",
+  pendingPhotos: "Fotos para enviar",
+  syncNow: "Sincronizar agora",
+  syncDone: "Sincronização concluída",
+  syncFailed: "Não foi possível sincronizar agora. Vai continuar tentando sozinha.",
+  storage: {
+    title: "Espaço no dispositivo",
+    database: "Dados do app",
+    photos: "Fotos salvas",
+    pendingChanges: "Alterações para enviar",
+  },
+  photosMenu: (count: number) => `Fotos na fila (${count})`,
+  issuesMenu: (count: number) => `Erros (${count})`,
+  photos: {
+    empty: "Nenhuma foto na fila",
+    emptyMessage: "Todas as fotos chegaram ao servidor.",
+    queued: "Na fila",
+    failed: "Não foi possível enviar",
+    attempts: (count: number) => (isOne("pt-BR", count) ? "1 tentativa" : `${count} tentativas`),
+  },
+  issues: {
+    empty: "Sem erros",
+    emptyMessage: "Tudo o que você registrou chegou ao servidor.",
+    rejected: "O servidor não salvou esta alteração",
+    photoFailed: "Uma foto não pôde ser enviada",
+    noMessage: "O servidor não informou o motivo.",
+    code: (code: string) => `Código: ${code}`,
+    tables: {
+      sales: "Empréstimo",
+      sale_payments: "Pagamento",
+      sale_unpayments: "Não pagamento",
+      sale_files: "Foto do empréstimo",
+      customers: "Cliente",
+      customer_references: "Referência",
+      unit_cash_movements: "Movimentação",
+      unit_cash_movement_files: "Foto da movimentação",
+      pre_movements: "Solicitação de movimentação",
+      pre_movement_files: "Foto da solicitação de movimentação",
+      presales: "Solicitação de empréstimo",
+      presale_files: "Foto da solicitação de empréstimo",
+      payment_approvals: "Solicitação de código de aprovação",
+      other: "Outra alteração",
+    },
+  },
 } satisfies typeof es;

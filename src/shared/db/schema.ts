@@ -201,18 +201,6 @@ export const saleFiles = sqliteTable(
   (t) => [index("sale_files_sale_id_idx").on(t.sale_id)],
 );
 
-export const customerFiles = sqliteTable(
-  "customer_files",
-  {
-    id: text("id").primaryKey(),
-    customer_id: text("customer_id"),
-    file_path: text("file_path"),
-    metadata: text("metadata"),
-    created_at: text("created_at"),
-  },
-  (t) => [index("customer_files_customer_id_idx").on(t.customer_id)],
-);
-
 export const customerReferences = sqliteTable(
   "customer_references",
   {
@@ -451,7 +439,6 @@ export const drizzleSchema = {
   salePayments,
   saleUnpayments,
   saleFiles,
-  customerFiles,
   customerReferences,
   cashSnapshots,
   unitCashMovements,

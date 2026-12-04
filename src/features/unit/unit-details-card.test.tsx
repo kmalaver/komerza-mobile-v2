@@ -13,7 +13,7 @@ let mockCashNumber: number | null = null;
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 // The card only reads; keep the API client and the native DB out of the test.
 jest.mock("@/features/cash/cash.service", () => ({ cashService: {} }));
-jest.mock("@/features/cash/pending-changes", () => ({}));
+jest.mock("@/features/sync/pending-changes", () => ({}));
 jest.mock("./unit.repository", () => ({
   unitRepository: { get: async () => mockUnit },
 }));

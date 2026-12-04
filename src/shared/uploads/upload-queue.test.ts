@@ -4,7 +4,7 @@ import { uploadQueue } from "@/shared/db/schema";
 import type { Tx } from "@/shared/db/database";
 import { resetTestDb, testDb } from "@/shared/testing/test-db";
 
-import { cancelUploads, getLocalFile } from "./upload-queue";
+import { cancelUploads, getLocalFile, retryAllUploads } from "./upload-queue";
 import { startUploadWorker } from "./upload-worker";
 
 jest.mock("@/shared/db/database", () => ({ db: jest.requireActual("@/shared/testing/test-db").testDb }));
@@ -94,6 +94,25 @@ describe("cancelUploads", () => {
     );
 
     expect(await stateOf()).toEqual({ queued: "canceled", failed: "canceled", done: "done", other: "queued" });
+  });
+});
+
+describe("retryAllUploads", () => {
+  it("queues failed uploads past the retry limit and makes queued ones due now", async () => {
+    await addRow("failed", { state: "failed", failures: 5 });
+    await addRow("waiting", { next_attempt_at: Date.now() + 60_000 });
+    await addRow("done", { state: "done", done_at: Date.now() });
+    await addRow("canceled", { state: "canceled" });
+
+    await retryAllUploads();
+
+    const rows = await testDb.select().from(uploadQueue);
+    expect(Object.fromEntries(rows.map((row) => [row.id, [row.state, row.next_attempt_at]]))).toEqual({
+      failed: ["queued", 0],
+      waiting: ["queued", 0],
+      done: ["done", 0],
+      canceled: ["canceled", 0],
+    });
   });
 });
 

@@ -71,3 +71,16 @@ export function formatDateTime(date: Date, style: DateStyle = "medium", locale =
   }
   return formatter.format(date);
 }
+
+const SIZE_UNITS = ["B", "KB", "MB", "GB"] as const;
+
+/** Bytes as a file size in the app language: "512 B", "1,5 MB". */
+export function formatFileSize(bytes: number): string {
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < SIZE_UNITS.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${formatNumber(value, unit === 0 ? 0 : 1)} ${SIZE_UNITS[unit]}`;
+}

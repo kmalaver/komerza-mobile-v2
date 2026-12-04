@@ -480,6 +480,8 @@ async function loanStateIn(tx: Pick<typeof db, "select">, customerId: string, ca
   return {
     hasActiveSale: loans.some((loan) => loan.finishedAt === null || (cashId !== null && loan.cashId === cashId)),
     hasPendingApplication: pending.length > 0,
+    // a guess until the upload: sales finished long ago aren't synced, so the
+    // server works it out again and the synced row corrects it
     isRenewal: loans.length > 0,
   };
 }

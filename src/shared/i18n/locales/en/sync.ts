@@ -1,3 +1,4 @@
+import { isOne } from "../../plural";
 import type es from "../es/sync";
 
 export default {
@@ -7,4 +8,57 @@ export default {
   progress: (percent: string) => `${percent} downloaded`,
   offline: "No connection. The first download needs internet; it resumes on its own when you reconnect.",
   error: "The download ran into a problem. Retrying…",
+  status: {
+    synced: "Everything is synced",
+    syncing: "Syncing…",
+    pending: "There is data to send",
+    offline: "No connection. Data will be sent on its own when you reconnect.",
+    error: "The last sync ran into a problem. It will retry on its own.",
+  },
+  lastSynced: "Last sync",
+  never: "Not yet",
+  pendingChanges: "Changes to send",
+  pendingPhotos: "Photos to send",
+  syncNow: "Sync now",
+  syncDone: "Sync complete",
+  syncFailed: "Couldn't sync right now. It will keep trying on its own.",
+  storage: {
+    title: "Space on the device",
+    database: "App data",
+    photos: "Saved photos",
+    pendingChanges: "Changes to send",
+  },
+  photosMenu: (count: number) => `Queued photos (${count})`,
+  issuesMenu: (count: number) => `Errors (${count})`,
+  photos: {
+    empty: "No queued photos",
+    emptyMessage: "Every photo reached the server.",
+    queued: "Queued",
+    failed: "Couldn't send",
+    attempts: (count: number) => (isOne("en", count) ? "1 attempt" : `${count} attempts`),
+  },
+  issues: {
+    empty: "No errors",
+    emptyMessage: "Everything you recorded reached the server.",
+    rejected: "The server didn't save this change",
+    photoFailed: "A photo couldn't be sent",
+    noMessage: "The server gave no reason.",
+    code: (code: string) => `Code: ${code}`,
+    tables: {
+      sales: "Loan",
+      sale_payments: "Payment",
+      sale_unpayments: "Missed payment",
+      sale_files: "Loan photo",
+      customers: "Client",
+      customer_references: "Reference",
+      unit_cash_movements: "Transaction",
+      unit_cash_movement_files: "Transaction photo",
+      pre_movements: "Transaction request",
+      pre_movement_files: "Transaction request photo",
+      presales: "Loan application",
+      presale_files: "Loan application photo",
+      payment_approvals: "Approval code request",
+      other: "Other change",
+    },
+  },
 } satisfies typeof es;

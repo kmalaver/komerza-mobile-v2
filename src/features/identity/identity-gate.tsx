@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
 
 import { ActionBar, ActionBarLink, Button, Card, Icon, Text, type IconName } from "@/components/ui";
-import { countPendingChanges } from "@/features/cash/pending-changes";
+import { countPendingChanges } from "@/features/sync/pending-changes";
 import { withLockSuspended } from "@/features/lock/lock-store";
 import { haptics } from "@/shared/haptics";
 import { getLanguage, useT, type Messages } from "@/shared/i18n";

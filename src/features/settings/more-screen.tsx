@@ -40,6 +40,9 @@ export function MoreScreen() {
         <Link href="/approvals" asChild>
           <CardMenu icon="check_circle" label={titles.approvals} />
         </Link>
+        <Link href="/settings/sync" asChild>
+          <CardMenu icon="sync" label={titles.sync} />
+        </Link>
         <Link href="/settings/preferences" asChild>
           <CardMenu icon="settings" label={titles.preferences} />
         </Link>

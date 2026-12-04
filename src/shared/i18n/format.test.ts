@@ -1,4 +1,4 @@
-import { decimalSeparator, formatMoney, formatNumber } from "./format";
+import { decimalSeparator, formatFileSize, formatMoney, formatNumber } from "./format";
 import { setLanguagePreference } from "./i18n-store";
 import { DEFAULT_MONEY_COUNTRY, getMoneyCountry, setMoneyCountry } from "./money";
 
@@ -57,5 +57,15 @@ describe("decimalSeparator", () => {
     expect(decimalSeparator()).toBe(",");
     setMoneyCountry(39); // Canada → es-CO fallback locale
     expect(decimalSeparator()).toBe(",");
+  });
+});
+
+describe("formatFileSize", () => {
+  it("picks the unit and keeps one decimal past bytes", () => {
+    setLanguagePreference("es");
+    expect(formatFileSize(512)).toBe("512 B");
+    expect(formatFileSize(1536)).toBe("1,5 KB");
+    expect(formatFileSize(3 * 1024 * 1024)).toBe("3 MB");
+    expect(formatFileSize(5 * 1024 ** 4)).toBe("5.120 GB");
   });
 });

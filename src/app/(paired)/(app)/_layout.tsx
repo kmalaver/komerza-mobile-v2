@@ -84,6 +84,9 @@ export default function AppLayout() {
         />
         <Stack.Screen name="settings/help" options={{ title: titles.help }} />
         <Stack.Screen name="settings/about" options={{ title: titles.about }} />
+        <Stack.Screen name="settings/sync/index" options={{ title: titles.sync }} />
+        <Stack.Screen name="settings/sync/photos" options={{ title: titles.syncPhotos }} />
+        <Stack.Screen name="settings/sync/issues" options={{ title: titles.syncIssues }} />
         <Stack.Screen name="notifications" options={{ title: titles.notifications }} />
       </Stack>
       <ToastHost />

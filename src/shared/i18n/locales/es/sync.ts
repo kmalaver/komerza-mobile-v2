@@ -1,3 +1,5 @@
+import { isOne } from "../../plural";
+
 export default {
   title: "Preparando el dispositivo",
   downloading: "Descargando los datos de la unidad y de la caja…",
@@ -5,4 +7,59 @@ export default {
   progress: (percent: string) => `${percent} descargado`,
   offline: "Sin conexión. La primera descarga necesita internet; continuará sola al reconectar.",
   error: "La descarga tuvo un problema. Reintentando…",
+  /** Sincronización screen (Más). */
+  status: {
+    synced: "Todo está sincronizado",
+    syncing: "Sincronizando…",
+    pending: "Hay datos por enviar",
+    offline: "Sin conexión. Los datos se enviarán solos al reconectar.",
+    error: "La última sincronización tuvo un problema. Se reintentará sola.",
+  },
+  lastSynced: "Última sincronización",
+  never: "Aún no",
+  pendingChanges: "Cambios por enviar",
+  pendingPhotos: "Fotos por enviar",
+  syncNow: "Sincronizar ahora",
+  syncDone: "Sincronización completa",
+  syncFailed: "No se pudo sincronizar ahora. Se seguirá intentando sola.",
+  storage: {
+    title: "Espacio en el dispositivo",
+    database: "Datos de la app",
+    photos: "Fotos guardadas",
+    pendingChanges: "Cambios por enviar",
+  },
+  photosMenu: (count: number) => `Fotos en cola (${count})`,
+  issuesMenu: (count: number) => `Errores (${count})`,
+  photos: {
+    empty: "No hay fotos en cola",
+    emptyMessage: "Todas las fotos llegaron al servidor.",
+    queued: "En cola",
+    failed: "No se pudo enviar",
+    attempts: (count: number) => (isOne("es", count) ? "1 intento" : `${count} intentos`),
+  },
+  issues: {
+    empty: "Sin errores",
+    emptyMessage: "Todo lo que registraste llegó al servidor.",
+    rejected: "El servidor no guardó este cambio",
+    photoFailed: "Una foto no se pudo enviar",
+    noMessage: "El servidor no dio el motivo.",
+    code: (code: string) => `Código: ${code}`,
+    /** What the refused change was, by table. */
+    tables: {
+      sales: "Crédito",
+      sale_payments: "Pago",
+      sale_unpayments: "No pago",
+      sale_files: "Foto de crédito",
+      customers: "Cliente",
+      customer_references: "Referencia",
+      unit_cash_movements: "Movimiento",
+      unit_cash_movement_files: "Foto de movimiento",
+      pre_movements: "Solicitud de movimiento",
+      pre_movement_files: "Foto de solicitud de movimiento",
+      presales: "Solicitud de crédito",
+      presale_files: "Foto de solicitud de crédito",
+      payment_approvals: "Solicitud de llave",
+      other: "Otro cambio",
+    },
+  },
 };

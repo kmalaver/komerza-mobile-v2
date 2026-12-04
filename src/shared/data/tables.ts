@@ -9,6 +9,7 @@ type NameOf<T> = T extends { tableDefinition: { _: { name: infer N } } }
 
 /**
  * Tables of the local DB that queries can depend on (`meta.tables`), derived
- * from the Drizzle schema so a renamed table breaks the build.
+ * from the Drizzle schema so a renamed table breaks the build. Plus PowerSync's
+ * `ps_crud`: the local writes not uploaded yet.
  */
-export type TableName = NameOf<Entry>;
+export type TableName = NameOf<Entry> | "ps_crud";

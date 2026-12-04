@@ -36,5 +36,8 @@ export default {
     help: "Ajuda",
     about: "Sobre",
     notifications: "Notificações",
+    sync: "Sincronização",
+    syncPhotos: "Fotos na fila",
+    syncIssues: "Erros de sincronização",
   },
 } satisfies typeof es;

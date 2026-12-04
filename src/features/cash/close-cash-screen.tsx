@@ -22,7 +22,7 @@ import { theme, themed } from "@/shared/theme";
 import { closeBlockers, sumTotals, type CloseBlocker } from "./cash.logic";
 import { hasPendingChanges, useCashCloseSummary, useCloseCash } from "./cash.queries";
 import type { CashCloseSummary, CountTotal, MovementTypeTotal } from "./cash.types";
-import { PendingChangesError } from "./pending-changes";
+import { PendingChangesError } from "@/features/sync/pending-changes";
 
 /** Figma "totales caja": the count column is 24 wide. */
 const COUNT_WIDTH = 24;

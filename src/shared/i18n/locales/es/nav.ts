@@ -34,5 +34,8 @@ export default {
     help: "Ayuda",
     about: "Acerca de",
     notifications: "Notificaciones",
+    sync: "Sincronización",
+    syncPhotos: "Fotos en cola",
+    syncIssues: "Errores de sincronización",
   },
 };

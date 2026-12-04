@@ -11,6 +11,9 @@ import { startUploadWorker } from "@/shared/uploads/upload-worker";
 import { DownloadProgress } from "./download-progress";
 import { useHasSynced } from "./use-sync-status";
 
+/** Only the streams `subscribeStreams` asks for. Also used by "Sincronizar ahora" (sync-now.ts). */
+export const CONNECT_OPTIONS = { includeDefaultStreams: false };
+
 /**
  * Mounted only while the device is paired, around both the unlock screen and
  * the app, since both read from the synced local DB (device password, unit).
@@ -33,7 +36,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     void subscribeStreams().then((release) => {
       if (!active) return release();
       releaseStreams = release;
-      return powersync.connect(connector, { includeDefaultStreams: false });
+      return powersync.connect(connector, CONNECT_OPTIONS);
     });
     const stopChanges = startChangeListener();
     const stopUploads = startUploadWorker();

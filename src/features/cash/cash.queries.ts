@@ -5,7 +5,7 @@ import { queryClient } from "@/shared/query-client";
 
 import { cashRepository } from "./cash.repository";
 import { cashService } from "./cash.service";
-import { PendingChangesError, countPendingChanges } from "./pending-changes";
+import { PendingChangesError, countPendingChanges } from "@/features/sync/pending-changes";
 
 export const cashKeys = {
   all: ["cash"] as const,
