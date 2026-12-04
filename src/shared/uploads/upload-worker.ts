@@ -1,6 +1,6 @@
 import { onlineManager } from "@tanstack/react-query";
-import { and, asc, eq, lt, lte, min } from "drizzle-orm";
-import { File, UploadType } from "expo-file-system";
+import { and, asc, eq, lt, lte, min, or, sql } from "drizzle-orm";
+import { UploadType } from "expo-file-system";
 import { AppState } from "react-native";
 
 import { appInfo } from "@/config/app-info";
@@ -9,7 +9,7 @@ import { db } from "@/shared/db/database";
 import { uploadQueue } from "@/shared/db/schema";
 
 import { isPermanentUploadError, nextBackoffMs } from "./backoff";
-import { deleteLocalFile } from "./upload-files";
+import { deleteLocalFile, uploadFile } from "./upload-files";
 
 /**
  * Uploads queued files to S3 through `POST /powersync/upload-file`, one at a
@@ -20,6 +20,8 @@ import { deleteLocalFile } from "./upload-files";
  */
 
 const KEEP_UPLOADED_MS = 3 * 24 * 60 * 60_000;
+/** A `failed` upload (refused by the server, file missing) is tried again on this many worker starts. */
+const MAX_FAILURES = 3;
 
 // A rural link can go quiet for tens of seconds and still recover; a full
 // minute without a byte is a dead socket (same as v1).
@@ -50,7 +52,9 @@ export function startUploadWorker(): () => void {
   const offOnline = onlineManager.subscribe((online) => online && kickUploads());
   const appState = AppState.addEventListener("change", (s) => s === "active" && kickUploads());
   void cleanUpUploaded().catch((error) => console.warn("upload cleanup", error));
-  kickUploads();
+  void requeueFailed()
+    .catch((error) => console.warn("upload requeue", error))
+    .finally(kickUploads);
   return () => {
     started = false;
     clearTimeout(timer);
@@ -96,8 +100,9 @@ async function processNext(): Promise<boolean> {
   } else if (result.kind === "failed") {
     await db
       .update(uploadQueue)
-      .set({ state: "failed", last_error: result.error, attempts: row.attempts + 1 })
-      .where(eq(uploadQueue.id, row.id));
+      .set({ state: "failed", last_error: result.error, attempts: row.attempts + 1, failures: (row.failures ?? 0) + 1 })
+      // Not if it was canceled meanwhile: a failed row is tried again later.
+      .where(and(eq(uploadQueue.id, row.id), eq(uploadQueue.state, "queued")));
   } else {
     const attempts = row.attempts + 1;
     await db
@@ -114,7 +119,7 @@ async function upload(row: Row): Promise<Result> {
   const token = usePairing.getState().token;
   if (!token) return { kind: "retry", error: "not paired", network: true };
 
-  const file = new File(row.local_path);
+  const file = uploadFile(row.local_path);
   if (!file.exists) return { kind: "failed", error: "local file missing" };
 
   // TODO: could be further optimized by uploading directly to S3 (presigned
@@ -174,14 +179,27 @@ async function scheduleNextRetry() {
   timer = setTimeout(kickUploads, Math.max(1_000, next.at - Date.now()));
 }
 
-/** Deletes uploaded files (and their rows) older than KEEP_UPLOADED_MS. Runs on worker start. */
+/** Deletes uploaded files (and their rows) older than KEEP_UPLOADED_MS, and canceled ones. Runs on worker start. */
 async function cleanUpUploaded() {
   const old = await db
     .select({ id: uploadQueue.id, localPath: uploadQueue.local_path })
     .from(uploadQueue)
-    .where(and(eq(uploadQueue.state, "done"), lt(uploadQueue.done_at, Date.now() - KEEP_UPLOADED_MS)));
+    .where(
+      or(
+        and(eq(uploadQueue.state, "done"), lt(uploadQueue.done_at, Date.now() - KEEP_UPLOADED_MS)),
+        eq(uploadQueue.state, "canceled"),
+      ),
+    );
   for (const row of old) {
     deleteLocalFile(row.localPath);
     await db.delete(uploadQueue).where(eq(uploadQueue.id, row.id));
   }
+}
+
+/** Queues `failed` uploads again, a few times: a refusal can be temporary (a server deploy, a fixed bug). */
+async function requeueFailed() {
+  await db
+    .update(uploadQueue)
+    .set({ state: "queued", next_attempt_at: 0 })
+    .where(and(eq(uploadQueue.state, "failed"), lt(sql`coalesce(${uploadQueue.failures}, 0)`, MAX_FAILURES)));
 }

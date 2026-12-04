@@ -80,6 +80,8 @@ function parseNumber(text: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+/** To 2 decimals: a computed value (e.g. 0.1 + 0.2 = 0.30000000000000004) carries float noise. */
 function formatNumber(value: number | undefined): string {
-  return value === undefined ? "" : String(value).replace(".", decimalSeparator());
+  if (value === undefined) return "";
+  return String(Math.round(value * 100) / 100).replace(".", decimalSeparator());
 }

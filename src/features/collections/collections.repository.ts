@@ -22,7 +22,7 @@ import {
   unpaymentReasons,
 } from "@/shared/db/schema";
 import { getT } from "@/shared/i18n";
-import { fileRow, insertPhotoFiles, preparePhotos } from "@/shared/uploads/photo-files";
+import { cancelPhotoUploads, discardOnFailure, fileRow, insertPhotoFiles, preparePhotos } from "@/shared/uploads/photo-files";
 import { kickUploads } from "@/shared/uploads/upload-queue";
 
 import { allowedPayment, APPROVAL_LOOKUP_TOLERANCE, APPROVAL_USE_TOLERANCE, installmentsSpanned, needsApproval } from "./collections.logic";
@@ -243,88 +243,90 @@ export const collectionsRepository: CollectionsRepository = {
     const id = uuidv7();
     const movementId = uuidv7();
     const now = new Date().toISOString();
-    await db.transaction(async (tx) => {
-      const [sale] = await tx.select().from(sales).where(eq(sales.id, input.saleId)).limit(1);
-      if (!sale) throw new LocalWriteError("sale.not_found", getT().sales.errors.notFound);
-      const lock = await lockOf(tx, sale);
-      if (lock) throw new LocalWriteError(`payment.${lock}`, lockMessage(lock));
+    await discardOnFailure(uploads, () =>
+      db.transaction(async (tx) => {
+        const [sale] = await tx.select().from(sales).where(eq(sales.id, input.saleId)).limit(1);
+        if (!sale) throw new LocalWriteError("sale.not_found", getT().sales.errors.notFound);
+        const lock = await lockOf(tx, sale);
+        if (lock) throw new LocalWriteError(`payment.${lock}`, lockMessage(lock));
 
-      const total = sale.total_amount ?? sale.amount ?? 0;
-      const installmentAmount = installmentValue(total, sale.installments_count ?? 0);
-      const [{ taken }] = await tx
-        .select({ taken: sql<number>`coalesce(sum(${salePayments.amount}), 0)` })
-        .from(salePayments)
-        .innerJoin(unitCashMovements, eq(unitCashMovements.id, salePayments.movement_id))
-        .where(and(eq(salePayments.sale_id, sale.id), eq(unitCashMovements.cash_id, cashId)));
-      const paid = sale.paid_amount ?? 0;
-      const allowed = allowedPayment({ total, paid, paidInCash: Number(taken) });
-      // COLL-44, in order.
-      if (input.amount <= 0) throw new LocalWriteError("payment.amount_min", errors.amountMin);
-      if (input.amount > allowed) throw new LocalWriteError("payment.amount_max", errors.amountMax);
+        const total = sale.total_amount ?? sale.amount ?? 0;
+        const installmentAmount = installmentValue(total, sale.installments_count ?? 0);
+        const [{ taken }] = await tx
+          .select({ taken: sql<number>`coalesce(sum(${salePayments.amount}), 0)` })
+          .from(salePayments)
+          .innerJoin(unitCashMovements, eq(unitCashMovements.id, salePayments.movement_id))
+          .where(and(eq(salePayments.sale_id, sale.id), eq(unitCashMovements.cash_id, cashId)));
+        const paid = sale.paid_amount ?? 0;
+        const allowed = allowedPayment({ total, paid, paidInCash: Number(taken) });
+        // COLL-44, in order.
+        if (input.amount <= 0) throw new LocalWriteError("payment.amount_min", errors.amountMin);
+        if (input.amount > allowed) throw new LocalWriteError("payment.amount_max", errors.amountMax);
 
-      // COLL-38/43: past the unit's limit the payment needs an approved, unused code of this loan.
-      const limit = unit.frequencies[toFrequency(sale.payment_frequency)]?.maxPaymentLimit ?? 0;
-      const count = installmentsSpanned(input.amount, installmentAmount);
-      let approvalId: string | null = null;
-      if (needsApproval(count, limit)) {
-        const candidates = await tx
-          .select()
-          .from(paymentApprovals)
-          .where(and(eq(paymentApprovals.sale_id, sale.id), eq(paymentApprovals.status, "approved"), or(isNull(paymentApprovals.is_used), ne(paymentApprovals.is_used, 1))));
-        const match = candidates.find(
-          (approval) =>
-            input.approvalKey !== null && approval.code === input.approvalKey && Math.abs((approval.amount ?? 0) - input.amount) <= APPROVAL_USE_TOLERANCE,
+        // COLL-38/43: past the unit's limit the payment needs an approved, unused code of this loan.
+        const limit = unit.frequencies[toFrequency(sale.payment_frequency)]?.maxPaymentLimit ?? 0;
+        const count = installmentsSpanned(input.amount, installmentAmount);
+        let approvalId: string | null = null;
+        if (needsApproval(count, limit)) {
+          const candidates = await tx
+            .select()
+            .from(paymentApprovals)
+            .where(and(eq(paymentApprovals.sale_id, sale.id), eq(paymentApprovals.status, "approved"), or(isNull(paymentApprovals.is_used), ne(paymentApprovals.is_used, 1))));
+          const match = candidates.find(
+            (approval) =>
+              input.approvalKey !== null && approval.code === input.approvalKey && Math.abs((approval.amount ?? 0) - input.amount) <= APPROVAL_USE_TOLERANCE,
+          );
+          if (!match) throw new LocalWriteError("payment.invalid_key", errors.invalidKey);
+          approvalId = match.id;
+        }
+
+        // COLL-45: the new payment replaces this cash's payment and missed payment.
+        await removeCashActivityIn(tx, sale.id, cashId, now);
+        const [current] = await tx.select({ paid: sales.paid_amount }).from(sales).where(eq(sales.id, sale.id)).limit(1);
+        const newPaid = (current?.paid ?? paid) + input.amount;
+        const paidOff = newPaid >= total;
+
+        // COLL-46: the money comes into the cash.
+        await tx.insert(unitCashMovements).values({
+          id: movementId,
+          cash_id: cashId,
+          type: "income",
+          category: "payment",
+          // Stored data the server and web expect, not UI text: don't translate.
+          description: "Pago de venta",
+          amount: input.amount,
+          ...geoCoordinates(input.geo),
+          created_at: now,
+        });
+        await tx.insert(salePayments).values({
+          id,
+          sale_id: sale.id,
+          movement_id: movementId,
+          cash_id: cashId,
+          amount: input.amount,
+          payment_date: now,
+          payment_method: input.method,
+        });
+        // COLL-48
+        await tx
+          .update(sales)
+          .set({
+            paid_amount: newPaid,
+            status: paidOff ? "completed" : "in_progress",
+            is_active: paidOff ? 0 : 1,
+            finished_at: paidOff ? now : null,
+            updated_at: now,
+          })
+          .where(eq(sales.id, sale.id));
+        if (approvalId) await tx.update(paymentApprovals).set({ is_used: 1, updated_at: now }).where(eq(paymentApprovals.id, approvalId));
+        await insertPhotoFiles(tx, uploads, (upload) =>
+          tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: movementId }),
         );
-        if (!match) throw new LocalWriteError("payment.invalid_key", errors.invalidKey);
-        approvalId = match.id;
-      }
-
-      // COLL-45: the new payment replaces this cash's payment and missed payment.
-      await removeCashActivityIn(tx, sale.id, cashId, now);
-      const [current] = await tx.select({ paid: sales.paid_amount }).from(sales).where(eq(sales.id, sale.id)).limit(1);
-      const newPaid = (current?.paid ?? paid) + input.amount;
-      const paidOff = newPaid >= total;
-
-      // COLL-46: the money comes into the cash.
-      await tx.insert(unitCashMovements).values({
-        id: movementId,
-        cash_id: cashId,
-        type: "income",
-        category: "payment",
-        // Stored data the server and web expect, not UI text: don't translate.
-        description: "Pago de venta",
-        amount: input.amount,
-        ...geoCoordinates(input.geo),
-        created_at: now,
-      });
-      await tx.insert(salePayments).values({
-        id,
-        sale_id: sale.id,
-        movement_id: movementId,
-        cash_id: cashId,
-        amount: input.amount,
-        payment_date: now,
-        payment_method: input.method,
-      });
-      // COLL-48
-      await tx
-        .update(sales)
-        .set({
-          paid_amount: newPaid,
-          status: paidOff ? "completed" : "in_progress",
-          is_active: paidOff ? 0 : 1,
-          finished_at: paidOff ? now : null,
-          updated_at: now,
-        })
-        .where(eq(sales.id, sale.id));
-      if (approvalId) await tx.update(paymentApprovals).set({ is_used: 1, updated_at: now }).where(eq(paymentApprovals.id, approvalId));
-      await insertPhotoFiles(tx, uploads, (upload) =>
-        tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: movementId }),
-      );
-      if (input.geo) {
-        await insertGeoEvent(tx, { geo: input.geo, operation: "payment", refId: id, saleId: sale.id, customerId: sale.customer_id, occurredAt: now });
-      }
-    });
+        if (input.geo) {
+          await insertGeoEvent(tx, { geo: input.geo, operation: "payment", refId: id, saleId: sale.id, customerId: sale.customer_id, occurredAt: now });
+        }
+      }),
+    );
     kickUploads();
     return { id };
   },
@@ -435,7 +437,9 @@ export async function removeCashActivityIn(tx: Tx, saleId: string, cashId: strin
     for (const payment of payments) {
       await tx.delete(salePayments).where(eq(salePayments.id, payment.id));
       if (payment.movementId) {
-        await tx.delete(unitCashMovementFiles).where(eq(unitCashMovementFiles.movement_id, payment.movementId));
+        const files = eq(unitCashMovementFiles.movement_id, payment.movementId);
+        await cancelPhotoUploads(tx, await tx.select({ path: unitCashMovementFiles.file_path }).from(unitCashMovementFiles).where(files));
+        await tx.delete(unitCashMovementFiles).where(files);
         await tx.delete(unitCashMovements).where(eq(unitCashMovements.id, payment.movementId));
       }
     }

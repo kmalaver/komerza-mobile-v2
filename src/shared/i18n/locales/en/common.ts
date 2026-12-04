@@ -35,6 +35,7 @@ export default {
     photo: (n: number) => `Photo ${n}`,
     limit: (max: number) => `You can attach up to ${max} photos.`,
     cameraDenied: "Allow camera access in the phone's settings to take photos.",
+    openSettings: "Open settings",
     failed: (count: number) =>
       isOne("en", count) ? "Couldn't load 1 photo. Try again." : `Couldn't load ${count} photos. Try again.`,
     view: (n: number) => `View photo ${n}`,

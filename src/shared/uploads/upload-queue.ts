@@ -1,16 +1,16 @@
-import { eq } from "drizzle-orm";
-import { File } from "expo-file-system";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 
 import { db, type Tx } from "@/shared/db/database";
 import { units, uploadQueue } from "@/shared/db/schema";
 
-import { copyIntoUploads } from "./upload-files";
+import { copyIntoUploads, uploadFile } from "./upload-files";
 
 export { kickUploads } from "./upload-worker";
 
 export type PreparedUpload = {
   id: string;
+  /** File name in the uploads folder; see `uploadFile`. */
   localPath: string;
   /** S3 key, `org/type/yyyy/uuid.ext`; also what goes in the `*_files.file_path` column. */
   remotePath: string;
@@ -21,7 +21,7 @@ export type PreparedUpload = {
 /**
  * Step 1 of queuing a file: copies it into the app's uploads folder and
  * names its S3 path. Call before the business transaction (a file copy can't
- * be part of it; a file left over by a failed transaction is harmless).
+ * be part of it). If the transaction fails, delete the copy (`deleteLocalFile`).
  *
  * Image compression is the caller's job, before this.
  *
@@ -35,10 +35,11 @@ export async function prepareUpload(
   if (!unit?.orgId) throw new Error("prepareUpload: unit not synced yet");
 
   const id = uuidv7();
-  const file = await copyIntoUploads(sourceUri, `${id}.${ext}`);
+  const name = `${id}.${ext}`;
+  const file = await copyIntoUploads(sourceUri, name);
   return {
     id,
-    localPath: file.uri,
+    localPath: name,
     remotePath: [unit.orgId, type, new Date().getFullYear(), `${id}.${ext}`].join("/"),
     mime,
     size: file.size ?? 0,
@@ -74,6 +75,20 @@ export async function getLocalFile(remotePath: string): Promise<string | null> {
     .from(uploadQueue)
     .where(eq(uploadQueue.remote_path, remotePath))
     .limit(1);
-  if (!row || !new File(row.localPath).exists) return null;
-  return row.localPath;
+  if (!row) return null;
+  const file = uploadFile(row.localPath);
+  return file.exists ? file.uri : null;
+}
+
+/**
+ * Inside the transaction that deletes `*_files` rows: their uploads not done
+ * yet won't go up (a photo removed before it was uploaded). The worker's
+ * cleanup deletes their files.
+ */
+export async function cancelUploads(tx: Tx, remotePaths: string[]) {
+  if (remotePaths.length === 0) return;
+  await tx
+    .update(uploadQueue)
+    .set({ state: "canceled" })
+    .where(and(inArray(uploadQueue.remote_path, remotePaths), ne(uploadQueue.state, "done")));
 }

@@ -86,9 +86,9 @@ Without a key, all builds are signed with the debug key (fine for sideloading, n
 ## Building
 
 ```sh
-pnpm build:staging    # dist/komerza-staging-v1.0.0-10000-arm64.apk
-pnpm build:prod       # dist/komerza-production-v1.0.0-10000-arm64.apk
-pnpm build:prod:aab   # dist/komerza-production-v1.0.0-10000-arm64.aab
+pnpm build:staging    # dist/komerza-staging-v2.0.0-20000-arm64.apk
+pnpm build:prod       # dist/komerza-production-v2.0.0-20000-arm64.apk
+pnpm build:prod:aab   # dist/komerza-production-v2.0.0-20000-arm64.aab
 ```
 
 Each build regenerates `android/` for its variant (`expo prebuild --clean`), so builds don't interfere with each other. Builds are arm64-v8a only by default. Pass `--all-abis` for every ABI, e.g. for a Play Store AAB that should also reach 32-bit devices:

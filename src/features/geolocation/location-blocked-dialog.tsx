@@ -42,7 +42,7 @@ export const LocationBlockedDialog = createCallable<Props, boolean>(({ call, rea
       // GEO-55: can't be dismissed while retrying.
       onDismiss={retrying ? undefined : () => call.end(false)}
       title={text.blockedTitle}
-      description={`${text.reason[reason]} ${text.consequence[operation]}`}
+      description={`${text.reason[reason]}\n\n${text.consequence[operation]}`}
       actions={
         <>
           <Button label={retrying ? text.searching : text.retry} fullWidth loading={retrying} onPress={onRetry} />

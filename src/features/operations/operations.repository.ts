@@ -13,7 +13,7 @@ import {
   units,
 } from "@/shared/db/schema";
 import { getT } from "@/shared/i18n";
-import { fileRow, insertPhotoFiles, preparePhotos, resolveFiles } from "@/shared/uploads/photo-files";
+import { cancelPhotoUploads, discardOnFailure, fileRow, insertPhotoFiles, preparePhotos, resolveFiles } from "@/shared/uploads/photo-files";
 import { kickUploads } from "@/shared/uploads/upload-queue";
 
 import { directionFor, toReviewStatus, toShownCategory } from "./operations.logic";
@@ -148,25 +148,27 @@ export const operationsRepository: OperationsRepository = {
 
   async createMovement(input) {
     const cashId = await requireOpenCash();
-    // File copies can't be part of the transaction; a leftover copy is harmless.
+    // File copies can't be part of the transaction; discardOnFailure deletes them if it fails.
     const uploads = await preparePhotos(input.newPhotos, "movements");
     const id = uuidv7();
     const now = new Date().toISOString();
-    await db.transaction(async (tx) => {
-      await tx.insert(unitCashMovements).values({
-        id,
-        cash_id: cashId,
-        type: directionFor(input.category),
-        category: input.category,
-        movement_type_id: input.movementTypeId,
-        description: input.comments,
-        amount: input.amount,
-        created_at: now,
-      });
-      await insertPhotoFiles(tx, uploads, (upload) =>
-        tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id }),
-      );
-    });
+    await discardOnFailure(uploads, () =>
+      db.transaction(async (tx) => {
+        await tx.insert(unitCashMovements).values({
+          id,
+          cash_id: cashId,
+          type: directionFor(input.category),
+          category: input.category,
+          movement_type_id: input.movementTypeId,
+          description: input.comments,
+          amount: input.amount,
+          created_at: now,
+        });
+        await insertPhotoFiles(tx, uploads, (upload) =>
+          tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id }),
+        );
+      }),
+    );
     kickUploads();
     return { id };
   },
@@ -176,20 +178,22 @@ export const operationsRepository: OperationsRepository = {
     await requireMovementInCash(id, cashId);
     const uploads = await preparePhotos(input.newPhotos, "movements");
     const now = new Date().toISOString();
-    await db.transaction(async (tx) => {
-      await tx
-        .update(unitCashMovements)
-        .set({ description: input.comments, amount: input.amount, movement_type_id: input.movementTypeId })
-        .where(eq(unitCashMovements.id, id));
-      if (input.removedFileIds.length > 0) {
+    await discardOnFailure(uploads, () =>
+      db.transaction(async (tx) => {
         await tx
-          .delete(unitCashMovementFiles)
-          .where(and(eq(unitCashMovementFiles.movement_id, id), inArray(unitCashMovementFiles.id, input.removedFileIds)));
-      }
-      await insertPhotoFiles(tx, uploads, (upload) =>
-        tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id }),
-      );
-    });
+          .update(unitCashMovements)
+          .set({ description: input.comments, amount: input.amount, movement_type_id: input.movementTypeId })
+          .where(eq(unitCashMovements.id, id));
+        if (input.removedFileIds.length > 0) {
+          const removed = and(eq(unitCashMovementFiles.movement_id, id), inArray(unitCashMovementFiles.id, input.removedFileIds));
+          await cancelPhotoUploads(tx, await tx.select({ path: unitCashMovementFiles.file_path }).from(unitCashMovementFiles).where(removed));
+          await tx.delete(unitCashMovementFiles).where(removed);
+        }
+        await insertPhotoFiles(tx, uploads, (upload) =>
+          tx.insert(unitCashMovementFiles).values({ ...fileRow(upload, now), movement_id: id }),
+        );
+      }),
+    );
     kickUploads();
   },
 
@@ -198,7 +202,9 @@ export const operationsRepository: OperationsRepository = {
     await requireMovementInCash(id, cashId);
     // Files first, so none is left pointing at a missing movement (LI-174).
     await db.transaction(async (tx) => {
-      await tx.delete(unitCashMovementFiles).where(eq(unitCashMovementFiles.movement_id, id));
+      const files = eq(unitCashMovementFiles.movement_id, id);
+      await cancelPhotoUploads(tx, await tx.select({ path: unitCashMovementFiles.file_path }).from(unitCashMovementFiles).where(files));
+      await tx.delete(unitCashMovementFiles).where(files);
       await tx.delete(unitCashMovements).where(eq(unitCashMovements.id, id));
     });
   },
@@ -208,24 +214,26 @@ export const operationsRepository: OperationsRepository = {
     const uploads = await preparePhotos(input.newPhotos, "pre_movements");
     const id = uuidv7();
     const now = new Date().toISOString();
-    await db.transaction(async (tx) => {
-      // No category column: the movement type carries it.
-      await tx.insert(preMovements).values({
-        id,
-        cash_id: cashId,
-        type: directionFor(input.category),
-        movement_type_id: input.movementTypeId,
-        description: input.comments,
-        amount: input.amount,
-        // The server sets it again; the office's verdict comes back by sync.
-        status: "pending",
-        created_at: now,
-        updated_at: now,
-      });
-      await insertPhotoFiles(tx, uploads, (upload) =>
-        tx.insert(preMovementFiles).values({ ...fileRow(upload, now), pre_movement_id: id }),
-      );
-    });
+    await discardOnFailure(uploads, () =>
+      db.transaction(async (tx) => {
+        // No category column: the movement type carries it.
+        await tx.insert(preMovements).values({
+          id,
+          cash_id: cashId,
+          type: directionFor(input.category),
+          movement_type_id: input.movementTypeId,
+          description: input.comments,
+          amount: input.amount,
+          // The server sets it again; the office's verdict comes back by sync.
+          status: "pending",
+          created_at: now,
+          updated_at: now,
+        });
+        await insertPhotoFiles(tx, uploads, (upload) =>
+          tx.insert(preMovementFiles).values({ ...fileRow(upload, now), pre_movement_id: id }),
+        );
+      }),
+    );
     kickUploads();
     return { id };
   },

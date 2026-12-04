@@ -18,7 +18,7 @@ import {
   unpaymentReasons,
 } from "@/shared/db/schema";
 import { resetTestDb, testDb } from "@/shared/testing/test-db";
-import { insertPhotoFiles } from "@/shared/uploads/photo-files";
+import { cancelPhotoUploads, insertPhotoFiles } from "@/shared/uploads/photo-files";
 
 import { addDays, dateInZone } from "./installments";
 import { DEFAULT_SALE_FILTERS } from "./sales.logic";
@@ -29,7 +29,18 @@ import type { SaleFilters, SaleInput } from "./sales.types";
 jest.mock("@/shared/db/database", () => ({ db: jest.requireActual("@/shared/testing/test-db").testDb }));
 jest.mock("@powersync/drizzle-driver", () => ({ DrizzleAppSchema: class {} }));
 jest.mock("@/shared/uploads/upload-queue", () => ({ kickUploads: jest.fn() }));
+/** Photo copies a failed write threw away (discardOnFailure). */
+const mockDiscarded: unknown[] = [];
 jest.mock("@/shared/uploads/photo-files", () => ({
+  discardOnFailure: jest.fn(async (uploads: unknown[], write: () => Promise<unknown>) => {
+    try {
+      return await write();
+    } catch (error) {
+      mockDiscarded.push(...uploads);
+      throw error;
+    }
+  }),
+  cancelPhotoUploads: jest.fn(async () => {}),
   preparePhotos: jest.fn(async (uris: string[], folder: string) => uris.map((uri) => ({ id: uri, remotePath: `org/${folder}/${uri}`, mime: "image/webp", size: 1 }))),
   insertPhotoFiles: jest.fn(async (_tx: unknown, uploads: unknown[], insertRow: (upload: unknown) => Promise<unknown>) => {
     for (const upload of uploads) await insertRow(upload);
@@ -46,6 +57,11 @@ const BEFORE = "2026-05-01T10:00:00.000Z";
 const NOW = new Date().toISOString();
 const GEO: GeoRecord = { status: "ok", latitude: 4.6, longitude: -74.1, accuracy: 10, isMocked: false, capturedAt: NOW };
 const ALL: SaleFilters = { scope: null, payment: null };
+
+beforeEach(() => {
+  mockDiscarded.length = 0;
+  jest.mocked(cancelPhotoUploads).mockClear();
+});
 
 /**
  * Daily: interest and installments free (defaults 20 % and 10). Weekly: fixed
@@ -374,6 +390,8 @@ describe("createSale", () => {
     expect(await count(unitCashMovements)).toBe(0);
     expect(await count(sales)).toBe(0);
     expect(await count(geoEvents)).toBe(0);
+    // Their copies would never upload.
+    expect(mockDiscarded).toEqual([expect.objectContaining({ remotePath: "org/sales/a.jpg" })]);
   });
 });
 
@@ -402,6 +420,8 @@ describe("updateSale", () => {
     await repo.updateSale("s1", input({ removedFileIds: ["drop"], newPhotos: ["c.jpg"] }));
     const files = await testDb.select().from(saleFiles);
     expect(files.map((file) => file.file_path).sort()).toEqual(["a", "org/sales/c.jpg"]);
+    // A removed photo not uploaded yet never goes up.
+    expect(cancelPhotoUploads).toHaveBeenCalledWith(expect.anything(), [{ path: "b" }]);
   });
 
   it("refuses a loan with payments (SALE-88)", async () => {

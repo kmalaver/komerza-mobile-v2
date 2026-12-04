@@ -274,5 +274,6 @@ export function buildHistory({
 }
 
 function round2(value: number) {
-  return Math.round(value * 100) / 100;
+  // EPSILON so 1.005 rounds up, as legacy's roundToN.
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }

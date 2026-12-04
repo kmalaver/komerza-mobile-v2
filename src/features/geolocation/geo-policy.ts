@@ -22,6 +22,14 @@ export const useGeoPolicy = create<{ policy: GeoPolicy | null }>()(() => ({ poli
 
 let lastAttempt = 0;
 
+// The token is read from secure storage after this module loads, and changes
+// on re-pairing: read the cache again for it, and refresh on the next chance.
+usePairing.subscribe((state, prev) => {
+  if (state.token === prev.token) return;
+  lastAttempt = 0;
+  useGeoPolicy.setState({ policy: readCached() });
+});
+
 /**
  * Fetches the policy, at most once per 10 minutes unless `force`. A 404 means
  * the server has no such feature: off. Network and server errors keep the

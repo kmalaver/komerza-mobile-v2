@@ -4,13 +4,13 @@ import { createRef } from "react";
 import { getT } from "@/shared/i18n";
 import type { Photo } from "@/shared/photos/photo";
 
-import { pickPhotos } from "@/shared/photos/pick-photos";
+import { openAppSettings, pickPhotos } from "@/shared/photos/pick-photos";
 
 import type { FieldHandle } from "./field-trigger";
 import { PhotoInput } from "./photo-input";
 
 // Native picker and native sheet: neither runs in Jest.
-jest.mock("@/shared/photos/pick-photos", () => ({ pickPhotos: jest.fn() }));
+jest.mock("@/shared/photos/pick-photos", () => ({ pickPhotos: jest.fn(), openAppSettings: jest.fn(async () => {}) }));
 jest.mock("./sheet", () => {
   const { View } = jest.requireActual("react-native");
   return {
@@ -69,5 +69,18 @@ describe("PhotoInput", () => {
     // Past the iOS sheet-close wait (Jest runs as iOS).
     expect(await screen.findByText(text.failed(2))).toBeOnTheScreen();
     expect(onValueChange).toHaveBeenCalledWith([{ uri: "file:///c.webp" }]);
+  });
+
+  it("offers the phone's settings when the camera is denied", async () => {
+    jest.mocked(pickPhotos).mockResolvedValue({ status: "denied" });
+    const user = userEvent.setup();
+    await render(<PhotoInput value={[]} onValueChange={jest.fn()} max={5} />);
+
+    await user.press(screen.getByRole("button", { name: text.attach }));
+    await user.press(screen.getByRole("button", { name: text.camera }));
+
+    expect(await screen.findByText(text.cameraDenied)).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: text.openSettings }));
+    expect(openAppSettings).toHaveBeenCalled();
   });
 });

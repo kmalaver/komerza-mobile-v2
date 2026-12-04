@@ -5,6 +5,7 @@ import { startChangeListener } from "@/shared/db/change-listener";
 import { connector } from "@/shared/db/connector";
 import { powersync } from "@/shared/db/database";
 import { subscribeStreams } from "@/shared/db/streams";
+import { setMoneyCountry } from "@/shared/i18n/money";
 import { startUploadWorker } from "@/shared/uploads/upload-worker";
 
 import { DownloadProgress } from "./download-progress";
@@ -36,14 +37,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     });
     const stopChanges = startChangeListener();
     const stopUploads = startUploadWorker();
-    const stopUnlinkWatch = watchDeviceUnlinked();
+    const stopUnitWatch = watchUnit();
 
     return () => {
       active = false;
       releaseStreams?.();
       stopChanges();
       stopUploads();
-      stopUnlinkWatch();
+      stopUnitWatch();
       void powersync.disconnect();
     };
   }, []);
@@ -55,14 +56,19 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** The web app unlinked this device (`units.device_synced = 0`): pair again. */
-function watchDeviceUnlinked(): () => void {
+/**
+ * Follows the unit row: money is shown in its country's currency (also after
+ * re-pairing or a country change from sync), and when the web app unlinks
+ * this device (`units.device_synced = 0`) it pairs again.
+ */
+function watchUnit(): () => void {
   return powersync.onChangeWithCallback(
     {
       onChange: async () => {
-        const unit = await powersync.getOptional<{ device_synced: number | null }>(
-          "SELECT device_synced FROM units LIMIT 1",
+        const unit = await powersync.getOptional<{ device_synced: number | null; country_id: number | null }>(
+          "SELECT device_synced, country_id FROM units LIMIT 1",
         );
+        setMoneyCountry(unit?.country_id);
         if (unit?.device_synced === 0) await usePairing.getState().unpair();
       },
     },

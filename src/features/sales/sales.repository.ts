@@ -20,7 +20,7 @@ import {
 } from "@/shared/db/schema";
 import { getT } from "@/shared/i18n";
 import { normalizeSearch } from "@/shared/normalize-search";
-import { fileRow, insertPhotoFiles, preparePhotos, resolveFiles } from "@/shared/uploads/photo-files";
+import { cancelPhotoUploads, discardOnFailure, fileRow, insertPhotoFiles, preparePhotos, resolveFiles } from "@/shared/uploads/photo-files";
 import { kickUploads } from "@/shared/uploads/upload-queue";
 
 import { addDays, dateInZone, installmentDates, scheduleStart } from "./installments";
@@ -292,47 +292,49 @@ export const salesRepository: SalesRepository = {
     const id = uuidv7();
     const movementId = uuidv7();
     const now = new Date().toISOString();
-    await db.transaction(async (tx) => {
-      // SALE-49, inside the transaction so nothing lands in between.
-      const state = await loanStateIn(tx, input.customerId, cashId);
-      if (state.hasActiveSale) throw new LocalWriteError("sale.customer_has_active", getT().sales.errors.customerHasActive);
+    await discardOnFailure(uploads, () =>
+      db.transaction(async (tx) => {
+        // SALE-49, inside the transaction so nothing lands in between.
+        const state = await loanStateIn(tx, input.customerId, cashId);
+        if (state.hasActiveSale) throw new LocalWriteError("sale.customer_has_active", getT().sales.errors.customerHasActive);
 
-      // SALE-50: the money leaves the cash; the balance is derived from movements.
-      await tx.insert(unitCashMovements).values({
-        id: movementId,
-        cash_id: cashId,
-        type: "outcome",
-        category: "sale",
-        // Stored data the server and web expect, not UI text: don't translate.
-        description: "Venta",
-        amount: input.amount,
-        ...geoCoordinates(input.geo),
-        created_at: now,
-      });
-      await tx.insert(sales).values({
-        id,
-        customer_id: input.customerId,
-        is_renewal: state.isRenewal ? 1 : 0,
-        ...terms(input),
-        seller_id: sellerId,
-        comments: input.comments,
-        is_active: 1,
-        paid_amount: 0,
-        // The API asks v2 to always send it: tomorrow in the unit's time zone.
-        payment_start_date: addDays(dateInZone(new Date(), unit.timeZone), 1),
-        status: "in_progress",
-        cash_id: cashId,
-        movement_id: movementId,
-        created_at: now,
-        updated_at: now,
-      });
-      await insertPhotoFiles(tx, uploads, (upload) =>
-        tx.insert(saleFiles).values({ ...fileRow(upload, now, sellerId), sale_id: id }),
-      );
-      if (input.geo) {
-        await insertGeoEvent(tx, { geo: input.geo, operation: "sale", refId: id, saleId: id, customerId: input.customerId, occurredAt: now });
-      }
-    });
+        // SALE-50: the money leaves the cash; the balance is derived from movements.
+        await tx.insert(unitCashMovements).values({
+          id: movementId,
+          cash_id: cashId,
+          type: "outcome",
+          category: "sale",
+          // Stored data the server and web expect, not UI text: don't translate.
+          description: "Venta",
+          amount: input.amount,
+          ...geoCoordinates(input.geo),
+          created_at: now,
+        });
+        await tx.insert(sales).values({
+          id,
+          customer_id: input.customerId,
+          is_renewal: state.isRenewal ? 1 : 0,
+          ...terms(input),
+          seller_id: sellerId,
+          comments: input.comments,
+          is_active: 1,
+          paid_amount: 0,
+          // The API asks v2 to always send it: tomorrow in the unit's time zone.
+          payment_start_date: addDays(dateInZone(new Date(), unit.timeZone), 1),
+          status: "in_progress",
+          cash_id: cashId,
+          movement_id: movementId,
+          created_at: now,
+          updated_at: now,
+        });
+        await insertPhotoFiles(tx, uploads, (upload) =>
+          tx.insert(saleFiles).values({ ...fileRow(upload, now, sellerId), sale_id: id }),
+        );
+        if (input.geo) {
+          await insertGeoEvent(tx, { geo: input.geo, operation: "sale", refId: id, saleId: id, customerId: input.customerId, occurredAt: now });
+        }
+      }),
+    );
     kickUploads();
     return { id };
   },
@@ -343,35 +345,39 @@ export const salesRepository: SalesRepository = {
     const uploads = await preparePhotos(input.newPhotos, "sales");
     const sellerId = await advisorId();
     const now = new Date().toISOString();
-    await db.transaction(async (tx) => {
-      const [sale] = await tx.select().from(sales).where(eq(sales.id, id)).limit(1);
-      if (!sale) throw new LocalWriteError("sale.not_found", getT().sales.errors.notFound);
-      // SALE-88, checked again here in case a payment landed while editing.
-      const [payment] = await tx.select({ id: salePayments.id }).from(salePayments).where(eq(salePayments.sale_id, id)).limit(1);
-      if ((sale.paid_amount ?? 0) > 0 || payment) {
-        throw new LocalWriteError("sale.has_payments", getT().sales.errors.hasPayments);
-      }
-      const amountChanged = input.amount !== sale.amount;
-      // SALE-89
-      if (amountChanged && sale.cash_id !== cashId) {
-        throw new LocalWriteError("sale.other_cash", getT().sales.errors.otherCash);
-      }
+    await discardOnFailure(uploads, () =>
+      db.transaction(async (tx) => {
+        const [sale] = await tx.select().from(sales).where(eq(sales.id, id)).limit(1);
+        if (!sale) throw new LocalWriteError("sale.not_found", getT().sales.errors.notFound);
+        // SALE-88, checked again here in case a payment landed while editing.
+        const [payment] = await tx.select({ id: salePayments.id }).from(salePayments).where(eq(salePayments.sale_id, id)).limit(1);
+        if ((sale.paid_amount ?? 0) > 0 || payment) {
+          throw new LocalWriteError("sale.has_payments", getT().sales.errors.hasPayments);
+        }
+        const amountChanged = input.amount !== sale.amount;
+        // SALE-89
+        if (amountChanged && sale.cash_id !== cashId) {
+          throw new LocalWriteError("sale.other_cash", getT().sales.errors.otherCash);
+        }
 
-      await tx
-        .update(sales)
-        .set({ ...terms(input), comments: input.comments, updated_at: now })
-        .where(eq(sales.id, id));
-      // SALE-92: the cash movement follows the amount.
-      if (amountChanged && sale.movement_id) {
-        await tx.update(unitCashMovements).set({ amount: input.amount }).where(eq(unitCashMovements.id, sale.movement_id));
-      }
-      if (input.removedFileIds.length > 0) {
-        await tx.delete(saleFiles).where(and(eq(saleFiles.sale_id, id), inArray(saleFiles.id, input.removedFileIds)));
-      }
-      await insertPhotoFiles(tx, uploads, (upload) =>
-        tx.insert(saleFiles).values({ ...fileRow(upload, now, sellerId), sale_id: id }),
-      );
-    });
+        await tx
+          .update(sales)
+          .set({ ...terms(input), comments: input.comments, updated_at: now })
+          .where(eq(sales.id, id));
+        // SALE-92: the cash movement follows the amount.
+        if (amountChanged && sale.movement_id) {
+          await tx.update(unitCashMovements).set({ amount: input.amount }).where(eq(unitCashMovements.id, sale.movement_id));
+        }
+        if (input.removedFileIds.length > 0) {
+          const removed = and(eq(saleFiles.sale_id, id), inArray(saleFiles.id, input.removedFileIds));
+          await cancelPhotoUploads(tx, await tx.select({ path: saleFiles.file_path }).from(saleFiles).where(removed));
+          await tx.delete(saleFiles).where(removed);
+        }
+        await insertPhotoFiles(tx, uploads, (upload) =>
+          tx.insert(saleFiles).values({ ...fileRow(upload, now, sellerId), sale_id: id }),
+        );
+      }),
+    );
     kickUploads();
   },
 
@@ -381,32 +387,34 @@ export const salesRepository: SalesRepository = {
     const sellerId = await advisorId();
     const id = uuidv7();
     const now = new Date().toISOString();
-    await db.transaction(async (tx) => {
-      const state = await loanStateIn(tx, input.customerId, cashId);
-      if (state.hasActiveSale) throw new LocalWriteError("sale.customer_has_active", getT().sales.errors.customerHasActive);
-      if (state.hasPendingApplication) {
-        throw new LocalWriteError("presale.pending", getT().sales.errors.pendingApplication);
-      }
-      // No cash_id: the server sets the open cash itself (and rejects the column).
-      await tx.insert(presales).values({
-        id,
-        customer_id: input.customerId,
-        is_renewal: state.isRenewal ? 1 : 0,
-        ...terms(input),
-        seller_id: sellerId,
-        comments: input.comments,
-        // The server sets it again; the office's verdict comes back by sync.
-        status: "pending",
-        created_at: now,
-        updated_at: now,
-      });
-      await insertPhotoFiles(tx, uploads, (upload) =>
-        tx.insert(presaleFiles).values({ ...fileRow(upload, now, sellerId), presale_id: id }),
-      );
-      if (input.geo) {
-        await insertGeoEvent(tx, { geo: input.geo, operation: "presale", refId: id, saleId: null, customerId: input.customerId, occurredAt: now });
-      }
-    });
+    await discardOnFailure(uploads, () =>
+      db.transaction(async (tx) => {
+        const state = await loanStateIn(tx, input.customerId, cashId);
+        if (state.hasActiveSale) throw new LocalWriteError("sale.customer_has_active", getT().sales.errors.customerHasActive);
+        if (state.hasPendingApplication) {
+          throw new LocalWriteError("presale.pending", getT().sales.errors.pendingApplication);
+        }
+        // No cash_id: the server sets the open cash itself (and rejects the column).
+        await tx.insert(presales).values({
+          id,
+          customer_id: input.customerId,
+          is_renewal: state.isRenewal ? 1 : 0,
+          ...terms(input),
+          seller_id: sellerId,
+          comments: input.comments,
+          // The server sets it again; the office's verdict comes back by sync.
+          status: "pending",
+          created_at: now,
+          updated_at: now,
+        });
+        await insertPhotoFiles(tx, uploads, (upload) =>
+          tx.insert(presaleFiles).values({ ...fileRow(upload, now, sellerId), presale_id: id }),
+        );
+        if (input.geo) {
+          await insertGeoEvent(tx, { geo: input.geo, operation: "presale", refId: id, saleId: null, customerId: input.customerId, occurredAt: now });
+        }
+      }),
+    );
     kickUploads();
     return { id };
   },

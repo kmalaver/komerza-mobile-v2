@@ -52,6 +52,11 @@ describe("amounts", () => {
     expect(installmentValue(100, 0)).toBe(100);
   });
 
+  it("rounds a half cent up, as legacy's roundToN", () => {
+    // 2.01 / 2 is stored as 1.00499999…
+    expect(installmentValue(2.01, 2)).toBe(1.01);
+  });
+
   it("counts pending installments with fractions", () => {
     expect(pendingInstallments(360_000, 120_000, 12)).toBe(8);
     expect(pendingInstallments(360_000, 45_000, 12)).toBe(10.5);

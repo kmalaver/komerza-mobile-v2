@@ -4,7 +4,8 @@ import { appInfo } from "@/config/app-info";
 import type { Tx } from "@/shared/db/database";
 import { PHOTO_UPLOAD } from "@/shared/photos/pick-photos";
 
-import { getLocalFile, insertUpload, prepareUpload, type PreparedUpload } from "./upload-queue";
+import { deleteLocalFile } from "./upload-files";
+import { cancelUploads, getLocalFile, insertUpload, prepareUpload, type PreparedUpload } from "./upload-queue";
 
 /**
  * Photos attached to a record (`*_files` tables): the steps every repository
@@ -16,6 +17,27 @@ export function preparePhotos(uris: string[], type: string): Promise<PreparedUpl
   return uris.reduce<Promise<PreparedUpload[]>>(
     async (done, uri) => [...(await done), await prepareUpload(uri, { type, ...PHOTO_UPLOAD })],
     Promise.resolve([]),
+  );
+}
+
+/**
+ * Runs the record's write (its transaction). If it fails, deletes the copies
+ * `preparePhotos` made for it: they'd never be queued.
+ */
+export async function discardOnFailure<T>(uploads: PreparedUpload[], write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    for (const upload of uploads) deleteLocalFile(upload.localPath);
+    throw error;
+  }
+}
+
+/** Inside the transaction that deletes these `*_files` rows: their photos not uploaded yet never will be. */
+export function cancelPhotoUploads(tx: Tx, rows: { path: string | null }[]) {
+  return cancelUploads(
+    tx,
+    rows.flatMap((row) => (row.path ? [row.path] : [])),
   );
 }
 

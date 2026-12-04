@@ -18,7 +18,7 @@ import {
   unpaymentReasons,
 } from "@/shared/db/schema";
 import { resetTestDb, testDb } from "@/shared/testing/test-db";
-import { insertPhotoFiles } from "@/shared/uploads/photo-files";
+import { cancelPhotoUploads, insertPhotoFiles } from "@/shared/uploads/photo-files";
 
 import { DEFAULT_COLLECTION_FILTERS } from "./collections.logic";
 import { collectionsRepository as repo } from "./collections.repository";
@@ -28,7 +28,18 @@ import type { CollectionFilters } from "./collections.types";
 jest.mock("@/shared/db/database", () => ({ db: jest.requireActual("@/shared/testing/test-db").testDb }));
 jest.mock("@powersync/drizzle-driver", () => ({ DrizzleAppSchema: class {} }));
 jest.mock("@/shared/uploads/upload-queue", () => ({ kickUploads: jest.fn() }));
+/** Photo copies a failed write threw away (discardOnFailure). */
+const mockDiscarded: unknown[] = [];
 jest.mock("@/shared/uploads/photo-files", () => ({
+  discardOnFailure: jest.fn(async (uploads: unknown[], write: () => Promise<unknown>) => {
+    try {
+      return await write();
+    } catch (error) {
+      mockDiscarded.push(...uploads);
+      throw error;
+    }
+  }),
+  cancelPhotoUploads: jest.fn(async () => {}),
   preparePhotos: jest.fn(async (uris: string[]) => uris.map((uri) => ({ id: uri, remotePath: `org/sale_payments/${uri}`, mime: "image/webp", size: 1 }))),
   insertPhotoFiles: jest.fn(async (_tx: unknown, uploads: unknown[], insertRow: (upload: unknown) => Promise<unknown>) => {
     for (const upload of uploads) await insertRow(upload);
@@ -41,6 +52,11 @@ const CASH = "cash1";
 const NOW = new Date().toISOString();
 const GEO: GeoRecord = { status: "ok", latitude: 4.6, longitude: -74.1, accuracy: 10, isMocked: false, capturedAt: NOW };
 const ALL: CollectionFilters = { statuses: [], frequencies: [], unscheduled: false };
+
+beforeEach(() => {
+  mockDiscarded.length = 0;
+  jest.mocked(cancelPhotoUploads).mockClear();
+});
 
 /** Daily loans may cover 3 installments per payment without a code. */
 async function seedBase({ limit = 3, open = true } = {}) {
@@ -393,6 +409,7 @@ describe("registerPayment: the write (COLL-46..49)", () => {
     expect(await testDb.select().from(salePayments).where(eq(salePayments.id, "p-s1"))).toEqual([]);
     expect(await testDb.select().from(unitCashMovements).where(eq(unitCashMovements.id, "m-s1"))).toEqual([]);
     expect(await testDb.select().from(unitCashMovementFiles).where(eq(unitCashMovementFiles.id, "f-s1"))).toEqual([]);
+    expect(cancelPhotoUploads).toHaveBeenCalledWith(expect.anything(), [{ path: "x" }]);
     expect(await testDb.select().from(saleUnpayments)).toEqual([]);
     expect(await saleRow("s1")).toMatchObject({ paid_amount: 200, status: "in_progress", is_active: 1, finished_at: null });
     expect(await testDb.select().from(salePayments)).toHaveLength(1);
@@ -427,6 +444,15 @@ describe("registerPayment: the write (COLL-46..49)", () => {
     expect((await testDb.select().from(salePayments))[0].id).toBe("p-s1");
     expect(await saleRow("s1")).toMatchObject({ paid_amount: 100 });
     expect(await testDb.select().from(unitCashMovements)).toHaveLength(1);
+  });
+
+  it("deletes the photo copies of a refused payment", async () => {
+    await seedBase();
+    await addSale({ id: "s1" });
+
+    expect(await codeOf(pay({ amount: 5000, newPhotos: ["a.webp"] }))).toBe("payment.amount_max");
+
+    expect(mockDiscarded).toEqual([expect.objectContaining({ remotePath: "org/sale_payments/a.webp" })]);
   });
 });
 

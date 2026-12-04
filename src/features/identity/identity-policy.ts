@@ -30,6 +30,14 @@ export function verifiesFirst(): boolean {
 
 let lastAttempt = 0;
 
+// The token is read from secure storage after this module loads, and changes
+// on re-pairing: read the cache again for it, and refresh on the next chance.
+usePairing.subscribe((state, prev) => {
+  if (state.token === prev.token) return;
+  lastAttempt = 0;
+  useIdentityPolicy.setState({ policy: readCached() });
+});
+
 /**
  * Fetches the policy, at most once per 10 minutes unless `force` (IDV-57/58):
  * an older API or the feature off saves none; unavailable keeps the cached one.

@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { haptics } from "@/shared/haptics";
 import { useT } from "@/shared/i18n";
-import { pickPhotos, type PhotoSource } from "@/shared/photos/pick-photos";
+import { openAppSettings, pickPhotos, type PhotoSource } from "@/shared/photos/pick-photos";
 import type { Photo } from "@/shared/photos/photo";
 import { themed } from "@/shared/theme";
 
@@ -52,6 +52,7 @@ export function PhotoInput({
   const [isChoosing, setIsChoosing] = useState(false);
   const [isPicking, setIsPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cameraDenied, setCameraDenied] = useState(false);
   const isFull = value.length >= max;
 
   const open = async () => {
@@ -71,6 +72,7 @@ export function PhotoInput({
   const choose = async (source: PhotoSource) => {
     close();
     setError(null);
+    setCameraDenied(false);
     setIsPicking(true);
     try {
       if (SHEET_CLOSE_MS > 0) await new Promise((resolve) => setTimeout(resolve, SHEET_CLOSE_MS));
@@ -78,6 +80,7 @@ export function PhotoInput({
       if (result.status === "denied") {
         haptics.warning();
         setError(text.cameraDenied);
+        setCameraDenied(true);
       }
       if (result.status === "picked") {
         if (result.uris.length > 0) onValueChange([...value, ...result.uris.map((uri) => ({ uri }))]);
@@ -123,6 +126,7 @@ export function PhotoInput({
           {error}
         </Text>
       )}
+      {cameraDenied && <Button label={text.openSettings} variant="tertiary" fullWidth onPress={() => void openAppSettings()} />}
       <Sheet isPresented={isChoosing} onDismiss={close} title={text.attach}>
         <View style={styles.options}>
           <SourceRow icon="photo_library" label={text.library} onPress={() => choose("library")} />

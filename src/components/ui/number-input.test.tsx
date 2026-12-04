@@ -48,6 +48,12 @@ describe("NumberInput", () => {
     expect(onValue).toHaveBeenLastCalledWith(12.34);
   });
 
+  it("shows a computed value without float noise", async () => {
+    await render(<Harness decimals={2} value={0.1 + 0.2} />);
+
+    expect(screen.getByLabelText("Amount")).toHaveDisplayValue("0,3");
+  });
+
   it("reports undefined when cleared, so required checks can tell it from 0", async () => {
     const user = userEvent.setup();
     await render(<Harness value={250} />);

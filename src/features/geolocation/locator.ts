@@ -95,8 +95,15 @@ export async function captureLocation(policy: GeoPolicy): Promise<Capture> {
   try {
     await preparing;
     const permission = await Location.getForegroundPermissionsAsync();
-    if (!permission.granted) return { status: "denied", fix: null };
-    if (!(await Location.hasServicesEnabledAsync())) return { status: "services_off", fix: null };
+    // The chip follows what the dialog is about to say (GEO-26).
+    if (!permission.granted) {
+      setState({ kind: "failed", reason: "denied" });
+      return { status: "denied", fix: null };
+    }
+    if (!(await Location.hasServicesEnabledAsync())) {
+      setState({ kind: "failed", reason: "services_off" });
+      return { status: "services_off", fix: null };
+    }
 
     if (lastFix && isFresh(lastFix.capturedAt, policy.maxFixAgeS)) return { status: "ok", fix: lastFix };
     const fix = await Promise.race([requestFix(), timeout(FIX_TIMEOUT_MS)]);
@@ -118,9 +125,14 @@ export async function captureLocation(policy: GeoPolicy): Promise<Capture> {
 
 /** GEO-54: asks the OS again after a denial, when it still can. */
 export async function requestPermissionAgain(): Promise<void> {
-  const permission = await Location.getForegroundPermissionsAsync();
-  if (!permission.granted && permission.canAskAgain) {
-    await withLockSuspended(() => Location.requestForegroundPermissionsAsync());
+  try {
+    const permission = await Location.getForegroundPermissionsAsync();
+    if (!permission.granted && permission.canAskAgain) {
+      await withLockSuspended(() => Location.requestForegroundPermissionsAsync());
+    }
+  } catch (error) {
+    // The capture that follows reports the state.
+    console.warn("geolocation: cannot ask for permission", error);
   }
 }
 

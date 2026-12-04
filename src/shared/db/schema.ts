@@ -407,7 +407,7 @@ export const syncRejections = sqliteTable("sync_rejections", {
   created_at: text("created_at"),
 });
 
-export type UploadState = "queued" | "done" | "failed";
+export type UploadState = "queued" | "done" | "failed" | "canceled";
 
 /**
  * Files going to S3; see src/shared/uploads. Once uploaded a row is `done` and
@@ -423,6 +423,8 @@ export const uploadQueue = sqliteTable(
     size: integer("size").notNull(),
     state: text("state").$type<UploadState>().notNull(),
     attempts: integer("attempts").notNull(),
+    /** Times it ended `failed`; the worker queues it again on start while under MAX_FAILURES. Null on older rows. */
+    failures: integer("failures"),
     /** Epoch ms. */
     next_attempt_at: integer("next_attempt_at").notNull(),
     last_error: text("last_error"),

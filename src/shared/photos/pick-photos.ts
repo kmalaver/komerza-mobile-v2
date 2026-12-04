@@ -1,5 +1,6 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
+import { Linking } from "react-native";
 
 import { withLockSuspended } from "@/features/lock/lock-store";
 
@@ -73,4 +74,9 @@ async function compress(uri: string): Promise<string> {
   } finally {
     context.release();
   }
+}
+
+/** The app's settings, to allow the camera after a denial. They leave the app, so the lock is suspended. */
+export function openAppSettings(): Promise<void> {
+  return withLockSuspended(() => Linking.openSettings());
 }

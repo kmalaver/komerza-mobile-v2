@@ -41,7 +41,12 @@ export function useOperationLocation(operation: GeoOperation, { enabled = true }
     running.current = true;
     setAcquiring(true);
     try {
-      const check = async () => evaluate(await captureLocation(policy), policy, mode);
+      // GEO-50: retries use the policy as it is then; none now means go on without.
+      const check = async (): Promise<{ proceed: true; record: GeoRecord | null } | { proceed: false; reason: BlockReason }> => {
+        const current = useGeoPolicy.getState().policy;
+        if (current === null) return { proceed: true, record: null };
+        return evaluate(await captureLocation(current), current, mode);
+      };
       const first = await check();
       if (first.proceed) return { proceed: true, geo: first.record };
 

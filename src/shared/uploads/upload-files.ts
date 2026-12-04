@@ -17,8 +17,17 @@ export async function copyIntoUploads(sourceUri: string, name: string): Promise<
   return target;
 }
 
-export function deleteLocalFile(uri: string) {
-  const file = new File(uri);
+/**
+ * A queued file by its `upload_queue.local_path`. That holds the name only:
+ * on iOS the app's folder moves with each update. Older rows hold the full
+ * URI; their name finds the file the same way.
+ */
+export function uploadFile(localPath: string): File {
+  return new File(uploadsDir(), localPath.split("/").pop() ?? localPath);
+}
+
+export function deleteLocalFile(localPath: string) {
+  const file = uploadFile(localPath);
   if (file.exists) file.delete();
 }
 

@@ -34,6 +34,7 @@ export default {
     photo: (n: number) => `Foto ${n}`,
     limit: (max: number) => `Puedes adjuntar hasta ${max} fotos.`,
     cameraDenied: "Permite el acceso a la cámara en los ajustes del teléfono para tomar fotos.",
+    openSettings: "Abrir ajustes",
     failed: (count: number) =>
       isOne("es", count) ? "No se pudo cargar 1 foto. Intenta de nuevo." : `No se pudieron cargar ${count} fotos. Intenta de nuevo.`,
     view: (n: number) => `Ver foto ${n}`,

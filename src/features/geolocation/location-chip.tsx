@@ -24,10 +24,11 @@ export function LocationChip({ mode }: { mode: GeoMode }) {
   let tone: TagTone;
   if (state.kind === "ready") {
     const precise = isPrecise(state.accuracy, policy);
-    label = state.accuracy === null ? text.ready : text.accuracy(Math.round(state.accuracy));
+    if (state.accuracy === null) label = text.ready;
+    else label = precise ? text.accuracy(Math.round(state.accuracy)) : text.lowAccuracy(Math.round(state.accuracy));
     tone = precise ? "success" : problemTone;
   } else if (state.kind === "failed") {
-    label = t.geolocation.reason[state.reason];
+    label = text.failed[state.reason];
     tone = problemTone;
   } else {
     label = text.searching;
