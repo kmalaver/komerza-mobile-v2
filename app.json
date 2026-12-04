@@ -55,7 +55,11 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Komerza registra dónde se hacen los créditos y los cobros, solo mientras usas la app.",
-          "locationAlwaysAndWhenInUsePermission": "Komerza registra dónde se hacen los créditos y los cobros, solo mientras usas la app."
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       [
