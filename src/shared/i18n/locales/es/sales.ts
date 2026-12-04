@@ -133,6 +133,9 @@ export default {
     back: "Volver",
     notFound: "Este crédito ya no existe.",
     notFoundHint: "Puede que se haya eliminado o que aún no se haya sincronizado.",
+    needsConnection: "Disponible con conexión",
+    needsConnectionHint: "Este crédito ya no se guarda en el dispositivo. Conéctate a internet para verlo.",
+    retry: "Reintentar",
   },
   history: {
     payment: "Pago cuota",

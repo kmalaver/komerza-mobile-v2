@@ -1,5 +1,7 @@
+import { onlineManager } from "@tanstack/react-query";
 import { render, screen, userEvent } from "@testing-library/react-native";
 
+import { historyCache } from "@/shared/history/history-cache";
 import { getT } from "@/shared/i18n";
 import { QueryWrapper, resetQueryClient } from "@/shared/testing/query-wrapper";
 
@@ -47,10 +49,17 @@ jest.mock("@/features/sales/sales.repository", () => ({
   },
 }));
 
+// The server's older loans: none.
+jest.mock("@/features/sales/sales-history.service", () => ({
+  salesHistoryService: { fetchCustomerSales: async () => ({ items: [], nextCursor: null }) },
+}));
+
 const text = getT().customers;
 
 afterEach(() => {
   mockCanEdit = true;
+  onlineManager.setOnline(true);
+  historyCache.clear();
   resetQueryClient();
 });
 
@@ -73,6 +82,22 @@ describe("CustomerDetailScreen", () => {
     await render(<CustomerDetailScreen id="c1" />, { wrapper: QueryWrapper });
     await user.press(await screen.findByRole("tab", { name: text.detail.tabs.references }));
     expect(await screen.findByText(text.references.empty)).toBeOnTheScreen();
+  });
+
+  it("has no loan history once the server has none either", async () => {
+    const user = userEvent.setup();
+    await render(<CustomerDetailScreen id="c1" />, { wrapper: QueryWrapper });
+    await user.press(await screen.findByRole("tab", { name: text.detail.tabs.history }));
+    expect(await screen.findByText(text.history.empty)).toBeOnTheScreen();
+  });
+
+  it("says the older loans need a connection when offline", async () => {
+    onlineManager.setOnline(false);
+    const user = userEvent.setup();
+    await render(<CustomerDetailScreen id="c1" />, { wrapper: QueryWrapper });
+    await user.press(await screen.findByRole("tab", { name: text.detail.tabs.history }));
+    expect(await screen.findByText(text.history.needsConnection)).toBeOnTheScreen();
+    expect(screen.queryByText(text.history.empty)).toBeNull();
   });
 
   it("disables Editar when the unit doesn't allow editing clients", async () => {

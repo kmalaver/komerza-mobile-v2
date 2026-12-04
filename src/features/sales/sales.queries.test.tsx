@@ -1,5 +1,8 @@
+import { onlineManager } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
+import { ApiError } from "@/shared/api/api-error";
+import { historyCache } from "@/shared/history/history-cache";
 import { QueryWrapper, resetQueryClient } from "@/shared/testing/query-wrapper";
 
 import {
@@ -8,8 +11,10 @@ import {
   useCustomerLoanState,
   useCustomerSales,
   usePresales,
+  useCustomerHistory,
   useSale,
   useSaleCounts,
+  useSaleOrHistory,
   useSales,
   useUpdateSale,
 } from "./sales.queries";
@@ -69,10 +74,28 @@ jest.mock("./sales.repository", () => {
   };
 });
 
+/** The server's history: "old" is a loan finished long ago, the rest don't exist. */
+const mockFetchSale = jest.fn(async (id: string) => {
+  if (id !== "old") throw new ApiError(404, "No encontramos el crédito", { code: "sale.not_found" });
+  return { id: "old", amount: 100, history: [], files: [], remote: true };
+});
+jest.mock("./sales-history.service", () => ({
+  salesHistoryService: {
+    fetchSale: (id: string) => mockFetchSale(id),
+    fetchCustomerSales: async (customerId: string) => ({
+      items: customerId === "c9" ? [{ id: "old", createdAt: "2020-01-01T00:00:00Z" }] : [],
+      nextCursor: null,
+    }),
+  },
+}));
+
 const QUERY: SaleQuery = { search: "", filters: { scope: "today", payment: null } };
 
 afterEach(() => {
   mockIsFocused = true;
+  onlineManager.setOnline(true);
+  historyCache.clear();
+  mockFetchSale.mockClear();
   resetQueryClient();
 });
 
@@ -174,5 +197,55 @@ describe("sales queries", () => {
     mockIsFocused = true;
     await list.rerender({});
     await waitFor(() => expect(list.result.current.data?.pages[0].items.some((sale) => sale.amount === 777)).toBe(true));
+  });
+});
+
+describe("sales history", () => {
+  it("asks the server only for a loan the device doesn't have", async () => {
+    const { result } = await renderHook(() => useSaleOrHistory("old"), { wrapper: QueryWrapper });
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect(result.current.sale?.remote).toBe(true);
+
+    const create = await renderHook(() => useCreateSale(), { wrapper: QueryWrapper });
+    let id = "";
+    await act(async () => {
+      ({ id } = await create.result.current.mutateAsync(input("c8")));
+    });
+    const local = await renderHook(() => useSaleOrHistory(id), { wrapper: QueryWrapper });
+    await waitFor(() => expect(local.result.current.state).toBe("ready"));
+    expect(mockFetchSale).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells a loan the server doesn't have from one it can't ask for", async () => {
+    const missing = await renderHook(() => useSaleOrHistory("nope"), { wrapper: QueryWrapper });
+    await waitFor(() => expect(missing.result.current.state).toBe("notFound"));
+
+    onlineManager.setOnline(false);
+    const offline = await renderHook(() => useSaleOrHistory("old"), { wrapper: QueryWrapper });
+    await waitFor(() => expect(offline.result.current.state).toBe("offline"));
+  });
+
+  it("shows a cached loan offline", async () => {
+    const online = await renderHook(() => useSaleOrHistory("old"), { wrapper: QueryWrapper });
+    await waitFor(() => expect(online.result.current.state).toBe("ready"));
+    await online.unmount();
+    resetQueryClient();
+
+    onlineManager.setOnline(false);
+    const offline = await renderHook(() => useSaleOrHistory("old"), { wrapper: QueryWrapper });
+    await waitFor(() => expect(offline.result.current.state).toBe("ready"));
+    expect(mockFetchSale).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds the customer's older loans after the device's", async () => {
+    const create = await renderHook(() => useCreateSale(), { wrapper: QueryWrapper });
+    await act(async () => {
+      await create.result.current.mutateAsync(input("c9"));
+    });
+    const { result } = await renderHook(() => useCustomerHistory("c9"), { wrapper: QueryWrapper });
+    await waitFor(() => expect(result.current.state).toBe("done"));
+    // the order is mergeCustomerHistory's (sales.logic.test.ts)
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    expect(result.current.items?.map((sale) => sale.id)).toContain("old");
   });
 });

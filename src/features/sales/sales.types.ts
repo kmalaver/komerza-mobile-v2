@@ -130,7 +130,12 @@ export type Sale = SaleListItem & {
   history: HistoryEntry[];
   /** `removable`: added in the open cash, so the edit form may take it out (as in legacy). */
   files: (SaleFile & { removable: boolean })[];
+  /** From the server's history (no longer on the device): read only. */
+  remote?: boolean;
 };
+
+/** A page of the customer's loans the device no longer syncs. */
+export type SaleHistoryPage = { items: SaleListItem[]; nextCursor: string | null };
 
 /** What the loan form saves (create and edit). */
 export type SaleInput = {

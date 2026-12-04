@@ -130,6 +130,9 @@ export default {
     back: "Voltar",
     notFound: "Este empréstimo não existe mais.",
     notFoundHint: "Pode ter sido excluído ou ainda não ter sido sincronizado.",
+    needsConnection: "Disponível com conexão",
+    needsConnectionHint: "Este empréstimo não fica mais salvo no dispositivo. Conecte-se à internet para vê-lo.",
+    retry: "Tentar novamente",
   },
   history: {
     payment: "Pagamento de parcela",

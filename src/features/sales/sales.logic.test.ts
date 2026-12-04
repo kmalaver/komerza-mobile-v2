@@ -9,12 +9,13 @@ import {
   isDefaultFilters,
   installmentValue,
   lateInstallments,
+  mergeCustomerHistory,
   parseFrequencies,
   pendingInstallments,
   saleStatus,
   totalWithInterest,
 } from "./sales.logic";
-import type { SalesUnit } from "./sales.types";
+import type { SaleListItem, SalesUnit } from "./sales.types";
 
 const THRESHOLDS = { advanceDays: 2, nearLateDays: 1, lateDays: 3 };
 
@@ -228,5 +229,39 @@ describe("buildHistory", () => {
     expect(history[0]).toMatchObject({ pendingBalance: 50, pendingInstallments: 0.5 });
     expect(history[2]).toMatchObject({ pendingBalance: 200, pendingInstallments: 2 });
     expect(history[3]).toMatchObject({ initial: true, pendingBalance: 300 });
+  });
+});
+
+describe("mergeCustomerHistory", () => {
+  const loan = (id: string, createdAt: string, paid = 0): SaleListItem => ({
+    id,
+    consecutive: null,
+    customer: null,
+    amount: 100,
+    total: 120,
+    paid,
+    installments: 4,
+    interestRate: 20,
+    frequency: "daily",
+    status: "active",
+    semaphore: null,
+    createdInCash: false,
+    finishedInCash: false,
+    editable: false,
+    createdAt,
+    finishedAt: null,
+  });
+
+  it("adds the server's older loans, newest first, whatever the timestamp format", () => {
+    const merged = mergeCustomerHistory(
+      [loan("now", "2026-05-01 10:00:00.000Z")],
+      [loan("old", "2026-01-01T10:00:00Z"), loan("mid", "2026-03-01T10:00:00Z")],
+    );
+    expect(merged.map((sale) => sale.id)).toEqual(["now", "mid", "old"]);
+  });
+
+  it("keeps the device's copy of a loan the server also sent", () => {
+    const merged = mergeCustomerHistory([loan("a", "2026-03-01T10:00:00Z", 60)], [loan("a", "2026-03-01T10:00:00Z", 0)]);
+    expect(merged).toEqual([loan("a", "2026-03-01T10:00:00Z", 60)]);
   });
 });

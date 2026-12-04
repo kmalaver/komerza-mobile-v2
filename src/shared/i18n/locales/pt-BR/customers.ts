@@ -91,6 +91,10 @@ export default {
   },
   history: {
     empty: "Sem histórico de empréstimos",
+    loadMore: "Ver empréstimos anteriores",
+    needsConnection: "Os empréstimos anteriores precisam de conexão.",
+    loadError: "Não foi possível carregar os empréstimos anteriores.",
+    retry: "Tentar novamente",
   },
   validation: {
     documentTypeRequired: "Escolha o tipo de documento.",

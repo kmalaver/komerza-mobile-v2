@@ -8,6 +8,7 @@ import {
   type PaymentFrequency,
   type SaleCustomer,
   type SaleFilters,
+  type SaleListItem,
   type SalesUnit,
   type SaleStatus,
   type Semaphore,
@@ -227,6 +228,18 @@ export const DEFAULT_SALE_FILTERS: SaleFilters = { scope: "today", payment: null
 
 export function isDefaultFilters({ scope, payment }: SaleFilters): boolean {
   return scope === "today" && payment === null;
+}
+
+/**
+ * CUST-64: the customer's loans on the device plus the older ones from the
+ * server's history, newest first. The device's copy wins on the same id (a
+ * reopened loan syncs again while an old cached copy may still be around).
+ */
+export function mergeCustomerHistory(local: SaleListItem[], remote: SaleListItem[]): SaleListItem[] {
+  const onDevice = new Set(local.map((sale) => sale.id));
+  // By instant: the synced and the server's timestamps aren't always written alike.
+  const time = (sale: SaleListItem) => new Date(sale.createdAt).getTime() || 0;
+  return [...local, ...remote.filter((sale) => !onDevice.has(sale.id))].sort((a, b) => time(b) - time(a));
 }
 
 /**

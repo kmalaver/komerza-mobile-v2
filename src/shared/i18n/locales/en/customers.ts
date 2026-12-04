@@ -91,6 +91,10 @@ export default {
   },
   history: {
     empty: "No loan history",
+    loadMore: "See older loans",
+    needsConnection: "Older loans need a connection.",
+    loadError: "Couldn't load the older loans.",
+    retry: "Try again",
   },
   validation: {
     documentTypeRequired: "Choose the ID type.",

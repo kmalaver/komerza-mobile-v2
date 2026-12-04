@@ -130,6 +130,9 @@ export default {
     back: "Back",
     notFound: "This loan no longer exists.",
     notFoundHint: "It may have been deleted, or it hasn't synced yet.",
+    needsConnection: "Available online",
+    needsConnectionHint: "This loan is no longer kept on the device. Connect to the internet to see it.",
+    retry: "Try again",
   },
   history: {
     payment: "Installment payment",

@@ -26,7 +26,7 @@ import { useRefresh } from "@/shared/use-refresh";
 
 import { SEMAPHORE_LOOK, saleStatusTag } from "./sale-look";
 import { customerCode, installmentValue, lateInstallments, pendingInstallments } from "./sales.logic";
-import { useSale, useSalesUnit } from "./sales.queries";
+import { useSaleOrHistory, useSalesUnit } from "./sales.queries";
 import type { HistoryEntry, Sale } from "./sales.types";
 
 type Section = "details" | "history";
@@ -41,19 +41,20 @@ const ROW_HEIGHT = 72;
 export function SaleDetailScreen({ id }: { id: string }) {
   const t = useT();
   const text = t.sales.detail;
-  const sale = useSale(id);
+  // the device's loan, or the server's history once the device no longer has it
+  const sale = useSaleOrHistory(id);
   const unit = useSalesUnit();
   const [section, setSection] = useState<Section>("details");
   const { refreshing, onRefresh } = useRefresh(sale.refetch);
 
-  if (sale.isPending) {
+  if (sale.state === "loading") {
     return (
       <View style={[styles.screen, styles.center]}>
         <ActivityIndicator color={theme.colors.icon.muted} />
       </View>
     );
   }
-  if (sale.isError) {
+  if (sale.state === "error") {
     return (
       <View style={[styles.screen, styles.center]}>
         <EmptyState
@@ -64,7 +65,19 @@ export function SaleDetailScreen({ id }: { id: string }) {
       </View>
     );
   }
-  if (sale.data === null) {
+  if (sale.state === "offline") {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <EmptyState
+          icon="cloud_off"
+          title={text.needsConnection}
+          message={text.needsConnectionHint}
+          action={{ label: text.retry, onPress: () => sale.refetch() }}
+        />
+      </View>
+    );
+  }
+  if (sale.state === "notFound") {
     return (
       <View style={[styles.screen, styles.center]}>
         <EmptyState title={text.notFound} message={text.notFoundHint} action={{ label: text.back, onPress: () => router.back() }} />
@@ -72,7 +85,7 @@ export function SaleDetailScreen({ id }: { id: string }) {
     );
   }
 
-  const loan = sale.data;
+  const loan = sale.sale;
   const tabs = [
     { id: "details" as const, label: text.tabs.details },
     { id: "history" as const, label: text.tabs.history },
@@ -103,10 +116,12 @@ export function SaleDetailScreen({ id }: { id: string }) {
         />
       )}
       <ActionBar tone="light">
-        {/* SALE-83. */}
-        <Link href={{ pathname: "/collections/pay", params: { saleId: loan.id } }} asChild>
-          <Button label={text.pay} icon="attach_money" fullWidth />
-        </Link>
+        {/* SALE-83. A loan from the server's history is read only. */}
+        {!loan.remote && (
+          <Link href={{ pathname: "/collections/pay", params: { saleId: loan.id } }} asChild>
+            <Button label={text.pay} icon="attach_money" fullWidth />
+          </Link>
+        )}
         {loan.editable && (
           <Link href={{ pathname: "/sales/[id]/edit", params: { id: loan.id } }} asChild>
             <Button label={text.edit} icon="edit" variant="secondary" fullWidth />

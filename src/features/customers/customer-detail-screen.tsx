@@ -7,7 +7,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 
 import { ActionBar, Button, Card, DataText, EmptyState, IconButton, Tabs, Text, confirm, showToast } from "@/components/ui";
 import { SaleCard } from "@/features/sales/sale-card";
 import { customerCode } from "@/features/sales/sales.logic";
-import { useCustomerLoanState, useCustomerSales, useSalesUnit } from "@/features/sales/sales.queries";
+import { useCustomerHistory, useCustomerLoanState, useSalesUnit, type HistoryState } from "@/features/sales/sales.queries";
 import { haptics } from "@/shared/haptics";
 import { useT, type Messages } from "@/shared/i18n";
 import { formatDate } from "@/shared/i18n/format";
@@ -31,7 +31,8 @@ export function CustomerDetailScreen({ id }: { id: string }) {
   const text = t.customers.detail;
   const customer = useCustomer(id);
   const references = useReferences(id);
-  const sales = useCustomerSales(id);
+  // the device's loans plus the older ones from the server (CUST-64)
+  const sales = useCustomerHistory(id);
   const unit = useSalesUnit();
   const loanState = useCustomerLoanState(id);
   const documentTypes = useDocumentTypes();
@@ -39,6 +40,10 @@ export function CustomerDetailScreen({ id }: { id: string }) {
   const [section, setSection] = useState<Section>("details");
   const { refreshing, onRefresh } = useRefresh(() =>
     Promise.all([customer.refetch(), references.refetch(), sales.refetch(), loanState.refetch()]),
+  );
+
+  const historyFooter = (
+    <HistoryFooter state={sales.state} onLoadMore={() => sales.loadMore()} onRetry={() => sales.refetch()} t={t} />
   );
 
   if (customer.isPending) {
@@ -132,7 +137,7 @@ export function CustomerDetailScreen({ id }: { id: string }) {
         />
       ) : (
         <LegendList
-          data={sales.data ?? []}
+          data={sales.items ?? []}
           keyExtractor={(sale) => sale.id}
           estimatedItemSize={ROW_HEIGHT}
           refreshControl={refreshControl}
@@ -146,10 +151,13 @@ export function CustomerDetailScreen({ id }: { id: string }) {
           ListEmptyComponent={
             sales.isPending ? (
               <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />
-            ) : (
+            ) : sales.state === "done" ? (
               <EmptyState icon="history_toggle_off" title={t.customers.history.empty} />
+            ) : (
+              historyFooter
             )
           }
+          ListFooterComponent={sales.items?.length ? historyFooter : null}
         />
       )}
       <ActionBar tone="light">
@@ -231,6 +239,33 @@ function ReferenceCard({
       <IconButton icon="delete" variant="gray" size="md" disabled={!canEdit} onPress={onDelete} accessibilityLabel={text.remove(reference.name)} />
     </Card>
   );
+}
+
+/** The server's older loans: loading, "Ver más", or why they can't show. */
+function HistoryFooter({
+  state,
+  onLoadMore,
+  onRetry,
+  t,
+}: {
+  state: HistoryState;
+  onLoadMore: () => void;
+  onRetry: () => void;
+  t: Messages;
+}) {
+  const text = t.customers.history;
+  if (state === "loading") return <ActivityIndicator color={theme.colors.icon.muted} style={styles.loading} />;
+  if (state === "more") return <Button label={text.loadMore} variant="secondary" onPress={onLoadMore} />;
+  if (state === "offline" || state === "error") {
+    return (
+      <EmptyState
+        icon={state === "offline" ? "cloud_off" : "warning"}
+        title={state === "offline" ? text.needsConnection : text.loadError}
+        action={{ label: text.retry, onPress: onRetry }}
+      />
+    );
+  }
+  return null;
 }
 
 const styles = themed((theme) =>

@@ -1,10 +1,14 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
+import { ApiError } from "@/shared/api/api-error";
 import type { TableName } from "@/shared/data/tables";
+import { historyInfiniteQueryOptions, historyKeys, historyQueryOptions } from "@/shared/history/history-query";
 
+import { salesHistoryService } from "./sales-history.service";
+import { mergeCustomerHistory } from "./sales.logic";
 import { salesRepository } from "./sales.repository";
-import type { SaleInput, SaleQuery } from "./sales.types";
+import type { Sale, SaleInput, SaleQuery } from "./sales.types";
 
 /**
  * React Query layer for loans and applications. All local data, so the
@@ -94,6 +98,20 @@ export const salesQueries = {
     }),
 };
 
+/** Loans the device no longer syncs, from the server (cached, see history-query.ts). */
+export const salesHistoryQueries = {
+  customerSales: (customerId: string) =>
+    historyInfiniteQueryOptions({
+      key: [...historyKeys.all, "customer-sales", customerId],
+      fetchPage: (cursor) => salesHistoryService.fetchCustomerSales(customerId, cursor),
+    }),
+  sale: (id: string) =>
+    historyQueryOptions({
+      key: [...historyKeys.all, "sale", id],
+      fetch: () => salesHistoryService.fetchSale(id),
+    }),
+};
+
 /** The unit's loan settings (frequencies, limits, semaphore thresholds). */
 export function useSalesUnit() {
   const isFocused = useIsFocused();
@@ -126,6 +144,68 @@ export function useSale(id: string) {
 export function useCustomerSales(customerId: string) {
   const isFocused = useIsFocused();
   return useQuery({ ...salesQueries.customerSales(customerId), subscribed: isFocused });
+}
+
+/**
+ * How the server's part of a list or a loan stands:
+ * - offline: no copy on the device and no connection to ask.
+ * - more: older loans the user can ask for ("Ver más").
+ */
+export type HistoryState = "loading" | "offline" | "error" | "more" | "done";
+
+/**
+ * CUST-64: the customer's loans on the device plus the older ones the server
+ * keeps, newest first. The server's first page is cached; the device's loans
+ * show even when the server can't be reached.
+ */
+export function useCustomerHistory(customerId: string) {
+  const isFocused = useIsFocused();
+  const local = useCustomerSales(customerId);
+  const remote = useInfiniteQuery({ ...salesHistoryQueries.customerSales(customerId), subscribed: isFocused });
+  const remoteItems = remote.data?.pages.flatMap((page) => page.items) ?? [];
+
+  let state: HistoryState = "done";
+  if (remote.isFetchingNextPage) state = "loading";
+  else if (remote.data === undefined) {
+    if (remote.fetchStatus === "paused") state = "offline";
+    else if (remote.isError) state = "error";
+    else state = "loading";
+  } else if (remote.hasNextPage) state = "more";
+
+  return {
+    items: local.data ? mergeCustomerHistory(local.data, remoteItems) : undefined,
+    isPending: local.isPending,
+    state,
+    loadMore: () => remote.fetchNextPage(),
+    refetch: () => Promise.all([local.refetch(), remote.refetch()]),
+  };
+}
+
+export type SaleOrHistory =
+  | { state: "loading"; sale: null }
+  | { state: "error"; sale: null }
+  | { state: "notFound"; sale: null }
+  | { state: "offline"; sale: null }
+  | { state: "ready"; sale: Sale };
+
+/**
+ * One loan: the device's, or the server's history when the device no longer
+ * has it (finished long ago). The server is only asked in that case.
+ */
+export function useSaleOrHistory(id: string): SaleOrHistory & { refetch: () => Promise<unknown> } {
+  const isFocused = useIsFocused();
+  const local = useSale(id);
+  const remote = useQuery({ ...salesHistoryQueries.sale(id), enabled: local.data === null, subscribed: isFocused });
+
+  const refetch = () => (local.data === null ? remote.refetch() : local.refetch());
+  if (local.isPending) return { state: "loading", sale: null, refetch };
+  if (local.isError) return { state: "error", sale: null, refetch };
+  if (local.data) return { state: "ready", sale: local.data, refetch };
+  if (remote.data) return { state: "ready", sale: remote.data, refetch };
+  if (remote.error instanceof ApiError && remote.error.status === 404) return { state: "notFound", sale: null, refetch };
+  if (remote.isError) return { state: "error", sale: null, refetch };
+  if (remote.fetchStatus === "paused") return { state: "offline", sale: null, refetch };
+  return { state: "loading", sale: null, refetch };
 }
 
 export function useCustomers() {

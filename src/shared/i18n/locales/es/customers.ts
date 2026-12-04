@@ -90,6 +90,10 @@ export default {
   },
   history: {
     empty: "Sin historial de créditos",
+    loadMore: "Ver créditos anteriores",
+    needsConnection: "Los créditos anteriores necesitan conexión.",
+    loadError: "No se pudieron cargar los créditos anteriores.",
+    retry: "Reintentar",
   },
   validation: {
     documentTypeRequired: "Elige el tipo de documento.",
