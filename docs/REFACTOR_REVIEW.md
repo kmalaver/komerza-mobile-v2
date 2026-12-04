@@ -1,6 +1,6 @@
 # Revisión del refactor: komerza-mobile (v1) vs komerza-mobile-v2
 
-Sólo reporte, sin cambios de código. Base: rutas y features de `komerza-mobile/src` comparadas con `komerza-mobile-v2/src`, más `docs/DESIGN_GAPS.md` (decisiones ya tomadas) y el `TODO` de v2.
+Sólo reporte, sin cambios de código. Base: rutas y features de `../komerza-mobile/src` comparadas con `komerza-mobile-v2/src`, más `docs/DESIGN_GAPS.md` (decisiones ya tomadas) y el `TODO` de v2.
 
 Leyenda: ✅ equivalente · 🟡 cambio deliberado (documentado en DESIGN_GAPS) · ❌ falta · ⚠️ revisar a mano
 
@@ -8,17 +8,10 @@ Leyenda: ✅ equivalente · 🟡 cambio deliberado (documentado en DESIGN_GAPS) 
 
 | # | Qué falta | v1 | v2 | Impacto |
 | --- | --- | --- | --- | --- |
-| F1 | **Verificación de identidad (Didit)**: gate al crear crédito (`ensureIdentity`), gate tras crear cliente (`customer_created`), paso 0 "documento primero" (busca cliente existente en el teléfono y el servidor, evita cobrar dos veces), tarjeta `VerifiedIdentityCard`, campos bloqueados al editar cliente (`identity_locked_fields`) | `features/identity-verification/*`, `new_client.tsx`, `create_sale.tsx`, `edit_customer.tsx` | No existe. `edit-customer-screen.tsx` lo dice en un comentario; la columna sólo está en el schema. Documentado como "fuera de alcance" | Alto, si alguna organización lo tiene activo (es configurable por organización) |
-| F2 | Cliente existente por documento: en v1 el paso 0 ofrece "ir al crédito / ir al cliente" si ya existe | `DocumentStep.tsx` | Sólo se valida duplicado al final, en el paso de referencia | Medio. Va junto con F1 |
+| F1 | ~~**Verificación de identidad (Didit)**~~ ✅ en código (falta probar en dispositivo): gate al crear crédito, gate tras crear cliente, paso 0 "documento primero", tarjeta de identidad verificada, campos bloqueados al editar | `features/identity-verification/*`, `new_client.tsx`, `create_sale.tsx`, `edit_customer.tsx` | `src/features/identity/` (experimento aislado, ver DESIGN_GAPS "Identity verification"). Requiere dev build nuevo (SDK nativo) | Alto, si alguna organización lo tiene activo |
+| F2 | ~~Cliente existente por documento~~ ✅ en código (falta probar en dispositivo): el paso 0 ofrece "Ir al crédito / Ver cliente" | `DocumentStep.tsx` | `features/identity/document-step.tsx` | Medio |
 | F3 | Pantallas de confirmación de pago/no pago (Figma: "Pago exitoso", error con barra de saldo, "Re-intentar") | v1 no las tenía, pero Figma sí | Toast + volver. Marcado "Needs decision" | Bajo, decisión de producto |
-| F4 | Cancelar solicitud de pre-egreso | Figma | Sin endpoint (API sólo inserta en `pre_movements`) | Bajo, necesita API |
-| F5 | ~~Borrar fotos guardadas de un crédito al editar~~ | Figma / SALE-94 | Resuelto: la API acepta `DELETE` en `sale_files` y el formulario permite quitar las fotos de la caja abierta. Requiere desplegar la API primero | — |
 | F6 | Espera de la cola de subida al cerrar caja (v1 espera hasta 20 s con progreso: `close.sync.*`) | `close_cash.tsx` | Rechaza con "Hay cambios sin subir…" | Medio. El usuario debe reintentar a mano |
-| F7 | Push en iOS | v1 tiene carpeta `ios/` y OneSignal | v2 sólo Android (sin NSE / app group) y no hay carpeta `ios/` | Alto si se publica en iOS |
-| F8 | Ayuda → "Preguntas frecuentes" | `help.tsx` (título sin contenido) | Omitido | Bajo |
-| F9 | Acerca de: "última versión" y contactos de soporte | `about.tsx` | Sólo versión, build, unidad y PIN | Bajo (decisión de producto) |
-| F10 | Editar perfil / foto | `edit_profile.tsx` (inalcanzable en v1) | Sólo lectura | Ninguno |
-| F11 | Zoom con pellizco en el visor de fotos | Visor a pantalla completa | Se desliza entre fotos, sin zoom | Bajo |
 
 ## 2. Pendientes del `TODO` de v2 que tocan paridad con v1
 
@@ -68,7 +61,9 @@ Ruta v1 → ruta v2. Marca cada caso al probarlo en un dispositivo.
 
 ### 4.2 Inicio `(tabs)/home` → `(tabs)/index`
 
-- [ ] Saludo, etiqueta de unidad, tarjeta de caja (montos ocultos/visibles, progreso)
+Revisada en código contra v1 el 2026-12-03 (pantalla, `home.repository.ts`, `cash.repository.ts`); falta probar en dispositivo.
+
+- [ ] Saludo, etiqueta de unidad, tarjeta de caja (montos ocultos/visibles, progreso, hora = cálculo de los montos)
 - [ ] Atajos: Clientes, Recaudo, Pendientes por aprobar (con badge)
 - [ ] Actividad reciente (últimos 5)
 - [ ] Botón "Cerrar caja" (v1: botón en la tarjeta; v2: enlace en `cash-summary-card`)
@@ -76,7 +71,9 @@ Ruta v1 → ruta v2. Marca cada caso al probarlo en un dispositivo.
 
 ### 4.3 Créditos (ventas) `(tabs)/sales` → `(tabs)/sales`
 
-- [ ] Lista: búsqueda, chips Creados hoy / Cancelados / Con pago / Sin pago, contadores, paginación de 30
+Revisada en código contra v1 el 2026-12-03 (lista, selector de cliente, nuevo/editar, detalle, solicitud y `sales.repository.test.ts`); falta probar en dispositivo.
+
+- [ ] Lista: búsqueda, chips Creados hoy / Cancelados / Con pago / Sin pago, contadores, paginación de 30, cabecera fija
 - [ ] Tarjeta: estado, semáforo, Editar (sólo editable), Pagar (sólo activo)
 - [ ] Vacío, sin resultados, error + Reintentar
 - [ ] **Seleccionar cliente** `registered_client` → `sales/select-customer`
@@ -90,7 +87,7 @@ Ruta v1 → ruta v2. Marca cada caso al probarlo en un dispositivo.
   - [ ] Cliente con crédito activo / solicitud pendiente
   - [ ] Sin fotos, fotos (máx. 5)
   - [ ] Chip de ubicación (obligatoria / opcional / bloqueada)
-  - [ ] ❌ Gate de verificación de identidad (F1)
+  - [ ] Gate de verificación de identidad (F1) — ✅ en código, falta probar en dispositivo
   - [ ] Después de guardar: crédito → detalle sobre la tab; solicitud → tab
 - [ ] **Detalle de crédito** `sale_details` → `sales/[id]`
   - [ ] Tarjeta de cliente, Detalles / Historial
@@ -105,23 +102,25 @@ Ruta v1 → ruta v2. Marca cada caso al probarlo en un dispositivo.
 ### 4.4 Clientes
 
 - [ ] **Nuevo cliente** `new_client` → `customers/new`
-  - [ ] ❌ Paso 0 documento + cliente existente (F1/F2)
+  - [ ] Paso 0 documento + cliente existente (F1/F2) — ✅ en código, falta probar en dispositivo
   - [ ] Paso personal, paso referencia (opcional), volver conserva datos, salir pide confirmación
   - [ ] Documento duplicado
   - [ ] Termina en nuevo crédito
-  - [ ] ❌ Gate de identidad tras crear (F1)
+  - [ ] Gate de identidad tras crear (F1) — ✅ en código, falta probar en dispositivo
 - [ ] **Detalle de cliente** `customer_details` → `customers/[id]` (Detalles / Referencias / Historial)
   - [ ] Editar (permiso `can_edit_customer`), Agregar referencia, Nuevo crédito sólo sin crédito activo
   - [ ] Cliente inexistente
 - [ ] **Editar cliente** `edit_customer` → `customers/[id]/edit`
-  - [ ] ❌ Campos bloqueados por identidad verificada y `VerifiedIdentityCard` (F1)
+  - [ ] Campos bloqueados por identidad verificada y tarjeta de identidad (F1) — ✅ en código, falta probar en dispositivo
 - [ ] **Referencias** `create_reference` / `edit_reference` → `customers/[id]/references/new` y `[referenceId]`
   - [ ] Crear, editar, eliminar (con confirmación)
   - [ ] Sin permiso de edición
 
 ### 4.5 Recaudo `(tabs)/collections` → `(tabs)/collections`
 
-- [ ] Lista: búsqueda, hoja de filtros (estado, frecuencia, "No programados"), contadores
+Revisada en código contra v1 el 2026-12-03 (lista, contadores, Pagar, No pago); falta probar en dispositivo.
+
+- [ ] Lista: búsqueda, chips (estado, frecuencia, "No programados"), contadores (con y sin "No programados"), cabecera fija
 - [ ] Tarjeta: semáforo, pagado hoy / no pago / pagado completo, Renovar
 - [ ] **Pagar** `(collection)/pay` → `collections/pay?saleId=`
   - [ ] Modos Cuota / Otro valor / Total, cuotas a pagar
@@ -139,7 +138,7 @@ Ruta v1 → ruta v2. Marca cada caso al probarlo en un dispositivo.
 
 ### 4.6 Operaciones `(tabs)/operations` → `(tabs)/operations`
 
-- [ ] Lista: tabs Todos / Ingresos / Retiros / Gastos, búsqueda sin acentos, vacío, error
+- [ ] Lista: tabs Todos / Ingresos / Retiros / Gastos, búsqueda sin acentos, vacío, error (revisada en código contra v1 el 2026-12-03; falta probar en dispositivo)
 - [ ] **Nuevo movimiento** `(operations)/create` → `operations/new?category=`
   - [ ] Ingreso, retiro y gasto; tipos por país
   - [ ] Límites de gasto (aviso rojo, guardar bloqueado, "Enviar a estudio" activo)
@@ -150,14 +149,19 @@ Ruta v1 → ruta v2. Marca cada caso al probarlo en un dispositivo.
 
 ### 4.7 Más y ajustes `(tabs)/more` → `(tabs)/more`
 
+Revisada en código contra v1 el 2026-12-03 (menú, perfil, contraseña, preferencias, ayuda, acerca de, cerrar caja, pendientes de aprobación, notificaciones); falta probar en dispositivo.
+
 - [ ] Menú: Mi perfil, Cerrar caja, Pendientes de aprobación, Preferencias, Ayuda, Acerca de, Cerrar sesión
 - [ ] **Pendientes de aprobación** `pre_discharges` + `pre_sales` → `approvals` (tabs Pre ventas / Pre egresos)
+  - [ ] Abre en Pre ventas; sin título "Actividad reciente"
   - [ ] Hoja de detalle de pre-egreso, motivo de rechazo
   - [ ] ❌ Cancelar solicitud (F4)
 - [ ] **Cerrar caja** `close_cash` → `cash/close`
   - [ ] Resumen: caja actual/inicial, recaudo, créditos nuevos/renovados, ingresos/egresos
   - [ ] Bloqueos (no visitados, pre-egresos y solicitudes pendientes)
-  - [ ] Confirmación, éxito, sin internet
+  - [ ] Cambios sin subir: aviso antes de la confirmación
+  - [ ] Confirmación, éxito (toast "Caja cerrada correctamente"), sin internet
+  - [ ] Error al cargar el resumen + Reintentar
   - [ ] ❌ Espera de cola de subida con progreso (F6)
 - [ ] **Perfil** `profile` / `edit_profile` → `settings/profile`
 - [ ] **Cambiar contraseña** `change_pin` → `settings/change-pin` (actual incorrecta, igual a la actual, sin conexión, éxito)
@@ -167,9 +171,13 @@ Ruta v1 → ruta v2. Marca cada caso al probarlo en un dispositivo.
 - [ ] **Notificaciones** `notifications` → `notifications`
   - [ ] Sin leer / anteriores, icono por tipo, navegación al tocar
   - [ ] Push con app cerrada y con app bloqueada (`pendingHref`)
+  - [ ] Push tocado con la caja cerrada: se descarta, no salta a la bandeja después
+  - [ ] Punto de la campana al volver de segundo plano; la bandeja se refresca al volver a ella
   - [ ] ❌ iOS (F7)
 
 ### 4.8 Transversales
+
+Revisada en código contra v1 el 2026-12-03 (todo menos sincronización: geolocalización, moneda, redondeo, idiomas, fotos y subida, tab bar y splash); falta probar en dispositivo.
 
 - [ ] Sincronización PowerSync: carga inicial, offline, reconexión, cola de subida
 - [ ] Geolocalización: política en caché, permisos denegados, ubicación simulada

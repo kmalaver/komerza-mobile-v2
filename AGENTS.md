@@ -2,10 +2,6 @@ Expo/React Native mobile app. Prioritize mobile-first patterns, performance and 
 
 Write simple code. Do not overengineer: no speculative abstractions, no extra layers, options or config "just in case". Solve the problem at hand in the most direct way, and reuse what already exists.
 
-## Expo APIs: don't trust your memory
-
-Expo breaks APIs every SDK. Before touching any Expo, EAS or React Native API, read the `expo` major version in `package.json` and fetch `https://docs.expo.dev/versions/v<major>.0.0/`. For anything else start at https://docs.expo.dev/llms.txt and follow its links. (only if needed)
-
 ## Tooling
 
 Use **pnpm**, only `pnpm-lock.yaml` is committed. Binaries: `pnpm exec` / `pnpm dlx`. EAS: `pnpm dlx eas-cli@latest <cmd>`.
@@ -22,7 +18,7 @@ Run lint, typecheck and tests before declaring a task done. After adding a nativ
 
 ## Navigation and access
 
-Expo Router; routes live in `src/app/` (only routes there, tests and shared code go elsewhere). Access is decided by two stores and enforced with `Stack.Protected` guards, never `<Redirect>` or navigation in effects:
+Expo Router; routes live in `src/app/` (only routes there, tests and shared code go elsewhere).
 
 - `features/pairing/pairing-store.ts`: device pairing, persisted token. Guard in `src/app/_layout.tsx` (unpaired → `/sync`).
 - `features/lock/lock-store.ts`: local login, memory only, reset on pairing change. Guard in `src/app/(paired)/_layout.tsx` (unlocked with an open cash → `(paired)/(app)`, else `/unlock`, which shows the cash-closed dialog when unlocked without a cash).
@@ -38,9 +34,8 @@ Opening screens:
 
 - **Full lock** (`isUnlocked = false`): cold start or explicit "Lock"; resets navigation.
 - **Soft lock** (`needsReauth`): set after returning from `background` past `LOCK_GRACE_MS`; shows `LockOverlay`, keeps navigation and forms. Don't use `lock()` for it.
-- Operations that record where they happen (loans, applications, payments, missed payments) call `useOperationLocation(kind).acquire()` right before the local write and pass the result to the repository, which writes `geo_events` in the same transaction (`insertGeoEvent`). Show `<LocationChip mode={location.mode} />` on the form.
 - Push notifications: OneSignal (Android only for now), started by `PushStarter` (`src/features/notifications/push-starter.tsx`) in the first idle moment after startup, with the SDK loaded by dynamic import. Keep it off the startup path; anything that needs it awaits `startPush()`. The inbox lives in `src/features/notifications/` (server list over an MMKV copy, device-only read status).
-- Wrap anything that leaves the app and returns (camera/pickers, ID-verification SDK, share sheets, browser/maps/dialer/WhatsApp, permission prompts) in `withLockSuspended(() => ...)`. Not for ordinary in-app work.
+- Wrap anything that leaves the app and returns (camera/pickers, ID-verification SDK, share sheets, browser/maps/dialer/WhatsApp, permission prompts) in `withLockSuspended(() => ...)`.
 
 ## Data layer
 
@@ -71,7 +66,7 @@ Opening screens:
 | Global state                                       | `zustand`, narrow selectors only                                                              |
 | Forms                                              | `react-hook-form` + `@hookform/resolvers/valibot`; **load the `forms` skill first**           |
 | Keyboard                                           | `react-native-keyboard-controller` (`KeyboardAwareScrollView`), never `KeyboardAvoidingView`  |
-| Validation                                         | `valibot` (load the `valibot` skill; never Zod)                                               |
+| Validation                                         | `valibot`                                                                                     |
 | Native controls (sheets, pickers, switches, menus) | `@expo/ui` (load `expo:expo-ui`)                                                              |
 | Dates                                              | `dayjs` for math only; display via `@/shared/i18n/format`                                     |
 | Images                                             | `expo-image`                                                                                  |
@@ -81,13 +76,10 @@ Opening screens:
 
 ## Design system
 
-Source of truth: Figma file "Komerza New". **Load the `figma-screen` skill before building or restyling any screen/component from Figma.** Light-only, system font.
-
-- Tokens live only in `src/shared/theme/` (`colors`, `typography`, `spacing`, `shadows`, `sizes`; `palette.ts` is read only by `colors.ts`). No hardcoded colors, font sizes or magic spacing elsewhere. Pick colors by role (`theme.colors.text.muted`). A value shared by components becomes a token; a one-off stays a named module constant.
+- Tokens live only in `src/shared/theme/` (`colors`, `typography`, `spacing`, `shadows`, `sizes`; `palette.ts` is read only by `colors.ts`).
 - Styles: `const styles = themed((theme) => StyleSheet.create({...}))`, defined outside the component, no inline style objects (compose: `[styles.box, active && styles.boxActive]`; only truly dynamic values inline).
 - Text: always `Text` from `@/components/ui/text`, never RN `Text` or font props in stylesheets.
-- Reuse `src/components/ui/` (barrel `index.ts`) and `src/components/navigation/` before writing a new look; new shared components follow the Figma component of the same name.
-- Already there besides the basics: `MovementCard`, `MovementRow` (compact read-only activity line), `CardMenu` (outlined row that opens a screen), `Tabs`, `EmptyState` (lists and their empty/error states), `DataText` (detail views), `ActionBar` (bottom actions; `ActionBarSteps` for wizards, with `useDiscardGuard(control, { onBack })` so back goes to the previous step), `Shortcut` (with `badge`), `IconState`, `Radio`, `FormPhotoInput` / `PhotoStrip` (photos, picked through `@/shared/photos/pick-photos`), `showToast(message)` for a confirmation after a save, `MainPageHeader` (module name + `HeaderActions`) for tab roots, `SellCard` / `SellCardHeader` (a loan or application in a list, a customer header), `DataRow` (icon + label ··· value lines), `ProgressBar`, `Chip` (toggleable filters), `SelectionButtons` (exclusive choices in a row), `StepperInput` / `FormStepperInput` (− / + number), and `IconState` with semaphore tones (`size="sm"`). The Figma → code map is in the `figma-screen` skill.
+- Reuse `src/components/ui/` (barrel `index.ts`) and `src/components/navigation/` before writing a new look;
 - Icons: `<Icon name="home" size="md" color="active" />`. To add one, export the SVG to `assets/icons/<material_name>.svg` and run `pnpm icons` (never edit `icons.generated.ts`).
 - Confirmations: `await confirm({ title, description })`, not `Alert.alert`.
 - Haptics: always `haptics` from `@/shared/haptics`, never `expo-haptics` directly (ESLint enforces it). It respects the user's "Vibración" setting (Preferencias), which is on by default. They mark how an action ended:
@@ -96,11 +88,10 @@ Source of truth: Figma file "Komerza New". **Load the `figma-screen` skill befor
   - `haptics.warning()` when it stopped for a reason the user can act on (pending uploads, permission denied, not paired yet, saving without photos).
   - `haptics.error()` when it failed.
   - Forms already get these from `useFormSubmit`; add them to other actions in the handler, not in effects. Never haptics for live state while typing.
-- Splash: if you change the native splash image/size/color, update `NATIVE_TILE_SIZE` and the overlay color in `AnimatedSplash` to match.
 
 ## i18n
 
-Languages: `es` (source/fallback), `en`, `pt-BR`. Use product terms from [docs/i18n/GLOSSARY.md](docs/i18n/GLOSSARY.md): **Crédito / Loan / Empréstimo** (never "venta/sale"), **Unidad / Unit** (never "ruta/route"), **Semi-monthly** (never "biweekly"). Code, routes and API keep their names.
+Languages: `es` (source/fallback), `en`, `pt-BR`. Use product terms from [docs/i18n/GLOSSARY.md](docs/i18n/GLOSSARY.md):
 
 ```tsx
 const t = useT(); // components
@@ -113,23 +104,22 @@ v.nonEmpty(() => getT().sales.validation.customerNameRequired); // valibot: lazy
 - Plurals: `isOne(language, n)` inside the message function. Never concatenate sentence fragments.
 - No translated text at module scope; build option lists/label maps during render.
 - Formatting via `@/shared/i18n/format` (`formatNumber`, `formatDate`, `formatMoney`); no `Intl.*` in components, no `formatToParts`. Native pickers use `useIntlLocale()`.
-- Never store translated text in the DB: store codes and user input.
 - Server messages (`ApiError`) are shown as is, with a translated fallback. Language choice: `setLanguagePreference(...)`.
 
 ## React and performance
 
 - **React Compiler is on.** Don't add `useMemo`/`useCallback`/`React.memo` unless profiling or a stable effect dependency requires it (comment why). Follow the Rules of React; treat `react-hooks` lint errors as bugs. Don't contort code for the compiler, and don't use `"use no memo"` except for a confirmed bug.
-- **Effects only for syncing with external systems** (see https://react.dev/learn/you-might-not-need-an-effect). Not for derived data, event handling, resetting state (use `key`), notifying parents, effect chains, data fetching (use React Query) or one-time init. Always clean up, list all dependencies, never silence `exhaustive-deps`.
+- **Effects only for syncing with external systems** (see https://react.dev/learn/you-might-not-need-an-effect). Not for derived data, event handling, resetting state (use `key`), notifying parents, effect chains, data fetching (use React Query) or one-time init. Always clean up.
 - Keep state local and minimal; treat it as immutable; stable `key`s from data, never indexes.
 - Module-scope constants and pure helpers; no heavy work in render or during scroll/gestures.
 - Animations on the UI thread (Reanimated).
-- Legend List
+- Legend List when neededed do not use for things that just are a couple of items.
 - **Forms mistakes are silent:** destructure `useForm` (`const { control, formState } = useForm()`), never read `form.formState.*`, and use `useWatch` instead of `watch()`/`getValues()` in render. Reference screen: `src/features/sales/sale-form.tsx`.
 - No `console.log` in frequently-run paths.
 
 ## Testing
 
-Jest (`jest-expo`) + React Native Testing Library v14. **RNTL v14 differs from most examples:** `render`, `renderHook`, `fireEvent`, `act` are async (always `await`) and only host elements are in the tree. Read `node_modules/@testing-library/react-native/docs/guides/llm-guidelines.md` before writing RNTL tests.
+Jest (`jest-expo`) + React Native Testing Library v14. **RNTL v14 differs from most examples:** `render`, `renderHook`, `fireEvent`, `act` are async (always `await`) and only host elements are in the tree.
 
 - Tests sit next to the code (`foo.test.ts`), never inside `src/app/`.
 - Priority: pure logic, stores, query hooks against an in-memory repository mock (jest has no SQLite; see `sales.queries.test.tsx`), then components by what the user sees.

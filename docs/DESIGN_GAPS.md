@@ -76,6 +76,9 @@ Figma: page "Operaciones" `698:8368` (dashboard `5185:5056`, with toast `5190:63
 | Card date | "30 de marzo" | Date and time | Date in the app language (`formatDate`). |
 | Loading / empty / error | Missing | Spinner; "No hay movimientos"; errors shown as empty | Spinner; empty state with a hint; "no results" for a search; load error with "Reintentar". |
 | Offline | — | Fully local | Nothing to show: everything reads and writes locally. |
+| "Actividad reciente" title | — | Shown above the search | Left out (product decision): search and tabs open the activity card. |
+| Shortcut and tab order | — | Gasto, Retiro, Ingreso | Ingreso, Retiro, Gasto, for the shortcuts and the tabs (product decision). |
+| Row category | — | From the movement type (OPS-08) | From the movement's own `category` column, then the type's. They differ only when a row's two disagree. |
 
 ### New movement (`operations/new?category=`)
 
@@ -119,6 +122,8 @@ Figma: page "Operaciones" `698:8368` (dashboard `5185:5056`, with toast `5190:63
 | Detail sheet | Status tag; "Cancelar solicitud" button | Read-only, reject reason when rejected (OPS-39) | Read-only, with the reject reason. **No "Cancelar solicitud":** the API accepts only inserts on `pre_movements`. **Needs decision:** an API endpoint if cancelling is wanted. |
 | Status labels | "Pendiente" | Pendiente / Aprobado / Rechazado | Glossary: Pendiente / Aprobada / Rechazada. |
 | Empty / loading / error | Missing | Blank list | Same states as the Operations tab. |
+| Opening tab | — | Two separate screens | Opens on Pre ventas, the first tab (product decision). No "Actividad reciente" title on either tab. |
+| Search | — | Also by request id, and expense requests by direction (in/out) | Same fields as the Operations tab (no id, no direction) and, for applications, client name, alias, document and consecutive; accent-insensitive, no debounce (product decision). |
 
 ## Sales
 
@@ -129,7 +134,7 @@ Figma: page "Ventas" `449:25556` (tab `5810:85142`, preloader `4886:12182`; "Cli
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
 | Entry points | One "Nueva venta" shortcut | Two cards: "Cliente nuevo" / "Cliente registrado" | Figma's single shortcut, to "Cliente registrado", which has "Registrar nuevo cliente" at the top (Figma's flow). |
-| Filters | Filter icon next to search, no frames for what it opens | Chip rail: "Creados hoy" / "Cancelados" + "Con pago" / "Sin pago", with counts (SALE-06..11) | The chips sit inline under the search, in one scrolling rail (scope chips, a divider, payment chips; legacy's layout), with counts. **Each group takes one chip at most** (Creados hoy or Cancelados; Con pago or Sin pago; tapping the picked one clears it): a deliberate change from legacy, where chips of a group combined. The counts ignore the search. There is no "all loans" view, as in legacy's current list (its old one went away in `b3fd596`; the active loans outside the route are "No programadas" in Collections). Pages of 30 load on scroll; the search applies 300 ms after typing stops and its text is local to the search box. Default "Creados hoy" (SALE-06). |
+| Filters | Filter icon next to search, no frames for what it opens | Chip rail: "Creados hoy" / "Cancelados" + "Con pago" / "Sin pago", with counts (SALE-06..11) | The chips sit inline under the search, in one scrolling rail (scope chips, a divider, payment chips; legacy's layout), with counts. **Each group takes one chip at most** (Creados hoy or Cancelados; Con pago or Sin pago; tapping the picked one clears it): a deliberate change from legacy, where chips of a group combined. The counts ignore the search. There is no "all loans" view, as in legacy's current list (its old one went away in `b3fd596`; the active loans outside the route are "No programadas" in Collections). Pages of 30 load on scroll; the search applies 300 ms after typing stops and its text is local to the search box. Default "Creados hoy" (SALE-06). The header (title, shortcut, search, chips) stays fixed and only the list scrolls, as in legacy. |
 | Card | "sell-card": status, ID venta, interés, valor de cuota, frecuencia, cuotas, pago, saldo, valor de venta; Editar + Pagar | Status, frequency, installment, count, paid ("-" when 0), semaphore, balance; Pay only when active | Figma's card plus a semaphore row (icon and installments ahead/behind, SALE-20). "Editar" only while it can be edited (SALE-81); "Pagar" only while active (SALE-19). The last line is the loan amount (principal). |
 | Status labels | "Activa" | active / with payment / paid off / void | Glossary: Activo / Con pago / Cancelado / Anulado. |
 | Loading / empty / error | Preloader frame (skeleton) | Spinner; "No hay créditos en esta caja."; error + Reintentar | Spinner (as Operations), empty state with a hint, "no results" for a search/filter, load error with "Reintentar". |
@@ -157,7 +162,7 @@ Figma: page "Ventas" `449:25556` (tab `5810:85142`, preloader `4886:12182`; "Cli
 | Customer with an active loan | — | "No puedes crear un crédito", no actions (SALE-35) | An error `Alert` under the client header; both buttons disabled. |
 | Pending application | — | Legacy rejects a second application on save | A warning `Alert` under the client header; "Enviar a estudio" disabled. A direct loan is still allowed (legacy rule, kept). |
 | No photos | — | "Crédito sin imágenes" dialog (SALE-38) | Same, once the rest is valid. |
-| Identity verification | — | Gate before saving (SALE-39) | **Out of scope this pass.** Not in v2 yet. |
+| Identity verification | — | Gate before saving (SALE-39) | Built (see "Identity verification" below): after the photos question and before the location. "Continuar como solicitud" saves an application instead. |
 | Location | — | Chip + acquire before the write (SALE-40, GEO) | Built. The chip shows under the photos while the org's policy asks for it; "required" can block with the "Se necesita tu ubicación" dialog. Edits record no location. |
 | After saving | Toast on the tab | Replace to the loan (SALE-42); application → tab | Loan: back to the tab with the loan's detail on top (not the form or picker). Application: back to the tab. Both with a toast. |
 | No enabled frequencies | — | — | Hint under the frequency: ask the office to configure them. |
@@ -168,7 +173,7 @@ Figma: "Nuevo cliente/Formulario" `5042:5497`, "Formulario completado" `5066:730
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Steps | "Paso 1 de 3" / "Paso 2 de 3" | 2 steps, 3 with verify-first (CUST-01) | "Paso 1 de 2": personal info, reference. Verify-first waits for identity verification. |
+| Steps | "Paso 1 de 3" / "Paso 2 de 3" | 2 steps, 3 with verify-first (CUST-01) | Same: "Paso 1 de 2", or "Paso 1 de 3" with the document first when the organization verifies first. No loader while the policy is read: it is cached on the device and read at once (CUST-02). |
 | Fields | Two versions: the long one adds "País de nacimiento", "Departamento", "Ciudad" | Type, document, names, last names, alias, birth date, email, phone, neighborhood, address, comments (CUST-10..20) | The newer frame's order with the spec's fields. No country / department / city: the customer table has only `city_id`, which comes from the unit (CUST-33), and no city catalog syncs. |
 | Step 1 button | "Guardar cliente" | "Siguiente" | "Continuar": it doesn't save yet. |
 | Reference | "Referencia (opcional)": name, phone, "Teléfono (opcional)", address, comments | Name and phone required; "Continuar sin referencia" button (CUST-26..29) | Figma's optional reference: all empty means none, once anything is typed name and phone are needed. No second phone (the table has one); email instead, as in the spec. No "Continuar sin referencia" button: "Guardar cliente" with nothing typed does that. |
@@ -178,7 +183,7 @@ Figma: "Nuevo cliente/Formulario" `5042:5497`, "Formulario completado" `5066:730
 | Duplicate document | — | Any client of the organization (CUST-31) | Checked against the clients on the device (the unit's: the stream syncs only those). Shown in the error banner on the reference step. |
 | Back | Back arrow | Back on step 2 goes to step 1 (CUST-05) | Same for the header, gesture and hardware back; "Volver" too. The personal info is kept. Leaving with input asks first. |
 | After saving | — | Replace with the new loan form (CUST-09) | Same, with a toast. |
-| Identity gate after creating | — | Runs with `customer_created` (CUST-39) | Not built yet (identity verification). |
+| Identity gate after creating | — | Runs with `customer_created` (CUST-39) | Same, before opening the loan form; the result is ignored. |
 
 ### Client detail, edit and references (`customers/[id]`), spec `customers.md`
 
@@ -187,12 +192,13 @@ Figma: "Detalle del cliente" `5094:79157`, "/Referencias" `5812:88555`, "/Ventas
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
 | Header tag | Semaphore tag ("Adelantado") | Not mentioned | **Product decision: not shown.** Name and "ID {consecutive}" only. |
-| Details fields | Documento 2, Ciudad, "Fotos – Ver más" | Name, alias, ID, document, mobile, address (CUST-60) | The spec's fields plus email, neighborhood, birth date and comments. No second document or city (no column / catalog) and no photos (`customer_files` isn't shown anywhere). |
+| Details fields | Documento 2, Ciudad, "Fotos – Ver más" | Name, alias, ID, document, mobile, address (CUST-60) | The spec's fields plus email, neighborhood, birth date and comments. No second document or city (no column / catalog) and no photos (`customer_files` isn't synced). |
 | Tabs | Detalle / Referencias / Ventas | Details / References / History | Detalles / Referencias / Historial ("crédito", not "venta"). |
-| History | Loan cards | Newest first, any unit (CUST-64) | Loan cards that open the loan, without Editar / Pagar. Only the loans on the device. |
+| History | Loan cards | Newest first, any unit (CUST-64) | Loan cards that open the loan, without Editar / Pagar. The loans on the device plus the older ones from the server's history (cached; "Ver créditos anteriores" pages on). Only the device's unit. Offline without a cached copy: "Los créditos anteriores necesitan conexión". |
 | Actions | "Editar" and "Volver" on every tab | Edit (needs `can_edit_customer`), Renew, Add reference | "Editar" on every tab; "Agregar referencia" on References; "Nuevo crédito" when there is no active loan (CUST-62). No "Volver": the header has it. |
 | Permissions | — | Open question 6: only edit checked in legacy | **Product decision:** editing the client and adding, editing or deleting references all need `can_edit_customer` (buttons disabled; the forms show a message). |
 | Edit client | Missing | Same fields as registration (CUST-70..78) | The registration fields, filled in. A duplicate document shows in the error banner. A cleared birth date is saved empty (legacy kept the old value). |
+| Identity-locked fields | — | Hidden, shown in the verified card, never written (CUST-72) | Same, with the caption "Estos datos se verificaron…". The repository skips the locked columns on save, whatever the form sends. |
 | Reference form | Missing | Name and phone required (CUST-80) | Same fields as the new-client reference step, name and phone always required. |
 | Delete reference | Missing | Confirmation, then hard delete (CUST-85) | `confirm` dialog, then a toast. |
 | Missing client | — | Blank fields (CUST-66) | "Este cliente ya no existe" with a back button. |
@@ -201,13 +207,13 @@ Figma: "Detalle del cliente" `5094:79157`, "/Referencias" `5812:88555`, "/Ventas
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Customer card | Avatar, name - alias, ID cliente, status, document, ID venta, "Editar" | Same; edit gated by `can_edit_customer` (SALE-84) | Same. "Editar" disabled unless the unit allows it; it opens the client's edit placeholder. |
+| Customer card | Avatar, name - alias, ID cliente, status, document, ID venta, "Editar" | Same; edit gated by `can_edit_customer` (SALE-84) | Same, except "Editar" is **hidden** (not disabled) unless the unit allows it: a disabled button would let the tap through to the card, which opens the client. |
 | Tabs | Detalles / Histórico | Same | Detalles / Historial. |
 | Progress box | Balance, bar, paid / total | Balance ≥ 0, percent 0–100 (SALE-68/69) | Same. |
 | "Días en mora" | `icon-state` + number | late = \|diff\| when behind (SALE-74) | **"Cuotas en mora"**: the number is installments, not days. The tile uses the semaphore colors (ahead blue, on time green, falling behind yellow, overdue red) and the label adds the status. |
 | Frequency | Missing | — | Added to the rows. |
 | History | Expandable "Pago cuota" / "No pago" rows | Payments + missed payments newest first; initial payment; balances after each (SALE-77..80) | Same. A missed payment without reason or comments doesn't expand. |
-| Remote history | — | Fetches the server when local installments are missing (SALE-76) | Not needed: v2 syncs every payment of the unit and computes the installments, so details are always local and work offline. |
+| Remote history | — | Fetches the server when local installments are missing (SALE-76) | A loan no longer on the device (finished long ago) comes from the server's history, cached for offline. Read only: no Pagar / Editar. Offline without a cached copy: "Disponible con conexión". |
 | Actions | "Pagar venta", "Editar venta" | Pagar always; Editar without payments and not from an application; Renovar when inactive (SALE-81..83) | Same rules. "Pagar crédito" opens a placeholder until Collections. "Renovar crédito" opens a new loan for the client. |
 | Missing loan | — | Blank fields | "Este crédito ya no existe" with a back button. |
 
@@ -221,6 +227,7 @@ Policy limits (SALE-32/46): an amount over the maximum, negative interest and a 
 | With payments | — | Redirects to the detail (SALE-85) | Shows "Este crédito ya tiene pagos y no se puede editar" with a back button (no navigation from effects). The card and detail don't offer "Editar" then. |
 | Out-of-policy terms | — | Same validation as create (SALE-90) | "Guardar cambios" disabled with the reasons listed. |
 | Save | "Guardar cambios", disabled until changed | — | Figma. Back to where it was opened from, with a toast. |
+| Empty comments | — | Empty keeps the previous comments (SALE-91) | **Saved empty** (product decision): clearing the field removes the comment. |
 
 ### Loan applications (Pendientes de aprobación → Pre ventas, `presales/[id]`)
 
@@ -237,6 +244,19 @@ Policy limits (SALE-32/46): an amount over the maximum, negative interest and a 
 - **"Today" and the grace day use the unit's time zone** (`units.timezone`, Bogotá when missing), like the server's installments. The server's semaphore still uses Bogotá for every unit (`FECHAS-CUOTAS.md`, pending there).
 - Paid-off loans with a stored diff use it (SALE-67).
 
+### Identity verification (Didit), spec `identity-verification.md`
+
+No Figma frames. **Experiment**: everything is in `src/features/identity/` plus the `identity` locale files; the rest of the app touches it only at lines marked `identity verification` (grep for it) and in app.json / app.config.ts (Didit plugin with NFC off, `plugins/without-didit-biometric.js`) and jest.setup.ts. Removing it = delete those.
+
+| Item | Spec | v2 |
+| --- | --- | --- |
+| Gate screens | One full-screen modal: progress, consent, result, "No se puede verificar ahora" (§3) | Same views, texts and buttons, with v2 components. Haptics: success when verified, warning on the other results. |
+| Verify-first document step | CUST-50..59 | Same. "Ya es cliente" card with "Ir al crédito" / "Ver cliente" (replace) and "Usar otro documento". |
+| "Unverified, only as application" from verify-first | Dropped (open question 1/8) | Same as v1 (product decision): the loan's gate decides again. |
+| Policy cache | AsyncStorage, tied to the device token (IDV-55) | MMKV, same rule, read synchronously (like the location policy). |
+| Upload wait | Polls the PowerSync queue up to 30 s (IDV-14) | Same, with the upload queue count. |
+| Didit SDK | 4.15.2 | 4.16.2 (TurboModule). Biometric permissions removed and NFC off, as in v1. Needs a new dev build. |
+
 ### Location (geolocation.md)
 
 | Item | Figma | Spec | v2 |
@@ -244,6 +264,41 @@ Policy limits (SALE-32/46): an amount over the maximum, negative interest and a 
 | Chip, explanation and blocked dialogs | Missing | GEO-14..65 | Built in the app's style: `Tag` with a location icon; explanation via `confirm`; "Se necesita tu ubicación" dialog with Reintentar / Abrir ajustes (or Activar ubicación) / Cancelar. |
 | Policy cache | — | AsyncStorage, bound to the device token | MMKV (device storage), bound to a hash of the token. Refreshed on start and on return to the foreground, at most every 10 minutes. |
 | Mocked fixes on iOS | — | Never flagged | expo-location 58 reports `mocked` on iOS too; it's used. |
+| Policy cache at startup | — | Applied at once (GEO-12) | Read again when the device token loads from secure storage (and on re-pairing, which also allows an immediate refresh). Before, it was read before the token and came out empty on every cold start. Same for the identity policy. |
+| Geo row fails to write | — | Logged, the operation is kept (GEO-68) | Same as legacy. |
+| Texts | — | Short chip labels, hints in the dialog | Legacy's texts: chip "Sin permiso de ubicación" / "Ubicación imprecisa · ±N m"…; dialog reason with what to do, then "Tu organización exige la ubicación para…"; the explanation ends with "A continuación el teléfono te pedirá el permiso". Titles stay v2's ("operaciones", "Se necesita tu ubicación"). |
+| Permissions declared | — | When in use only | Same: app.json turns off "always" and background location. |
+
+## Photos and uploads
+
+No Figma frame beyond "Adjuntar foto". Legacy: `ImageUploader`, `AttachmentManager`, `@powersync/attachments`.
+
+| Item | Legacy | v2 |
+| --- | --- | --- |
+| Sources | Two buttons (gallery, camera) | One button and a sheet (see Operations). |
+| Limit | 5 per gallery pick, no total | 5 in total per record (minus the read-only photos on loan edit). |
+| Compression | 1024 px WebP 0.5, after the picker's own 0.7 pass | 1200 px WebP 0.5, one pass, rotation applied. |
+| Camera denied | `Alert` telling to go to settings | Text under the button plus "Abrir ajustes" (lock suspended). The gallery needs no permission. |
+| Pending file path | Relative to the documents folder | Only the file name, found in the uploads folder (iOS moves the app's folder on updates; full paths saved by earlier v2 builds are found by name too). |
+| Photo removed or record deleted before upload | Its local attachment was removed: never uploaded | Same: its upload is canceled in the same transaction and the worker deletes the file. |
+| Save refused or failed | Copies made before the write stayed | The copies made for it are deleted. |
+| Upload refused by the server (4xx) | Retried for 24 h, then archived | `failed`, queued again on the next 3 worker starts (sync connection), then left. |
+| Retries | Every 30 s; one failing file blocked the rest | Backoff per file, offline waits for the network, others keep going. |
+| `metadata.uploaded_by` | On every `*_files` row | Only on loans and applications (product decision: kept as is). |
+| Payments | Photos picked but dropped | Saved and uploaded (see Collections). |
+
+### Sincronización (`settings/sync`, from Más and the header)
+
+No Figma frame and no legacy screen: legacy only showed the first download. Built from existing components (Card, DataRow, CardMenu, IconState, EmptyState).
+
+| Item | v2 |
+| --- | --- |
+| Header | A third button on every tab root: `cloud_done` (all sent), `cloud_upload` (changes or photos waiting), `cloud_off` (waiting, offline), `sync_problem` with the dot while there are errors the user hasn't opened. |
+| Status | Synced / syncing / data to send / offline / last sync failed; last sync time; changes and photos waiting. |
+| "Sincronizar ahora" | Queues every photo again (failed ones too, past the worker's 3 retries) and reconnects PowerSync, which uploads the pending changes and asks for a fresh checkpoint. Waits up to 60 s for it; disabled offline. |
+| Space | App data (SQLite pages), photo copies on the device (pending and those uploaded in the last 3 days), pending changes. |
+| Queued photos | Queued and failed ones with thumbnail, size, attempts and the last error. No per-photo retry: "Sincronizar ahora" retries them all. |
+| Errors | Changes the server refused (`sync_rejections`, its message as sent, what it was, code and row id for support) and failed photos. Opening the list clears the header dot (device only). |
 
 ## Collections
 
@@ -253,8 +308,8 @@ Figma: page "Recaudos" `576:54370` (tab `5266:39016`, filters `5266:39102`); sec
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Filters | Filter button opens a sheet with checkboxes: status, frequency | Chip rail with "No programados" (COLL-11..19) | Figma's sheet, with a **"No programados" checkbox added** (product decision: not in Figma). Counts next to each option, following the search. Default "Pendientes" (COLL-11). Each tap applies at once; "Filtrar" closes. The filter button turns green when the filters aren't the default. |
-| Card | Semaphore `icon-state` tile before the name; two stacked tags (status or semaphore, "En mora (2)" only when late, and the frequency); five rows: installment value, pending installments ("10 /20"), interest, paid, balance; "Pago" / "No pago", or "Renovar" alone when paid off; 12px padding | Same, with the status chip (COLL-21..24) | As Figma (`SellCard` gained `compact`, `leading` and `secondaryTag`). The tile and tag are the **semaphore** for a pending loan and the collection status for one paid today, missed today or paid off. **Interest is shown as money** (total − amount), as Figma does; the loans card shows the rate. "Pago" is what this cash took ("-" if nothing). No semaphore or frequency rows (they're in the header). |
+| Filters | Filter button opens a sheet with checkboxes: status, frequency | Chip rail with "No programados" (COLL-11..19) | **Legacy's chip rail** under the search (status, a divider, frequency, a divider, "No programados"), not Figma's sheet (product decision). Within a group picks add up (COLL-13); each tap applies at once. Counts follow the search; status and frequency count what the list can show (the route, or only the loans outside it with "No programados" on), and "No programados" always counts the loans outside the route (COLL-18). Default "Pendientes" (COLL-11). The header stays fixed and only the list scrolls, as in legacy. |
+| Card | Semaphore `icon-state` tile before the name; two stacked tags (status or semaphore, "En mora (2)" only when late, and the frequency); five rows: installment value, pending installments ("10 /20"), interest, paid, balance; "Pago" / "No pago", or "Renovar" alone when paid off; 12px padding | Same, with the status chip; "Pago" / "No pago" always, "Renovar" added when paid off (COLL-21..24) | As Figma (`SellCard` gained `compact`, `leading` and `secondaryTag`). The tile and tag are the **semaphore** for a pending loan and the collection status for one paid today, missed today or paid off. **Interest is shown as money** (total − amount), as Figma does; the loans card shows the rate. "Pago" is what this cash took ("-" if nothing). No semaphore or frequency rows (they're in the header). Legacy's buttons: "Pago" / "No pago" always, plus "Renovar" on its own line when paid off (COLL-24). |
 | "Missed payment today" | — | `created_at ≥ opened_at` (COLL-07) | By `cash_id`, as the writes are (closes open question 8). |
 | Loading / empty / error / no cash | Missing | Spinner; "No hay recaudos pendientes."; no error state | Spinner, empty state with a hint, "no results" for a search/filter, load error with "Reintentar". Without an open cash or a route snapshot the list is empty (COLL-01/02). |
 | Search | Field with a search icon | Instant (COLL-12) | Local text, applied 300 ms after typing stops. |
@@ -263,10 +318,10 @@ Figma: page "Recaudos" `576:54370` (tab `5266:39016`, filters `5266:39102`); sec
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Summary | Name, ID, date, document, late days, total balance | COLL-27 | Name, ID, document, **"Cuotas en mora"** (the number is installments, like the loan detail), total balance. No date. |
+| Summary | Name, ID, date, document, late days, total balance | COLL-27 | Name, ID, creation date, document, **"Cuotas en mora"** (the number is installments, like the loan detail), total balance, never below zero (COLL-27). |
 | Payment type | Segmented Cuota / Otro valor / Total | COLL-28..32 | The same three, as `Chip`s (no segmented component yet). Switching mode clears the "other" amount. |
 | Method | "Efectivo" / "Transferencia" | cash / electronic | Same labels; stored as `cash` / `electronic`. |
-| Approval code | Blue "Solicitar llave de aprobación" in the card; after asking, a toast and the field; wrong code: red text + "Solicitar nueva llave"; "Registrar pago" disabled | Local 4-digit code, key optional on save (COLL-40..43) | **Product decision: no code without a valid key.** The request is a `payment_approvals` insert (the server forces `pending`); the office approves on the web and sets the code, which arrives by sync and fills the field. Saving past the unit's limit (`max_payment_limit`) needs an approved, unused code of the loan with an amount within ±1; the repository checks it again and marks it used. |
+| Approval code | Blue "Solicitar llave de aprobación" in the card; after asking, a toast and the field; wrong code: red text + "Solicitar nueva llave"; "Registrar pago" disabled | Local 4-digit code, key optional on save (COLL-40..43) | **Product decision: no code without a valid key.** The request is a `payment_approvals` insert (the server forces `pending`); the office approves on the web and sets the code, which arrives by sync and fills the field. Saving past the unit's limit (`max_payment_limit`) needs an approved, unused code of the loan with an amount within ±1; the repository checks it again and marks it used. As legacy (COLL-41), the field takes the approved code for the current amount (±0.1) whenever the amount or the office's answer changes, and is cleared when there's none. |
 | Replacing a payment | — | One payment per loan per cash; a new one replaces it silently (COLL-45) | **Product decision: silent, as legacy.** Risk: a second partial collection the same day replaces the first without a warning. Allowed amount = balance + what this cash already took. A payment also removes the loan's missed payment of the cash. |
 | Confirmation | Full screens "Pago exitoso" / error with a balance bar, "Re-intentar", "Consultar ventas", "Ir al inicio" | Toast and back (COLL-51) | Toast and back (Créditos' pattern). **Needs decision:** build Figma's confirmation screens? |
 | Locked loan (renewed / pending application) | Missing | COLL-36/37 | Error alert and the button disabled; the repository refuses too. |
@@ -277,7 +332,7 @@ Figma: page "Recaudos" `576:54370` (tab `5266:39016`, filters `5266:39102`); sec
 
 | Item | Figma | Spec | v2 |
 | --- | --- | --- | --- |
-| Form | Reason select + comments | COLL-53..57 | Same. Active reasons only; the button is disabled if there are none. |
+| Form | Reason select + comments | COLL-53..57 | Same. Active reasons only; the button is disabled if there are none. Comments up to 500 characters (legacy had no limit; same limit as the loan form). |
 | Confirmation | "Confirmación/No pago exitoso" screen | Toast | Toast and back. |
 | Replacing | — | A missed payment deletes the cash's payment of the loan with no warning (COLL-55) | **Product decision: silent, as legacy** (same risk as above). |
 
@@ -291,7 +346,7 @@ Figma: page "Login - Home - alertas - Perfil", section `login-home-alertas`: hom
 | --- | --- | --- | --- |
 | Greeting | "¡Hola Camilo!" | Commented out in legacy | Shown, with the advisor's first name ("¡Hola!" when missing). |
 | Unit | Gray tag "Unidad: 1234 - Ventas unitarias" | "ID unidad" and "Unidad" rows (HOME-18) | Figma's tag with both values; the name part is left out when empty. |
-| Cash card | Legend + donut "Progreso" + eye toggle + date/time | Four amounts, no progress on Home (HOME-20..24) | Figma's card with the legacy formulas. Progress = recaudo actual / pretendido (legacy close-cash formula); the ring stops at 100 %. Amounts start hidden, as in Figma's first frame. |
+| Cash card | Legend + donut "Progreso" + eye toggle + date/time | Four amounts, no progress on Home (HOME-20..24) | Figma's card with the legacy formulas. Progress = recaudo actual / pretendido (legacy close-cash formula); the ring stops at 100 %. Amounts start hidden, as in Figma's first frame. The date/time is when the amounts were last computed (they refresh whenever their tables change), not a clock (product decision). |
 | Shortcuts | Clientes, Recaudo, Pendientes por aprobar (badge) | Nuevo cliente, Cliente registrado, Recaudo (HOME-26) | Figma's three (product decision). Clientes opens the client picker, which links to Nuevo cliente. The badge counts pending expense requests of the cash + pending loan applications. |
 | Activity title | "Movimientos" | "Actividad reciente" | "Actividad reciente" (legacy wording). |
 | Activity search | Search icon | None | Left out (product decision): Home shows the last 5 lines only. |
@@ -306,7 +361,8 @@ Figma: `4860:20854`.
 | --- | --- | --- | --- |
 | Layout | "Sin leer (N)" cards, then "Anteriores" rows | One list, unread highlighted with a dot (NOTIF-32) | Figma's two sections. |
 | Icon | Per kind: rejected (red x), approved (green), device (blue phone), cash (register) | Bell for all | The office's verdict from `data.approved` (check / x); a bell for kinds without one (cash opened, device paired: the server sends no type for them). |
-| Push tap | — | Opens the inbox, marks it read (NOTIF-24/25) | Same (product decision); after the password when locked (`pendingHref`). |
+| Push tap | — | Opens the inbox, marks it read (NOTIF-24/25) | Same (product decision); after the password when locked (`pendingHref`). **With the cash closed the tap is dropped** at the password (product decision): legacy opened the inbox once the cash opened; v2 would otherwise have kept it and opened the inbox at a random later unlock. |
+| Refresh | — | Inbox on every focus; bell on return to the foreground, if older than 30 s | Same: the inbox refetches on every focus, and the bell's list on return to the foreground when older than 30 s. |
 | Item tap | — | Loan / application / expense requests (NOTIF-35..38) | Same routes (`/sales/[id]`, `/presales/[id]`, `/approvals`). |
 | Loading / error | — | None; cached list shown, errors silent | Same; empty state "No tienes notificaciones" with a hint. |
 | OneSignal start | — | At app start, permission on every launch (NOTIF-01/02) | Deferred: the SDK is loaded with a dynamic import and initialized in the first idle moment after the pairing token is read (paired or not); permission asked when entering the app. Android only for now (no iOS NSE / app group). |
@@ -350,7 +406,11 @@ Figma: page "Más", `5127:17387` (summary) and `5205:3010` (confirmation).
 | Pending reviews | Missing | "Solicitudes de crédito por aprobar" and "Pre-egresos por aprobar" cards | Kept, as a "Pendientes de aprobación" card with both counts. |
 | Blockers | — | One toast listing unvisited loans, pending expense requests and pending loan applications (CASH-31) | Restored: listed above the bar after a refused try; the list updates as items are resolved. |
 | Confirmation | "Confirma que deseas cerrar la caja con un saldo de: $X" | "¿Seguro que quieres cerrar la caja? Caja actual: X" (CASH-35) | Legacy wording with `confirm()`. |
-| Pending uploads | — | Waits up to 20 s for the upload queue (CASH-33) | Unchanged from earlier v2: refuses with "Hay cambios sin subir…" instead of waiting. |
+| Pending uploads | — | Waits up to 20 s for the upload queue (CASH-33) | Unchanged from earlier v2: refuses with "Hay cambios sin subir…" instead of waiting. Checked before the confirmation, as legacy (and again when closing). |
+| Load error | — | Errors read as all zeros, closing allowed | Error state with "Reintentar" (product decision): no closing without the figures. |
+| Success | — | Toast "Caja cerrada correctamente", back to the access screen | Toast, then "Cerrando la caja" until the closed cash syncs; the guard then shows the login with the cash-closed dialog. |
+| Date/time | — | Current date/time | When the figures were last computed (as Home's card). |
+| Pending loan applications | — | Any pending one of the unit, from any cash | Every pending one on the device, but the v2 stream only syncs the last cash's applications, so older ones no longer block closing. |
 
 ## Más (`(tabs)/more`), spec `profile-settings.md`
 

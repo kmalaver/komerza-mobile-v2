@@ -47,6 +47,26 @@ when v1 is retired.
 - `.server/powersync/config/config.yml` was **not** updated. The user reverted it on
   purpose (it holds a plaintext API token). Only `sync-config.yaml` has the v2 streams.
 
+## History (online): data the device no longer syncs
+
+The standard for showing what left the sync (today: loans finished long ago, see
+`evict_finished_sales`):
+
+- **Server-built views**, one device endpoint per view under the feature's `/mobile`
+  group, scoped to the device's unit and to what the device doesn't sync. The app only
+  renames keys. Loans: `GET /sales/mobile/history/customer-sales?customer_id=&cursor=`
+  (pages of 20, opaque cursor) and `GET /sales/mobile/history/sale?id=`
+  (`app/sale/app/history.go`, views in `history_views.go`).
+- **Cache in MMKV** (`src/shared/history/`): `historyQueryOptions` /
+  `historyInfiniteQueryOptions` show the cached copy at once (offline too), ask the
+  server when stale and online, and keep the copy on errors. Paged lists cache their
+  first page only. Wiped on unpair.
+- **Times:** fresh 5 min (`HISTORY_STALE_MS`): past that, an open asks the server again
+  while the cached copy shows. An entry lives 7 days since last used, at most 100
+  entries (least recently used go first).
+- **The device's data wins:** a history entry shows only when the synced data doesn't
+  have that id (a reopened loan syncs again).
+
 ## Installment rule (the app must copy it exactly)
 
 Server source of truth: `komerza-api/app/sale/app/installments.go`.
@@ -135,8 +155,9 @@ as above, so a rejection only affects its own transaction.
 - [x] `v2_catalogs` (prio 1): `document_types` (unit's country), `movement_types`,
       `unpayment_reasons` (not deleted).
 - [x] `v2_portfolio` (prio 2): `sales` (`unit_id` + `should_sync`), `customers` (unit,
-      not deleted), `sale_payments`, `sale_unpayments`, `sale_files`, `customer_files`,
-      `customer_references` (by `sync_unit_id`). No `sale_installments`.
+      not deleted), `sale_payments`, `sale_unpayments`, `sale_files`,
+      `customer_references` (by `sync_unit_id`). No `sale_installments`, no `customer_files`
+      (the app doesn't show client photos).
 - [x] `v2_cash` (prio 2): `cash_snapshots`, `unit_cash_movements`, `pre_movements`,
       `payment_approvals`, `presales` in the open cash; their file tables through inner
       joins.

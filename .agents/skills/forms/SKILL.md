@@ -5,7 +5,7 @@ description: How forms are built in this app — React Hook Form + Valibot under
 
 # Forms
 
-Forms use `react-hook-form` with `valibotResolver` (`@hookform/resolvers/valibot`) and Valibot schemas. Load the `valibot` skill too when writing schemas.
+Forms use `react-hook-form` with `valibotResolver` (`@hookform/resolvers/valibot`) and Valibot schemas.
 
 Reference screen: `src/features/sales/sale-form.tsx` (schema: `src/features/sales/sale-schema.ts`). Copy its structure: a cross-field rule (`v.forward` + `v.partialCheck`), side effects of a select in its `onValueChange` (never an effect), derived UI in `useWatch` children, two submit paths, and a confirmation + location step before saving.
 
@@ -42,14 +42,14 @@ const { errors } = useFormState({ control }); errors.root?.server   // `errors` 
 
 ## Schemas
 
-| Field | Schema input | Default value | Form control |
-| --- | --- | --- | --- |
-| Text | `v.string()` (+ `v.trim()`, `v.nonEmpty("…")`…) | `""` | `FormInput` |
-| Number | `v.number("Enter …")` + `v.integer()`/`v.minValue()`… | leave out (`undefined`) | `FormNumberInput` (`decimals`, `allowNegative`) |
-| Select | `v.picklist([...])`, or `v.number()`/`v.string()` for API ids (`v.nullish(…)` if clearable) | `null` or a default id | `FormSelect` |
-| Date | `v.pipe(v.string(), v.nonEmpty("…"), v.isoDate("…"))` — a `"YYYY-MM-DD"` string, never a `Date` (`v.nullish(…)` if clearable) | `""` or `null` | `FormDatePicker` |
-| Number with − / + | Same as Number | leave out, or a default | `FormStepperInput` (`min`, `max`, button labels) |
-| Photos | `v.pipe(v.array(PhotoSchema), v.maxLength(max))` (`@/shared/photos/photo`): existing files keep their `id`, new ones are compressed local URIs | `[]` (edit: existing files as `{ id, uri }`) | `FormPhotoInput` (`max`); `setFocus("photos")` opens the library/camera choice. New photos come back as compressed WebP local URIs: queue them with `prepareUpload(uri, { type, ...PHOTO_UPLOAD })` |
+| Field             | Schema input                                                                                                                                   | Default value                                | Form control                                                                                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text              | `v.string()` (+ `v.trim()`, `v.nonEmpty("…")`…)                                                                                                | `""`                                         | `FormInput`                                                                                                                                                                                         |
+| Number            | `v.number("Enter …")` + `v.integer()`/`v.minValue()`…                                                                                          | leave out (`undefined`)                      | `FormNumberInput` (`decimals`, `allowNegative`)                                                                                                                                                     |
+| Select            | `v.picklist([...])`, or `v.number()`/`v.string()` for API ids (`v.nullish(…)` if clearable)                                                    | `null` or a default id                       | `FormSelect`                                                                                                                                                                                        |
+| Date              | `v.pipe(v.string(), v.nonEmpty("…"), v.isoDate("…"))` — a `"YYYY-MM-DD"` string, never a `Date` (`v.nullish(…)` if clearable)                  | `""` or `null`                               | `FormDatePicker`                                                                                                                                                                                    |
+| Number with − / + | Same as Number                                                                                                                                 | leave out, or a default                      | `FormStepperInput` (`min`, `max`, button labels)                                                                                                                                                    |
+| Photos            | `v.pipe(v.array(PhotoSchema), v.maxLength(max))` (`@/shared/photos/photo`): existing files keep their `id`, new ones are compressed local URIs | `[]` (edit: existing files as `{ id, uri }`) | `FormPhotoInput` (`max`); `setFocus("photos")` opens the library/camera choice. New photos come back as compressed WebP local URIs: queue them with `prepareUpload(uri, { type, ...PHOTO_UPLOAD })` |
 
 - **Numbers are numbers** in the schema — no `v.string()` + `v.toNumber()`. `NumberInput` does the parsing; an empty input is `undefined`, so the `v.number("…")` message is the "required" error.
 - **Dates are `"YYYY-MM-DD"` strings**, so no time zone can shift the day. Parse and compare with `dayjs` (`dayjs("2026-11-29")` is local midnight; `new Date("2026-11-29")` is UTC — don't use it).
@@ -87,20 +87,38 @@ A new control (switch, segmented control, multi-select…) gets its own base + `
 2. **Form control** in `src/components/form/`, copying `form-select.tsx` / `form-date-picker.tsx`:
 
 ```tsx
-export function FormThing<TFieldValues extends FieldValues, TName extends FieldPathByValue<TFieldValues, ThingValue>>({
-  control, name, label, description, optional, ...thingProps
+export function FormThing<
+  TFieldValues extends FieldValues,
+  TName extends FieldPathByValue<TFieldValues, ThingValue>,
+>({
+  control,
+  name,
+  label,
+  description,
+  optional,
+  ...thingProps
 }: FormThingProps<TFieldValues, TName>) {
   // Destructured: the compiler treats an object holding `ref` as a ref.
-  const { field: { ref, value, onChange, onBlur }, fieldState } = useController({ control, name });
+  const {
+    field: { ref, value, onChange, onBlur },
+    fieldState,
+  } = useController({ control, name });
   const error = fieldState.error?.message;
   return (
-    <FormItem label={label} description={description} error={error} optional={optional}>
+    <FormItem
+      label={label}
+      description={description}
+      error={error}
+      optional={optional}
+    >
       <Thing
         {...thingProps}
         ref={ref}
         value={value}
         onValueChange={onChange}
-        onOpenChange={(isOpen) => { if (!isOpen) onBlur(); }}   // pickers: closing = blur
+        onOpenChange={(isOpen) => {
+          if (!isOpen) onBlur();
+        }} // pickers: closing = blur
         invalid={error !== undefined}
         accessibilityLabel={label}
         accessibilityHint={error ?? description}
@@ -116,11 +134,11 @@ export function FormThing<TFieldValues extends FieldValues, TName extends FieldP
 
 Every form screen is built from the same pieces in `src/components/form/` — don't re-implement them per screen.
 
-| Piece | Does |
-| --- | --- |
+| Piece                                                         | Does                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `useFormSubmit({ handleSubmit, setError, fields, onSubmit })` | Validates (focuses the first invalid field), runs `onSubmit` once at a time, success/error haptics, maps thrown errors: `ApiError.fieldErrors` for `fields` → on the field; network → "Check your connection"; anything else → generic message + logged. Use the returned function for the header button and the last field's `onSubmitEditing`. |
-| `useDiscardGuard(control, { title })` | Asks before leaving with unsaved input; blocks leaving while a save runs. Call the returned `allowLeave()` right before navigating away after a successful save. |
-| `FormScreen control errorTitle` | `KeyboardAwareScrollView` + `KeyboardToolbar` + the save-error banner at the top (scrolls to it and announces it). Never RN `KeyboardAvoidingView`. |
+| `useDiscardGuard(control, { title })`                         | Asks before leaving with unsaved input; blocks leaving while a save runs. Call the returned `allowLeave()` right before navigating away after a successful save.                                                                                                                                                                                 |
+| `FormScreen control errorTitle`                               | `KeyboardAwareScrollView` + `KeyboardToolbar` + the save-error banner at the top (scrolls to it and announces it). Never RN `KeyboardAvoidingView`.                                                                                                                                                                                              |
 
 ```tsx
 const { control, formState, handleSubmit, setError, setFocus } = useForm<Input, unknown, Output>({
